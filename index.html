@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controles</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#1f4b99" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#10284f" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Controles">
+  <meta name="mobile-web-app-capable" content="yes">
+</head>
+<body>
+  <div id="cargando" role="status" aria-live="polite">
+    <div class="cargando-contenido">
+      <img src="/icon-512.png" alt="" class="cargando-icono">
+      <div class="cargando-estado">
+        <span class="spinner-cargando" aria-hidden="true"></span>
+        <span>Cargando...</span>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <h1 id="titulo-header">Controles</h1>
+  </header>
+
+  <main id="app">
+    <section class="tarjeta">
+      <p class="etiqueta">Proyecto base</p>
+      <h2>Controles</h2>
+      <p class="descripcion">
+        Proyecto inicial listo para desarrollo web y empaquetado Android con Capacitor.
+        Incluye estructura web, PWA, servidor Express básico y flujo de compilación APK.
+      </p>
+      <div class="acciones">
+        <button id="btn-salud" type="button">Probar API</button>
+        <span id="estado-api" class="estado">Sin comprobar</span>
+      </div>
+    </section>
+
+    <section class="tarjeta">
+      <h3>Siguientes pasos</h3>
+      <ul class="lista">
+        <li>Definir la funcionalidad principal de Controles.</li>
+        <li>Actualizar <code>capacitor.config.json</code> con la URL real del servidor.</li>
+        <li>Configurar secrets de firma Android en GitHub Actions para generar APK.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

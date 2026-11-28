@@ -1,0 +1,12 @@
+{
+  "appId": "com.controles.app",
+  "appName": "Controles",
+  "webDir": "www",
+  "server": {
+    "url": "https://controles.example.com",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

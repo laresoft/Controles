@@ -1,0 +1,86 @@
+:root {
+  color-scheme: light dark;
+  --fondo: #f3f6fb;
+  --superficie: #ffffff;
+  --texto: #182230;
+  --muted: #5b6778;
+  --primario: #1f4b99;
+  --primario-oscuro: #10284f;
+  --borde: #dbe4f0;
+  --ok: #1f8f5f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #0f1722;
+    --superficie: #182334;
+    --texto: #edf3ff;
+    --muted: #b8c6db;
+    --primario: #5ea1ff;
+    --primario-oscuro: #10284f;
+    --borde: #30465f;
+    --ok: #57d39a;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  line-height: 1.5;
+}
+header {
+  background: linear-gradient(135deg, var(--primario), var(--primario-oscuro));
+  color: #fff;
+  padding: 24px 20px;
+  text-align: center;
+}
+header h1 { margin: 0; font-size: 1.7rem; }
+main { max-width: 860px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }
+.tarjeta {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.04);
+}
+.etiqueta {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(31,75,153,.12);
+  color: var(--primario);
+  font-size: .8rem;
+  font-weight: 700;
+}
+h2, h3 { margin-top: 0; }
+.descripcion, .lista, .estado { color: var(--muted); }
+.acciones { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 16px;
+  background: var(--primario);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover { filter: brightness(1.05); }
+.estado.ok { color: var(--ok); font-weight: 600; }
+.lista { margin: 0; padding-left: 20px; }
+code { background: rgba(127,127,127,.12); padding: 2px 6px; border-radius: 6px; }
+#cargando {
+  position: fixed; inset: 0; display: grid; place-items: center;
+  background: var(--fondo); z-index: 9999; transition: opacity .2s ease;
+}
+#cargando.oculto { opacity: 0; pointer-events: none; }
+.cargando-contenido { text-align: center; }
+.cargando-icono { width: 96px; height: 96px; border-radius: 24px; margin-bottom: 14px; }
+.cargando-estado { display: inline-flex; gap: 10px; align-items: center; color: var(--muted); }
+.spinner-cargando {
+  width: 18px; height: 18px; border: 3px solid rgba(127,127,127,.25);
+  border-top-color: var(--primario); border-radius: 50%; animation: girar .8s linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }

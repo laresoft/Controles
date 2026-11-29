@@ -81,7 +81,7 @@ El repositorio incluye `render.yaml`. En Render: **New → Blueprint** y selecci
 
 También se puede crear el servicio a mano como **Web Service**: Runtime `Node`, Build `npm ci`, Start `npm start`, Health Check `/api/salud`, variables anteriores.
 
-Verificación: abrir `https://<tu-servicio>.onrender.com/api/salud` debe devolver `"db":"ok"`. Después entra desde cualquier dispositivo a `https://<tu-servicio>.onrender.com/` y prueba los formularios.
+Verificación: abrir `https://<tu-servicio>.onrender.com/api/salud` debe devolver `"db":"ok"`. Después entra desde cualquier dispositivo a `https://<tu-servicio>.onrender.com/` y prueba los formularios. La URL de este despliegue es `https://controles-f1up.onrender.com`.
 
 El plan gratuito duerme el servicio tras 15 minutos sin tráfico; el primer acceso siguiente tarda alrededor de un minuto. Render vuelve a desplegar automáticamente en cada push a `main`.
 

@@ -3,7 +3,7 @@
   "appName": "Controles",
   "webDir": "www",
   "server": {
-    "url": "https://controles.example.com",
+    "url": "https://controles-f1up.onrender.com",
     "cleartext": false
   },
   "android": {

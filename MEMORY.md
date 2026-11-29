@@ -21,7 +21,8 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Modificar `CREATE TABLE IF NOT EXISTS` no actualiza tablas ya creadas en Neon; los cambios de esquema requieren migración/manual.
 
 ## Próximos pasos
-- Crear el servicio en Render desde `render.yaml` y rellenar `DATABASE_URL`, `APP_URL` y `APK_SHA256` (este último después de firmar la APK).
-- Poner la URL real en `capacitor.config.json`, hacer push y descargar la APK del workflow.
+- URL pública asignada por Render: `https://controles-f1up.onrender.com` (comprobar que `APP_URL` en Render tenga exactamente ese valor).
+- Confirmar que el deploy de Render termina correctamente: `https://controles-f1up.onrender.com/api/salud` debe devolver `db: ok` (por ahora responde 503).
+- Descargar la APK del workflow de GitHub Actions tras el push de `capacitor.config.json`.
 - Verificar desde móvil y desde otra red que los formularios guardan y listan registros.
 - Si se quiere limitar fechas futuras en el formulario, añadir `max` al input y validación en servidor; hoy no está implementado.

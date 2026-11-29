@@ -10,6 +10,17 @@ on:
       - 'capacitor.config.json'
       - 'package.json'
       - 'package-lock.json'
+      - 'index.html'
+      - 'servicios.html'
+      - 'reservas.html'
+      - 'pedidos.html'
+      - 'style.css'
+      - 'script.js'
+      - 'sw.js'
+      - 'manifest.webmanifest'
+      - 'icon-192.png'
+      - 'icon-512.png'
+      - 'icon-512-maskable.png'
 
 permissions:
   contents: read

@@ -136,28 +136,6 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
   .acciones-tabla { padding-top: 8px; }
 }
 
-/* Encabezado con avisos */
-.encabezado { padding: 24px 20px; }
-.encabezado-contenido {
-  max-width: 1280px;
-  margin: 0 auto;
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: center;
-  text-align: left;
-}
-.bloque-avisos {
-  background: rgba(255,255,255,.14);
-  border: 1px solid rgba(255,255,255,.25);
-  border-radius: 12px;
-  padding: 12px 14px;
-  min-width: 220px;
-  max-width: 360px;
-}
-.avisos-titulo { display: block; font-weight: 700; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; opacity: .95; }
-.avisos-texto { margin: 4px 0 0; font-size: .92rem; opacity: .95; }
-
 /* Navegación como enlaces */
 .tabs a.tab { text-decoration: none; display: inline-block; }
 

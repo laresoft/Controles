@@ -98,7 +98,9 @@ cp index.html servicios.html reservas.html pedidos.html style.css script.js sw.j
 npx cap sync android
 ```
 
+El workflow añade además la configuración de firma con `scripts/configurar-firma.js`; no hace falta editar `build.gradle` a mano.
+
 Antes de compilar/publicar:
 - Actualiza `capacitor.config.json` → `server.url` con la URL pública de Render y haz push a `main`: eso dispara `build-apk.yml`. El workflow también se dispara con cambios en HTML/CSS/JS, para que la APK no se quede desactualizada.
 - Configura los secrets de firma en GitHub Actions: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
-- Obtén la huella SHA-256 del certificado (`keytool -list -v -keystore controles.p12 -storetype pkcs12` o `keytool -printcert -jarfile app-release.apk`) y defínela como `APK_SHA256` en Render; verifica `/.well-known/assetlinks.json`. Sin este valor devuelve `[]` y las passkeys no funcionarán.
+- Obtén la huella SHA-256 del certificado (`keytool -list -v -keystore controles.p12 -storetype pkcs12` o `keytool -printcert -jarfile app-release.apk`) y defínela como `APK_SHA256` en Render; verifica `/.well-known/assetlinks.json`. Sin este valor devuelve `[]` y Android no podrá verificar los enlaces del dominio.

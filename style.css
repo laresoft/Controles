@@ -161,7 +161,4 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 .tarjeta-enlace p { color: var(--muted); margin-bottom: 14px; }
 .enlace-ir { font-weight: 700; color: var(--primario); font-size: .92rem; }
 
-@media (max-width: 760px) {
-  .encabezado-contenido { flex-direction: column; align-items: stretch; text-align: center; }
-  .bloque-avisos { max-width: none; text-align: left; }
-}
+

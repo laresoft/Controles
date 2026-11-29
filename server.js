@@ -333,8 +333,9 @@ app.delete('/api/pedidos/:id', async (req, res) => {
 
 inicializarDb()
   .then(() => {
-    app.listen(port, () => {
-      console.log(`Controles escuchando en http://localhost:${port}`);
+    const urlPublica = process.env.RENDER_EXTERNAL_URL || `http://localhost:${port}`;
+    app.listen(port, '0.0.0.0', () => {
+      console.log(`Controles escuchando en ${urlPublica}`);
     });
   })
   .catch((error) => {

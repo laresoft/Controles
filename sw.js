@@ -1,4 +1,4 @@
-const NOMBRE_CACHE = 'controles-v1';
+const NOMBRE_CACHE = 'controles-v2';
 const ARCHIVOS = ['/', '/index.html', '/style.css', '/script.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (evento) => {
@@ -16,6 +16,6 @@ self.addEventListener('activate', (evento) => {
 self.addEventListener('fetch', (evento) => {
   if (evento.request.method !== 'GET') return;
   const url = new URL(evento.request.url);
-  if (url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/.well-known/')) return;
   evento.respondWith(caches.match(evento.request).then((respuesta) => respuesta || fetch(evento.request)));
 });

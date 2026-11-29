@@ -1,28 +1,65 @@
 # Controles
 
-Proyecto base para la app **Controles**, preparado como web estática servida por Express y empaquetable como APK Android con Capacitor.
+Aplicación web para gestionar **Servicios**, **Reservas** y **Pedidos**, con persistencia en PostgreSQL/Supabase y base para empaquetado Android con Capacitor.
 
-## Estructura
+## Categorías
 
-- `index.html`, `style.css`, `script.js`: interfaz web.
-- `manifest.webmanifest`, `sw.js`, iconos: base PWA.
-- `server.js`: servidor Express para local/despliegue y endpoint `/api/salud`.
-- `capacitor.config.json`: configuración de la app Android.
-- `scripts/parchear-android.js`: parche nativo post `cap add android` para WebAuthn/assetlinks.
-- `.github/workflows/build-apk.yml`: workflow para compilar APK firmada en GitHub Actions.
+### Servicios
+- Número de Pedido
+- Proveedor
+- Tipo de Servicio
+- Fecha primera hoja servicio
 
-## Desarrollo local
+### Reservas
+- Fecha
+- Número de Reserva
+- Centro de Coste
+- Destino
+- Descripción Material
+- Código
+
+### Pedidos
+- Fecha
+- Número de Pedido
+- Solicitante
+- Tipo de Solicitud
+- Descripción
+- Estado
+
+## Requisitos
+
+- Node.js >= 22
+- Base de datos PostgreSQL (recomendado Supabase)
+
+## Configuración
+
+1. Copia `.env.example` a `.env`.
+2. Completa `DATABASE_URL` con la cadena de PostgreSQL/Supabase.
+3. Ajusta `APP_URL` a la URL pública cuando despliegues.
 
 ```bash
+cp .env.example .env
 npm install
 npm start
 ```
 
 Abrir `http://localhost:3000`.
 
+Al iniciar, el servidor crea las tablas si no existen: `servicios`, `reservas`, `pedidos`.
+
+## API
+
+- `GET /api/salud`
+- `GET/POST /api/servicios`
+- `PUT/DELETE /api/servicios/:id`
+- `GET/POST /api/reservas`
+- `PUT/DELETE /api/reservas/:id`
+- `GET/POST /api/pedidos`
+- `PUT/DELETE /api/pedidos/:id`
+
 ## Android / Capacitor
 
-La carpeta `android/` y `www/` se generan; no se versionan.
+`android/` y `www/` son carpetas generadas y están ignoradas.
 
 ```bash
 npm install
@@ -33,9 +70,7 @@ cp index.html style.css script.js sw.js manifest.webmanifest icon-192.png icon-5
 npx cap sync android
 ```
 
-## Antes de publicar
-
-- Cambiar `capacitor.config.json` → `server.url` por la URL real.
-- Cambiar `appId` si vas a publicar con otro identificador.
-- Configurar secrets de firma en GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
-- Si usas passkeys/assetlinks, definir `APK_SHA256` en el entorno del servidor con la huella SHA-256 del certificado de firma.
+Antes de compilar/publicar:
+- Actualiza `capacitor.config.json` → `server.url`.
+- Configura secrets de firma en GitHub Actions: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+- Si usas passkeys/assetlinks, define `APK_SHA256` en el entorno del servidor.

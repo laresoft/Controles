@@ -2,6 +2,7 @@
 Web para registrar información sobre Servicios, Reservas y Pedidos con cenexión a una base de datos en Neon. Con ella se puede llevar un control de las diferentes acciones realizadas y se pueden generar avisos en forma de notificaciones vía Email.
 - Tecnología: Express 5 (`server.js`, CommonJS) sirve el HTML estático desde la raíz del repositorio junto con la API; PostgreSQL a través de `pg`. `package.json` no tiene scripts de pruebas, lint ni verificación de tipos.
 - Configuración: copiar `.env.example` a `.env`, completar `DATABASE_URL` (Neon plan gratuito; usar cadena pooled desde Dashboard > Connect) y ejecutar `npm install` / `npm start`. `PORT` por defecto es 3000. Si falta la base de datos o es inválida, el arranque falla en `inicializarDb()`; `DATABASE_SSL=false` solo debe usarse con PostgreSQL local.
+- En este equipo WSL, `npm` apunta al de Windows (`/mnt/c/...`): `npm start` desde `/home/lester/...` cae a `C:\Windows\server.js`. Para arrancar, usar `./iniciar.sh` desde WSL o `INICIAR.bat` desde Windows; ambos hacen `pushd` a la ruta UNC antes de ejecutar `node server.js`.
 - No hay carpeta de migraciones: `inicializarDb()` en `server.js` ejecuta `CREATE TABLE IF NOT EXISTS` al iniciar para `servicios`, `reservas` y `pedidos`. Modificar esas sentencias no cambia una base de datos ya existente.
 - API: `GET/POST /api/{servicios,reservas,pedidos}` y `PUT/DELETE /api/{servicios,reservas,pedidos}/:id`; `GET /api/salud` también comprueba la base de datos. Las fechas usan `YYYY-MM-DD`; el servidor recorta los textos, rechaza fechas inválidas y exige los campos obligatorios de cada categoría.
 - La interfaz es multipágina: `index.html` es el inicio y `servicios.html`, `reservas.html`, `pedidos.html` contienen el CRUD. El encabezado debe decir `Control y Avisos`; `Avisos` es solo texto, no un bloque ni un panel.
@@ -23,4 +24,4 @@ Web para registrar información sobre Servicios, Reservas y Pedidos con cenexió
 - Al terminar una tarea, actualízalo: estado actual, decisiones importantes (con su porqué) y errores a evitar.
 - Mantenlo breve (máximo ~50 líneas): resume o elimina lo que ya no aporte.
 - Si algo se convierte en una regla permanente, propón moverlo a `AGENTS.md` en lugar de dejarlo en la memoria.
-- No guardes nunca datos sensibles (claves, tokens, datos personales). 
+- No guardes nunca datos sensibles (claves, tokens, datos personales).

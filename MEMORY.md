@@ -1,11 +1,24 @@
 # MEMORY.md — Controles
 Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo que ya no aporte.
+
 ## Estado actual
-- v1 funcionando.
+- Web con Express + PostgreSQL/Neon en funcionamiento local.
+- Categorías Servicios, Reservas y Pedidos con formulario, listado, edición y eliminación.
+- Conexión a Neon configurada en `.env` local (no versionado). Verificado `GET /api/salud` con `db: ok`.
+- Verificado ciclo `POST` → `GET` → `DELETE` en las tres categorías (Servicios, Reservas y Pedidos) contra Neon; los registros de prueba se eliminaron.
+
 ## Decisiones (y por qué)
-- Cualquiera debe poder abrirlo con doble clic.
-- Fecha editable en el formulario: permite registrar días pasados pero no días posteriores al actual.
+- Los datos se guardan en Neon, no en archivos locales: se requiere backend y `.env`; abrir los HTML con doble clic no guarda datos.
+- Se usan lanzadores `iniciar.sh` / `INICIAR.bat`: en este equipo WSL el `npm` es el de Windows y `npm start` desde `/home/...` cae a `C:\Windows\server.js`.
+- `script.js` elige la categoría por `document.body.dataset.page`; cada página tiene su formulario y tabla.
+
 ## Aprendizajes y errores a evitar
-- (vacío por ahora)
+- No mezclar bash de WSL con el npm de Windows (`/mnt/c/...`). Usar los lanzadores o Windows con `pushd \\wsl.localhost\Ubuntu\home\lester\Project\Controles`.
+- Abrir siempre `http://localhost:3000/...`, nunca `file://`, para que `fetch` llegue a la API.
+- No guardar en este archivo `DATABASE_URL`, tokens ni datos personales.
+- Modificar `CREATE TABLE IF NOT EXISTS` no actualiza tablas ya creadas en Neon; los cambios de esquema requieren migración/manual.
+
 ## Próximos pasos
-- (vacío por ahora) 
+- Confirmar desde el navegador el guardado/listado visual de las tres categorías.
+- Definir despliegue (hosting + variable `DATABASE_URL` + `APP_URL` real).
+- Si se quiere limitar fechas futuras en el formulario, añadir `max` al input y validación en servidor; hoy no está implementado.

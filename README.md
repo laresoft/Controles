@@ -43,7 +43,21 @@ npm install
 npm start
 ```
 
-Abrir `http://localhost:3000`.
+Si desde WSL `npm start` muestra `Cannot find module C:\Windows\server.js`, estás usando el npm de Windows. En ese caso usa el lanzador:
+
+```bash
+./iniciar.sh
+```
+
+O ejecútalo desde Windows (terminal o doble clic en `INICIAR.bat`):
+
+```bat
+pushd \\wsl.localhost\Ubuntu\home\lester\Project\Controles
+npm install
+INICIAR.bat
+```
+
+Abrir la app desde el servidor, por ejemplo `http://localhost:3000/servicios.html`. No abrir los HTML con doble clic: los datos se guardan a través de la API.
 
 Al iniciar, el servidor crea las tablas si no existen: `servicios`, `reservas`, `pedidos`.
 

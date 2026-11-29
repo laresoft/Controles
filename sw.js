@@ -1,4 +1,4 @@
-const NOMBRE_CACHE = 'controles-v3';
+const NOMBRE_CACHE = 'controles-v4';
 const ARCHIVOS = [
   '/',
   '/index.html',

@@ -52,7 +52,12 @@ function escapar(texto) {
 async function api(ruta, opciones = {}) {
   const headers = { ...(opciones.headers || {}) };
   if (opciones.body !== undefined) headers['Content-Type'] = 'application/json';
-  const resp = await fetch(`${API_BASE}${ruta}`, { ...opciones, headers });
+  let resp;
+  try {
+    resp = await fetch(`${API_BASE}${ruta}`, { ...opciones, headers });
+  } catch {
+    throw new Error('No se pudo conectar con el servidor. Verifica que esté iniciado.');
+  }
   if (resp.status === 204) return null;
   let datos = null;
   try { datos = await resp.json(); } catch {}

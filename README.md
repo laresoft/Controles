@@ -1,6 +1,6 @@
 # Controles
 
-Aplicación web para gestionar **Servicios**, **Reservas** y **Pedidos**, con persistencia en PostgreSQL/Supabase y base para empaquetado Android con Capacitor.
+Aplicación web para gestionar **Servicios**, **Reservas** y **Pedidos**, con persistencia en PostgreSQL (Neon, plan gratuito) y base para empaquetado Android con Capacitor.
 
 ## Categorías
 
@@ -29,12 +29,12 @@ Aplicación web para gestionar **Servicios**, **Reservas** y **Pedidos**, con pe
 ## Requisitos
 
 - Node.js >= 22
-- Base de datos PostgreSQL (recomendado Supabase)
+- Base de datos PostgreSQL (recomendado [Neon](https://neon.tech/) plan gratuito)
 
 ## Configuración
 
 1. Copia `.env.example` a `.env`.
-2. Completa `DATABASE_URL` con la cadena de PostgreSQL/Supabase.
+2. Completa `DATABASE_URL` con la cadena de conexión de Neon (Dashboard > Connect; usa la opción **pooled** si la ves).
 3. Ajusta `APP_URL` a la URL pública cuando despliegues.
 
 ```bash

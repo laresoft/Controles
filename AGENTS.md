@@ -1,7 +1,7 @@
 # Instrucciones para agentes - Controles
 
 - Tecnología: Express 5 (`server.js`, CommonJS) sirve el HTML estático desde la raíz del repositorio junto con la API; PostgreSQL a través de `pg`. `package.json` no tiene scripts de pruebas, lint ni verificación de tipos.
-- Configuración: copiar `.env.example` a `.env`, completar `DATABASE_URL` (pooler de Supabase está bien) y ejecutar `npm install` / `npm start`. `PORT` por defecto es 3000. Si falta la base de datos o es inválida, el arranque falla en `inicializarDb()`; `DATABASE_SSL=false` solo debe usarse con PostgreSQL local.
+- Configuración: copiar `.env.example` a `.env`, completar `DATABASE_URL` (Neon plan gratuito; usar cadena pooled desde Dashboard > Connect) y ejecutar `npm install` / `npm start`. `PORT` por defecto es 3000. Si falta la base de datos o es inválida, el arranque falla en `inicializarDb()`; `DATABASE_SSL=false` solo debe usarse con PostgreSQL local.
 - No hay carpeta de migraciones: `inicializarDb()` en `server.js` ejecuta `CREATE TABLE IF NOT EXISTS` al iniciar para `servicios`, `reservas` y `pedidos`. Modificar esas sentencias no cambia una base de datos ya existente.
 - API: `GET/POST /api/{servicios,reservas,pedidos}` y `PUT/DELETE /api/{servicios,reservas,pedidos}/:id`; `GET /api/salud` también comprueba la base de datos. Las fechas usan `YYYY-MM-DD`; el servidor recorta los textos, rechaza fechas inválidas y exige los campos obligatorios de cada categoría.
 - La interfaz es multipágina: `index.html` es el inicio y `servicios.html`, `reservas.html`, `pedidos.html` contienen el CRUD. El encabezado debe decir `Control y Avisos`; `Avisos` es solo texto, no un bloque ni un panel.

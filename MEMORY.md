@@ -10,6 +10,8 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 ## Decisiones (y por qué)
 - Los datos se guardan en Neon, no en archivos locales: se requiere backend y `.env`; abrir los HTML con doble clic no guarda datos.
 - Se usan lanzadores `iniciar.sh` / `INICIAR.bat`: en este equipo WSL el `npm` es el de Windows y `npm start` desde `/home/...` cae a `C:\Windows\server.js`.
+- Publicación elegida: Render Web Service gratuito (`render.yaml`) + Neon; se acepta el arranque en frío de ~1 min para no pagar. La APK debe apuntar a la URL pública y se reconstruye desde GitHub Actions.
+- `build-apk.yml` ahora también se dispara con cambios en los archivos web para que la APK no quede desincronizada; requiere los secrets de firma configurados.
 - `script.js` elige la categoría por `document.body.dataset.page`; cada página tiene su formulario y tabla.
 
 ## Aprendizajes y errores a evitar
@@ -19,6 +21,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Modificar `CREATE TABLE IF NOT EXISTS` no actualiza tablas ya creadas en Neon; los cambios de esquema requieren migración/manual.
 
 ## Próximos pasos
-- Confirmar desde el navegador el guardado/listado visual de las tres categorías.
-- Definir despliegue (hosting + variable `DATABASE_URL` + `APP_URL` real).
+- Crear el servicio en Render desde `render.yaml` y rellenar `DATABASE_URL`, `APP_URL` y `APK_SHA256` (este último después de firmar la APK).
+- Poner la URL real en `capacitor.config.json`, hacer push y descargar la APK del workflow.
+- Verificar desde móvil y desde otra red que los formularios guardan y listan registros.
 - Si se quiere limitar fechas futuras en el formulario, añadir `max` al input y validación en servidor; hoy no está implementado.

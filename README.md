@@ -71,6 +71,20 @@ Al iniciar, el servidor crea las tablas si no existen: `servicios`, `reservas`, 
 - `GET/POST /api/pedidos`
 - `PUT/DELETE /api/pedidos/:id`
 
+## Despliegue público (Render, plan gratuito)
+
+El repositorio incluye `render.yaml`. En Render: **New → Blueprint** y selecciona `laresoft/Controles` (rama `main`). El blueprint ya define `npm ci`, `npm start` y la comprobación `/api/salud`; durante el primer deploy Render pedirá estos valores:
+
+- `DATABASE_URL`: la cadena **pooled** de Neon (la misma que usas en `.env`).
+- `APP_URL`: la URL HTTPS que te asigne Render, por ejemplo `https://controles.onrender.com`.
+- `APK_SHA256`: huella del certificado de la APK (puede dejarse vacía al principio).
+
+También se puede crear el servicio a mano como **Web Service**: Runtime `Node`, Build `npm ci`, Start `npm start`, Health Check `/api/salud`, variables anteriores.
+
+Verificación: abrir `https://<tu-servicio>.onrender.com/api/salud` debe devolver `"db":"ok"`. Después entra desde cualquier dispositivo a `https://<tu-servicio>.onrender.com/` y prueba los formularios.
+
+El plan gratuito duerme el servicio tras 15 minutos sin tráfico; el primer acceso siguiente tarda alrededor de un minuto. Render vuelve a desplegar automáticamente en cada push a `main`.
+
 ## Android / Capacitor
 
 `android/` y `www/` son carpetas generadas y están ignoradas.
@@ -80,11 +94,11 @@ npm install
 npx cap add android
 node scripts/parchear-android.js
 mkdir -p www
-cp index.html style.css script.js sw.js manifest.webmanifest icon-192.png icon-512.png icon-512-maskable.png www/
+cp index.html servicios.html reservas.html pedidos.html style.css script.js sw.js manifest.webmanifest icon-192.png icon-512.png icon-512-maskable.png www/
 npx cap sync android
 ```
 
 Antes de compilar/publicar:
-- Actualiza `capacitor.config.json` → `server.url`.
-- Configura secrets de firma en GitHub Actions: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
-- Si usas passkeys/assetlinks, define `APK_SHA256` en el entorno del servidor.
+- Actualiza `capacitor.config.json` → `server.url` con la URL pública de Render y haz push a `main`: eso dispara `build-apk.yml`. El workflow también se dispara con cambios en HTML/CSS/JS, para que la APK no se quede desactualizada.
+- Configura los secrets de firma en GitHub Actions: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+- Obtén la huella SHA-256 del certificado (`keytool -list -v -keystore controles.p12 -storetype pkcs12` o `keytool -printcert -jarfile app-release.apk`) y defínela como `APK_SHA256` en Render; verifica `/.well-known/assetlinks.json`. Sin este valor devuelve `[]` y las passkeys no funcionarán.

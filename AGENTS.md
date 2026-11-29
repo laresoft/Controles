@@ -1,5 +1,5 @@
-# Instrucciones para agentes - Controles
-
+# AGENTS.md - Controles
+Web para registrar información sobre Servicios, Reservas y Pedidos con cenexión a una base de datos en Neon. Con ella se puede llevar un control de las diferentes acciones realizadas y se pueden generar avisos en forma de notificaciones vía Email.
 - Tecnología: Express 5 (`server.js`, CommonJS) sirve el HTML estático desde la raíz del repositorio junto con la API; PostgreSQL a través de `pg`. `package.json` no tiene scripts de pruebas, lint ni verificación de tipos.
 - Configuración: copiar `.env.example` a `.env`, completar `DATABASE_URL` (Neon plan gratuito; usar cadena pooled desde Dashboard > Connect) y ejecutar `npm install` / `npm start`. `PORT` por defecto es 3000. Si falta la base de datos o es inválida, el arranque falla en `inicializarDb()`; `DATABASE_SSL=false` solo debe usarse con PostgreSQL local.
 - No hay carpeta de migraciones: `inicializarDb()` en `server.js` ejecuta `CREATE TABLE IF NOT EXISTS` al iniciar para `servicios`, `reservas` y `pedidos`. Modificar esas sentencias no cambia una base de datos ya existente.
@@ -10,3 +10,17 @@
 - `android/` y `www/` se generan y están ignoradas. `build-apk.yml` regenera Android, aplica `scripts/parchear-android.js`, copia los archivos web a `www/`, sincroniza y firma. Mantener `package-lock.json` en el repositorio (`npm ci`). El flujo de compilación de APK solo se activa por cambios en el propio flujo, scripts, Capacitor, `package.json` o `package-lock.json`; los cambios que solo afecten HTML/CSS/JS no lo activan.
 - `capacitor.config.json.server.url` hoy es un marcador de posición (`https://controles.example.com`); reemplazarlo por una URL HTTPS real antes de usar la APK. `APK_SHA256` debe configurarse para assetlinks/passkeys; sin él, `/.well-known/assetlinks.json` devuelve `[]`.
 - Verificación puntual: `node --check server.js && node --check script.js && node --check scripts/parchear-android.js`; luego `npm start` con un `DATABASE_URL` real y probar el CRUD de cada página. En bash dentro de este entorno WSL puede no haber `node` en el PATH.
+## Convenciones
+- Textos de la interfaz en español.
+- Código simple, nombres descriptivos y comentarios solo donde aporten.
+- Diseño limpio y responsive; cualquier pantalla nueva debe verse bien en el móvil. 
+## Forma de trabajar
+- Haz solo lo que se pide: no añadas funcionalidades por tu cuenta.
+- Cambios pequeños y enfocados; no reescribas lo que ya funciona.
+- Al terminar, resume qué has cambiado y cualquier decisión que deba revisar. 
+## Memoria
+- Al empezar, lee `MEMORY.md` para conocer el estado del proyecto y las decisiones tomadas.
+- Al terminar una tarea, actualízalo: estado actual, decisiones importantes (con su porqué) y errores a evitar.
+- Mantenlo breve (máximo ~50 líneas): resume o elimina lo que ya no aporte.
+- Si algo se convierte en una regla permanente, propón moverlo a `AGENTS.md` en lugar de dejarlo en la memoria.
+- No guardes nunca datos sensibles (claves, tokens, datos personales). 

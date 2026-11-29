@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pedidos - Controles</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#1f4b99" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#10284f" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+</head>
+<body data-page="pedidos">
+  <div id="cargando" role="status" aria-live="polite">
+    <div class="cargando-contenido">
+      <img src="/icon-512.png" alt="" class="cargando-icono">
+      <div class="cargando-estado"><span class="spinner-cargando" aria-hidden="true"></span><span>Cargando...</span></div>
+    </div>
+  </div>
+
+  <header class="encabezado">
+    <div class="encabezado-contenido">
+      <div>
+        <h1>Controles</h1>
+        <p class="subtitulo">Gestión de Pedidos</p>
+      </div>
+      <div class="bloque-avisos" aria-label="Avisos">
+        <span class="avisos-titulo">Avisos</span>
+        <p class="avisos-texto">No hay avisos nuevos por el momento.</p>
+      </div>
+    </div>
+  </header>
+
+  <main id="app">
+    <nav class="tabs" aria-label="Navegación principal">
+      <a class="tab" href="index.html">Inicio</a>
+      <a class="tab" href="servicios.html">Servicios</a>
+      <a class="tab" href="reservas.html">Reservas</a>
+      <a class="tab activa" href="pedidos.html">Pedidos</a>
+    </nav>
+
+    <p id="mensaje-global" class="mensaje-global" role="status"></p>
+
+    <section class="panel">
+      <div class="tarjeta">
+        <div class="tarjeta-cabecera">
+          <h2>Pedidos</h2>
+          <button class="btn-secundario btn-recargar" data-cargar="pedidos" type="button">Recargar</button>
+        </div>
+        <form id="form-pedidos" class="formulario">
+          <input type="hidden" name="id">
+          <label>Fecha<input name="fecha" type="date"></label>
+          <label>Número de Pedido<input name="numero_pedido" required></label>
+          <label>Solicitante<input name="solicitante" required></label>
+          <label>Tipo de Solicitud<input name="tipo_solicitud" required></label>
+          <label>Descripción<input name="descripcion" required></label>
+          <label>Estado<input name="estado" required></label>
+          <div class="acciones-form">
+            <button type="submit" class="btn-primario" id="btn-submit-pedidos">Guardar</button>
+            <button type="button" class="btn-secundario oculto" id="btn-cancelar-pedidos">Cancelar</button>
+          </div>
+        </form>
+      </div>
+      <div class="tarjeta">
+        <div class="tabla-contenedor">
+          <table>
+            <thead><tr><th>Fecha</th><th>Nº Pedido</th><th>Solicitante</th><th>Tipo Solicitud</th><th>Descripción</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody id="tbody-pedidos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

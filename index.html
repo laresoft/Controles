@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Controles">
   <meta name="mobile-web-app-capable" content="yes">
 </head>
-<body>
+<body data-page="inicio">
   <div id="cargando" role="status" aria-live="polite">
     <div class="cargando-contenido">
       <img src="/icon-512.png" alt="" class="cargando-icono">
@@ -25,115 +25,52 @@
     </div>
   </div>
 
-  <header>
-    <h1 id="titulo-header">Controles</h1>
-    <p class="subtitulo">Gestión de Servicios, Reservas y Pedidos</p>
+  <header class="encabezado">
+    <div class="encabezado-contenido">
+      <div>
+        <h1 id="titulo-header">Controles</h1>
+        <p class="subtitulo">Sistema de gestión y seguimiento</p>
+      </div>
+      <div class="bloque-avisos" aria-label="Avisos">
+        <span class="avisos-titulo">Avisos</span>
+        <p class="avisos-texto">No hay avisos nuevos por el momento.</p>
+      </div>
+    </div>
   </header>
 
   <main id="app">
-    <nav class="tabs" aria-label="Categorías">
-      <button class="tab activa" data-tab="servicios" type="button">Servicios</button>
-      <button class="tab" data-tab="reservas" type="button">Reservas</button>
-      <button class="tab" data-tab="pedidos" type="button">Pedidos</button>
+    <nav class="tabs" aria-label="Navegación principal">
+      <a class="tab activa" href="index.html">Inicio</a>
+      <a class="tab" href="servicios.html">Servicios</a>
+      <a class="tab" href="reservas.html">Reservas</a>
+      <a class="tab" href="pedidos.html">Pedidos</a>
     </nav>
 
-    <p id="mensaje-global" class="mensaje-global" role="status"></p>
-
-    <!-- SERVICIOS -->
-    <section id="panel-servicios" class="panel">
-      <div class="tarjeta">
-        <div class="tarjeta-cabecera">
-          <h2>Servicios</h2>
-          <button class="btn-secundario btn-recargar" data-cargar="servicios" type="button">Recargar</button>
-        </div>
-        <form id="form-servicios" class="formulario">
-          <input type="hidden" name="id">
-          <label>Número de Pedido<input name="numero_pedido" required></label>
-          <label>Proveedor<input name="proveedor" required></label>
-          <label>Tipo de Servicio<input name="tipo_servicio" required></label>
-          <label>Fecha primera hoja servicio<input name="fecha_primera_hoja" type="date"></label>
-          <div class="acciones-form">
-            <button type="submit" class="btn-primario" id="btn-submit-servicios">Guardar</button>
-            <button type="button" class="btn-secundario oculto" id="btn-cancelar-servicios">Cancelar</button>
-          </div>
-        </form>
-      </div>
-      <div class="tarjeta">
-        <div class="tabla-contenedor">
-          <table>
-            <thead><tr>
-              <th>Nº Pedido</th><th>Proveedor</th><th>Tipo Servicio</th><th>Fecha 1ª hoja</th><th>Acciones</th>
-            </tr></thead>
-            <tbody id="tbody-servicios"></tbody>
-          </table>
-        </div>
-      </div>
+    <section class="tarjeta inicio-descripcion">
+      <h2>Bienvenido a Controles</h2>
+      <p>
+        Controles permite registrar, consultar y administrar información clave en un solo lugar.
+        Desde aquí puedes gestionar Servicios, Reservas y Pedidos, manteniendo los datos organizados
+        y almacenados en la base de datos para su seguimiento y actualización.
+      </p>
     </section>
 
-    <!-- RESERVAS -->
-    <section id="panel-reservas" class="panel oculto">
-      <div class="tarjeta">
-        <div class="tarjeta-cabecera">
-          <h2>Reservas</h2>
-          <button class="btn-secundario btn-recargar" data-cargar="reservas" type="button">Recargar</button>
-        </div>
-        <form id="form-reservas" class="formulario">
-          <input type="hidden" name="id">
-          <label>Fecha<input name="fecha" type="date"></label>
-          <label>Número de Reserva<input name="numero_reserva" required></label>
-          <label>Centro de Coste<input name="centro_coste" required></label>
-          <label>Destino<input name="destino" required></label>
-          <label>Descripción Material<input name="descripcion_material" required></label>
-          <label>Código<input name="codigo" required></label>
-          <div class="acciones-form">
-            <button type="submit" class="btn-primario" id="btn-submit-reservas">Guardar</button>
-            <button type="button" class="btn-secundario oculto" id="btn-cancelar-reservas">Cancelar</button>
-          </div>
-        </form>
-      </div>
-      <div class="tarjeta">
-        <div class="tabla-contenedor">
-          <table>
-            <thead><tr>
-              <th>Fecha</th><th>Nº Reserva</th><th>Centro Coste</th><th>Destino</th><th>Descripción Material</th><th>Código</th><th>Acciones</th>
-            </tr></thead>
-            <tbody id="tbody-reservas"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- PEDIDOS -->
-    <section id="panel-pedidos" class="panel oculto">
-      <div class="tarjeta">
-        <div class="tarjeta-cabecera">
-          <h2>Pedidos</h2>
-          <button class="btn-secundario btn-recargar" data-cargar="pedidos" type="button">Recargar</button>
-        </div>
-        <form id="form-pedidos" class="formulario">
-          <input type="hidden" name="id">
-          <label>Fecha<input name="fecha" type="date"></label>
-          <label>Número de Pedido<input name="numero_pedido" required></label>
-          <label>Solicitante<input name="solicitante" required></label>
-          <label>Tipo de Solicitud<input name="tipo_solicitud" required></label>
-          <label>Descripción<input name="descripcion" required></label>
-          <label>Estado<input name="estado" required></label>
-          <div class="acciones-form">
-            <button type="submit" class="btn-primario" id="btn-submit-pedidos">Guardar</button>
-            <button type="button" class="btn-secundario oculto" id="btn-cancelar-pedidos">Cancelar</button>
-          </div>
-        </form>
-      </div>
-      <div class="tarjeta">
-        <div class="tabla-contenedor">
-          <table>
-            <thead><tr>
-              <th>Fecha</th><th>Nº Pedido</th><th>Solicitante</th><th>Tipo Solicitud</th><th>Descripción</th><th>Estado</th><th>Acciones</th>
-            </tr></thead>
-            <tbody id="tbody-pedidos"></tbody>
-          </table>
-        </div>
-      </div>
+    <section class="inicio-enlaces" aria-label="Accesos a categorías">
+      <a class="tarjeta tarjeta-enlace" href="servicios.html">
+        <h3>Servicios</h3>
+        <p>Registra número de pedido, proveedor, tipo de servicio y fecha de la primera hoja de servicio.</p>
+        <span class="enlace-ir">Ir a Servicios</span>
+      </a>
+      <a class="tarjeta tarjeta-enlace" href="reservas.html">
+        <h3>Reservas</h3>
+        <p>Administra fecha, número de reserva, centro de coste, destino, descripción de material y código.</p>
+        <span class="enlace-ir">Ir a Reservas</span>
+      </a>
+      <a class="tarjeta tarjeta-enlace" href="pedidos.html">
+        <h3>Pedidos</h3>
+        <p>Controla fecha, número de pedido, solicitante, tipo de solicitud, descripción y estado.</p>
+        <span class="enlace-ir">Ir a Pedidos</span>
+      </a>
     </section>
   </main>
 

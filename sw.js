@@ -1,5 +1,16 @@
-const NOMBRE_CACHE = 'controles-v2';
-const ARCHIVOS = ['/', '/index.html', '/style.css', '/script.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
+const NOMBRE_CACHE = 'controles-v3';
+const ARCHIVOS = [
+  '/',
+  '/index.html',
+  '/servicios.html',
+  '/reservas.html',
+  '/pedidos.html',
+  '/style.css',
+  '/script.js',
+  '/manifest.webmanifest',
+  '/icon-192.png',
+  '/icon-512.png'
+];
 
 self.addEventListener('install', (evento) => {
   evento.waitUntil(caches.open(NOMBRE_CACHE).then((cache) => cache.addAll(ARCHIVOS)));

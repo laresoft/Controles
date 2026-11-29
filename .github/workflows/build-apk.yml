@@ -46,7 +46,7 @@ jobs:
       - name: Copiar archivos web
         run: |
           mkdir -p www
-          cp index.html style.css script.js sw.js manifest.webmanifest \
+          cp index.html servicios.html reservas.html pedidos.html style.css script.js sw.js manifest.webmanifest \
              icon-192.png icon-512.png icon-512-maskable.png www/
 
       - name: Sincronizar Capacitor

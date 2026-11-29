@@ -35,6 +35,7 @@ function ocultarCarga() {
 
 function mostrarMensaje(texto, tipo = 'info') {
   const el = document.getElementById('mensaje-global');
+  if (!el) return;
   el.textContent = texto || '';
   el.className = `mensaje-global ${tipo}`.trim();
   if (texto) setTimeout(() => { if (el.textContent === texto) el.textContent = ''; }, 3500);
@@ -77,6 +78,7 @@ const cache = { servicios: [], reservas: [], pedidos: [] };
 async function cargar(cat) {
   const cfg = CATEGORIAS[cat];
   const tbody = document.getElementById(cfg.tbody);
+  if (!tbody) return;
   tbody.innerHTML = '<tr><td colspan="99" class="vacio">Cargando...</td></tr>';
   try {
     const datos = await api(cfg.endpoint);
@@ -95,6 +97,7 @@ async function cargar(cat) {
 function limpiarForm(cat) {
   const cfg = CATEGORIAS[cat];
   const form = document.getElementById(cfg.form);
+  if (!form) return;
   form.reset();
   form.querySelector('[name="id"]').value = '';
   document.getElementById(`btn-submit-${cat}`).textContent = 'Guardar';
@@ -104,6 +107,7 @@ function limpiarForm(cat) {
 function llenarForm(cat, item) {
   const cfg = CATEGORIAS[cat];
   const form = document.getElementById(cfg.form);
+  if (!form) return;
   form.querySelector('[name="id"]').value = item.id;
   for (const campo of cfg.campos) {
     const input = form.querySelector(`[name="${campo}"]`);
@@ -146,41 +150,32 @@ async function eliminar(cat, id) {
   }
 }
 
-function configurarEventos() {
-  document.querySelectorAll('.tab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab').forEach((b) => b.classList.remove('activa'));
-      document.querySelectorAll('.panel').forEach((p) => p.classList.add('oculto'));
-      btn.classList.add('activa');
-      const cat = btn.dataset.tab;
-      document.getElementById(`panel-${cat}`).classList.remove('oculto');
-    });
-  });
-
-  for (const cat of Object.keys(CATEGORIAS)) {
-    document.getElementById(CATEGORIAS[cat].form).addEventListener('submit', (e) => guardar(cat, e));
-    document.getElementById(`btn-cancelar-${cat}`).addEventListener('click', () => limpiarForm(cat));
-  }
-
-  document.querySelectorAll('.btn-recargar').forEach((btn) => {
-    btn.addEventListener('click', () => cargar(btn.dataset.cargar));
-  });
+function configurarCategoria(cat) {
+  const cfg = CATEGORIAS[cat];
+  const form = document.getElementById(cfg.form);
+  if (!form) return;
+  form.addEventListener('submit', (e) => guardar(cat, e));
+  const cancelar = document.getElementById(`btn-cancelar-${cat}`);
+  if (cancelar) cancelar.addEventListener('click', () => limpiarForm(cat));
+  const recargar = document.querySelector(`.btn-recargar[data-cargar="${cat}"]`);
+  if (recargar) recargar.addEventListener('click', () => cargar(cat));
 
   document.addEventListener('click', (e) => {
-    const editar = e.target.closest('.btn-editar');
-    const borrar = e.target.closest('.btn-eliminar');
+    const editar = e.target.closest(`.btn-editar[data-cat="${cat}"]`);
+    const borrar = e.target.closest(`.btn-eliminar[data-cat="${cat}"]`);
     if (editar) {
-      const cat = editar.dataset.cat;
       const item = cache[cat].find((x) => String(x.id) === String(editar.dataset.id));
       if (item) llenarForm(cat, item);
     }
-    if (borrar) eliminar(borrar.dataset.cat, borrar.dataset.id);
+    if (borrar) eliminar(cat, borrar.dataset.id);
   });
+
+  cargar(cat);
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
-  configurarEventos();
-  await Promise.all([cargar('servicios'), cargar('reservas'), cargar('pedidos')]);
+document.addEventListener('DOMContentLoaded', () => {
+  const pagina = document.body.dataset.page || 'inicio';
+  if (CATEGORIAS[pagina]) configurarCategoria(pagina);
   ocultarCarga();
 });
 

@@ -2,6 +2,8 @@
 Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo que ya no aporte.
 
 ## Estado actual
+- Web pública desplegada en Render: `https://controles-f1up.onrender.com`; `/api/salud` devuelve `db: ok`. Render usa `DATABASE_URL` pooled de Neon y `APP_URL` con esa URL.
+- APK firmada compilada localmente con JDK/SDK portátiles: `C:\Users\Lester\Desktop\controles-release.apk` (3,1 MB), huella `FA:94:...:B6:50`, apunta a la URL pública y `/.well-known/assetlinks.json` coincide.
 - Web con Express + PostgreSQL/Neon en funcionamiento local.
 - Categorías Servicios, Reservas y Pedidos con formulario, listado, edición y eliminación.
 - Conexión a Neon configurada en `.env` local (no versionado). Verificado `GET /api/salud` con `db: ok`.
@@ -21,8 +23,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Modificar `CREATE TABLE IF NOT EXISTS` no actualiza tablas ya creadas en Neon; los cambios de esquema requieren migración/manual.
 
 ## Próximos pasos
-- URL pública asignada por Render: `https://controles-f1up.onrender.com` (comprobar que `APP_URL` en Render tenga exactamente ese valor).
-- Confirmar que el deploy de Render termina correctamente: `https://controles-f1up.onrender.com/api/salud` debe devolver `db: ok` (por ahora responde 503).
-- Descargar la APK del workflow de GitHub Actions tras el push de `capacitor.config.json`.
+- Github Actions sigue fallando en `Compilar APK firmada`; se añadió validación de keystore para identificar si el problema son los secrets. La APK ya se puede instalar desde el escritorio de Windows.
+- Si se corrige el workflow, descargar el artefacto `controles-apk` y comparar la huella con la APK local.
 - Verificar desde móvil y desde otra red que los formularios guardan y listan registros.
 - Si se quiere limitar fechas futuras en el formulario, añadir `max` al input y validación en servidor; hoy no está implementado.

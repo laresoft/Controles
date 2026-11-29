@@ -81,6 +81,29 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/controles.p12"
           chmod 600 "$RUNNER_TEMP/controles.p12"
 
+      - name: Validar keystore de firma
+        env:
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          limpiar() {
+            local valor="$1"
+            valor="${valor#\"}"; valor="${valor%\"}"
+            valor="${valor#\'}"; valor="${valor%\'}"
+            printf '%s' "$valor"
+          }
+          STORE_PASS="$(limpiar "$STORE_PASS")"
+          KEY_ALIAS="$(limpiar "$KEY_ALIAS")"
+          KEY_PASS="$(limpiar "$KEY_PASS")"
+          echo "STORE_PASS=$STORE_PASS" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "KEY_PASS=$KEY_PASS" >> "$GITHUB_ENV"
+          "$JAVA_HOME/bin/keytool" -list -storetype pkcs12 \
+            -keystore "$RUNNER_TEMP/controles.p12" \
+            -storepass "$STORE_PASS" -keypass "$KEY_PASS" -alias "$KEY_ALIAS" > /dev/null
+          echo "Keystore y alias verificados"
+
       - name: Configurar firma release
         run: node scripts/configurar-firma.js
 

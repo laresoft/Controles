@@ -24,7 +24,9 @@
 
   <header>
     <div class="contenido-header">
-      <img class="logo-header" src="icon-192.png" alt="Logo de Controles">
+      <a class="logo-header-link" href="index.html" aria-label="Ir a Inicio">
+        <img class="logo-header" src="icon-192.png" alt="">
+      </a>
       <div class="texto-header">
         <h1>Control y Avisos</h1>
         <p class="subtitulo">Gestión de Reservas</p>
@@ -75,6 +77,15 @@
       </div>
     </section>
   </main>
+  <footer class="pie-pagina">
+    <nav class="contenido-pie" aria-label="Navegación rápida">
+      <a class="enlace-pie" data-pagina="inicio" href="index.html" title="Inicio" aria-label="Inicio"><span class="icono-pie" data-icono="inicio"></span><span>Inicio</span></a>
+      <a class="enlace-pie" data-pagina="servicios" href="servicios.html" title="Servicios" aria-label="Servicios"><span class="icono-pie" data-icono="servicios"></span><span>Servicios</span></a>
+      <a class="enlace-pie" data-pagina="reservas" href="reservas.html" title="Reservas" aria-label="Reservas"><span class="icono-pie" data-icono="reservas"></span><span>Reservas</span></a>
+      <a class="enlace-pie" data-pagina="pedidos" href="pedidos.html" title="Pedidos" aria-label="Pedidos"><span class="icono-pie" data-icono="pedidos"></span><span>Pedidos</span></a>
+    </nav>
+  </footer>
+
   <script src="script.js"></script>
 </body>
 </html>

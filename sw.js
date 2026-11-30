@@ -1,5 +1,5 @@
-// v16: buscador en cada sección y botón Avisos en verde.
-const NOMBRE_CACHE = 'controles-v16';
+// v17: logo del encabezado ampliado y enlazado, pie fijo con cuatro accesos.
+const NOMBRE_CACHE = 'controles-v17';
 const ARCHIVOS = [
   '/',
   '/index.html',

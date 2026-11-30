@@ -30,7 +30,11 @@ const ICONOS = {
   editar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L18 10l-4-4L4 16z" /><path d="M14 6l4 4" /></svg>`,
   eliminar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 14h10l1-14" /><path d="M10 11v6M14 11v6" /></svg>`,
   aviso: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></svg>`,
-  buscar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>`
+  buscar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>`,
+  inicio: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5" /><path d="M5.5 10v10h13V10" /><path d="M10 20v-6h4v6" /></svg>`,
+  servicios: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L4 17l3 3 5.3-5.3a4 4 0 0 0 5.2-5.2L14 13l-3-3z" /></svg>`,
+  reservas: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>`,
+  pedidos: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V2h6v2" /><path d="M9 10h6M9 14h6M9 18h4" /></svg>`
 };
 
 function botonIcono(boton, icono, etiqueta) {
@@ -61,6 +65,12 @@ function iconizarBotonesEstaticos() {
   botonIcono(document.getElementById('btn-cancelar-aviso'), ICONOS.cancelar, 'Cancelar');
   botonIcono(document.querySelector('#form-aviso button[type="submit"]'), ICONOS.guardar, 'Guardar aviso');
   for (const cat of Object.keys(CATEGORIAS)) estadoBotonSubmit(cat, false);
+}
+
+function iconizarPie() {
+  document.querySelectorAll('.icono-pie[data-icono]').forEach((icono) => {
+    icono.innerHTML = ICONOS[icono.dataset.icono] || '';
+  });
 }
 
 const CATEGORIAS = {
@@ -355,6 +365,7 @@ function configurarCategoria(cat) {
 document.addEventListener('DOMContentLoaded', () => {
   const pagina = document.body.dataset.page || 'inicio';
   iconizarBotonesEstaticos();
+  iconizarPie();
   if (CATEGORIAS[pagina]) configurarCategoria(pagina);
   if (pagina === 'servicios') configurarModalAviso();
   ocultarCarga();

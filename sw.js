@@ -1,5 +1,5 @@
-// v12: fecha obligatoria en los tres formularios.
-const NOMBRE_CACHE = 'controles-v12';
+// v13: botones con iconos SVG en formularios, acciones y modal.
+const NOMBRE_CACHE = 'controles-v13';
 const ARCHIVOS = [
   '/',
   '/index.html',

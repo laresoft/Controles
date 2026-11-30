@@ -19,6 +19,48 @@ function textoPlazo(cantidad, unidad) {
   return `${n} ${opciones[n === 1 ? 0 : 1]}`;
 }
 
+const ICONOS = {
+  guardar: `<svg class="icono-guardar" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M5 3h11l3 3v15H5z" /><path d="M8 3v6h8" /><path d="M8 21v-7h8v7" />
+  </svg>`,
+  actualizar: `<svg class="icono-actualizar" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" />
+  </svg>`,
+  cancelar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>`,
+  editar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L18 10l-4-4L4 16z" /><path d="M14 6l4 4" /></svg>`,
+  eliminar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 14h10l1-14" /><path d="M10 11v6M14 11v6" /></svg>`,
+  aviso: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></svg>`
+};
+
+function botonIcono(boton, icono, etiqueta) {
+  if (!boton) return;
+  boton.innerHTML = icono;
+  boton.title = etiqueta;
+  boton.setAttribute('aria-label', etiqueta);
+  boton.classList.add('btn-icono');
+}
+
+function estadoBotonSubmit(cat, editando) {
+  const boton = document.getElementById(`btn-submit-${cat}`);
+  if (!boton) return;
+  boton.classList.toggle('actualizando', editando);
+  const etiqueta = editando ? 'Actualizar' : 'Guardar';
+  boton.title = etiqueta;
+  boton.setAttribute('aria-label', etiqueta);
+}
+
+function iconizarBotonesEstaticos() {
+  for (const cat of Object.keys(CATEGORIAS)) {
+    const submit = document.getElementById(`btn-submit-${cat}`);
+    if (submit) botonIcono(submit, `${ICONOS.guardar}${ICONOS.actualizar}`, 'Guardar');
+    botonIcono(document.getElementById(`btn-cancelar-${cat}`), ICONOS.cancelar, 'Cancelar');
+  }
+  botonIcono(document.getElementById('btn-cerrar-aviso'), ICONOS.cancelar, 'Cerrar');
+  botonIcono(document.getElementById('btn-cancelar-aviso'), ICONOS.cancelar, 'Cancelar');
+  botonIcono(document.querySelector('#form-aviso button[type="submit"]'), ICONOS.guardar, 'Guardar aviso');
+  for (const cat of Object.keys(CATEGORIAS)) estadoBotonSubmit(cat, false);
+}
+
 const CATEGORIAS = {
   servicios: {
     endpoint: '/api/servicios',
@@ -92,14 +134,14 @@ function filaHTML(cat, item) {
         : '—'}</td>`
     : '';
   const botonAviso = cat === 'servicios'
-    ? `<button type="button" class="btn-accion btn-aviso" data-cat="servicios" data-id="${item.id}">Avisos</button>`
+    ? `<button type="button" class="btn-accion btn-icono btn-aviso" data-cat="servicios" data-id="${item.id}" title="Avisos" aria-label="Avisos">${ICONOS.aviso}</button>`
     : '';
   return `<tr>
     ${celdas}
     ${celdaAviso}
     <td class="acciones-tabla">
-      <button type="button" class="btn-accion btn-editar" data-cat="${cat}" data-id="${item.id}">Editar</button>
-      <button type="button" class="btn-accion btn-eliminar" data-cat="${cat}" data-id="${item.id}">Eliminar</button>
+      <button type="button" class="btn-accion btn-icono btn-editar" data-cat="${cat}" data-id="${item.id}" title="Editar" aria-label="Editar">${ICONOS.editar}</button>
+      <button type="button" class="btn-accion btn-icono btn-eliminar" data-cat="${cat}" data-id="${item.id}" title="Eliminar" aria-label="Eliminar">${ICONOS.eliminar}</button>
       ${botonAviso}
     </td>
   </tr>`;
@@ -132,7 +174,7 @@ function limpiarForm(cat) {
   if (!form) return;
   form.reset();
   form.querySelector('[name="id"]').value = '';
-  document.getElementById(`btn-submit-${cat}`).textContent = 'Guardar';
+  estadoBotonSubmit(cat, false);
   document.getElementById(`btn-cancelar-${cat}`).classList.add('oculto');
 }
 
@@ -145,7 +187,7 @@ function llenarForm(cat, item) {
     const input = form.querySelector(`[name="${campo}"]`);
     if (input) input.value = item[campo] ?? '';
   }
-  document.getElementById(`btn-submit-${cat}`).textContent = 'Actualizar';
+  estadoBotonSubmit(cat, true);
   document.getElementById(`btn-cancelar-${cat}`).classList.remove('oculto');
   form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
@@ -278,6 +320,7 @@ function configurarCategoria(cat) {
 
 document.addEventListener('DOMContentLoaded', () => {
   const pagina = document.body.dataset.page || 'inicio';
+  iconizarBotonesEstaticos();
   if (CATEGORIAS[pagina]) configurarCategoria(pagina);
   if (pagina === 'servicios') configurarModalAviso();
   ocultarCarga();

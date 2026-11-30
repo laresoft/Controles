@@ -22,6 +22,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - No mezclar bash de WSL con el npm de Windows (`/mnt/c/...`). Usar los lanzadores o Windows con `pushd \\wsl.localhost\Ubuntu\home\lester\Project\Controles`.
 - Abrir siempre `http://localhost:3000/...`, nunca `file://`, para que `fetch` llegue a la API.
 - No guardar en este archivo `DATABASE_URL`, tokens ni datos personales.
+- Si Render falla con `getaddrinfo ENOTFOUND controles.example.com`, la variable `DATABASE_URL` de Render está mal copiada (debe ser la cadena pooled de Neon, no la URL web ni `.env.example`). `server.js` ahora lo detecta al arrancar.
 - Modificar `CREATE TABLE IF NOT EXISTS` no actualiza tablas ya creadas en Neon; los cambios de esquema requieren migración/manual.
 
 ## Próximos pasos

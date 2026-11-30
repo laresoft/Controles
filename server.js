@@ -3,6 +3,12 @@ const path = require('path');
 const { Pool, types } = require('pg');
 require('dotenv').config();
 
+const DATABASE_URL = process.env.DATABASE_URL || '';
+if (!/^postgres(?:ql)?:\/\//i.test(DATABASE_URL)) {
+  console.error('DATABASE_URL no válida: copia la cadena pooled de Neon; debe empezar con postgresql:// (no https:// ni controles.example.com).');
+  process.exit(1);
+}
+
 const app = express();
 const port = process.env.PORT || 3000;
 const APP_URL = process.env.APP_URL || 'https://controles.example.com';
@@ -12,7 +18,7 @@ const HUELLA_APK = process.env.APK_SHA256 || '';
 types.setTypeParser(1700, (v) => (v === null ? null : Number));
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: DATABASE_URL,
   ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false }
 });
 

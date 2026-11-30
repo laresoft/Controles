@@ -1,5 +1,5 @@
-// v13: botones con iconos SVG en formularios, acciones y modal.
-const NOMBRE_CACHE = 'controles-v13';
+// v14: entrada suave del modal de Avisos con estilo macOS.
+const NOMBRE_CACHE = 'controles-v14';
 const ARCHIVOS = [
   '/',
   '/index.html',

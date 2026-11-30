@@ -10,6 +10,10 @@
   --ok: #1f8f5f;
   --error: #c0392b;
   --peligro: #b02a37;
+  --modal-velo: rgba(246, 248, 252, .45);
+  --modal-superficie: rgba(255, 255, 255, .82);
+  --modal-borde: rgba(255, 255, 255, .65);
+  --modal-sombra: 0 12px 40px rgba(15, 23, 42, .14), inset 0 1px 0 rgba(255, 255, 255, .75);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -23,6 +27,10 @@
     --ok: #57d39a;
     --error: #ff7b7b;
     --peligro: #ff6b7a;
+    --modal-velo: rgba(12, 18, 28, .45);
+    --modal-superficie: rgba(24, 35, 52, .82);
+    --modal-borde: rgba(255, 255, 255, .12);
+    --modal-sombra: 0 12px 40px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .08);
   }
 }
 * { box-sizing: border-box; }
@@ -149,14 +157,26 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 
 .modal {
   position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
-  padding: 20px; background: rgba(8, 16, 30, .55);
+  padding: 20px; background: var(--modal-velo);
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
 }
+.modal:not(.oculto) { animation: aparecer-velo .18s ease-out both; }
 .modal-tarjeta {
   width: min(420px, 100%);
-  background: var(--superficie); color: var(--texto);
-  border: 1px solid var(--borde); border-radius: 14px;
-  padding: 20px; box-shadow: 0 18px 50px rgba(0, 0, 0, .25);
+  background: var(--modal-superficie); color: var(--texto);
+  border: 1px solid var(--modal-borde); border-radius: 16px;
+  padding: 20px; box-shadow: var(--modal-sombra);
   display: grid; gap: 14px;
+}
+.modal:not(.oculto) .modal-tarjeta { animation: aparecer-modal .22s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes aparecer-velo { from { opacity: 0; } to { opacity: 1; } }
+@keyframes aparecer-modal {
+  from { opacity: 0; transform: translateY(-6px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal:not(.oculto), .modal:not(.oculto) .modal-tarjeta { animation: none; }
 }
 .modal-cabecera { display: flex; justify-content: space-between; align-items: center; }
 .modal-cabecera h2 { margin: 0; font-size: 1.2rem; }

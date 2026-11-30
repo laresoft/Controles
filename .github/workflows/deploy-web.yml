@@ -45,7 +45,12 @@ jobs:
           set -e
           cat estado-render.txt
           cat respuesta-render.txt 2>/dev/null || true
-          exit "$ESTADO"
+          if [ "$ESTADO" -ne 0 ]; then exit "$ESTADO"; fi
+          HTTP=$(sed -n 's/^HTTP=//p' estado-render.txt)
+          case "$HTTP" in
+            200|202) echo "Deploy solicitado a Render" ;;
+            *) echo "Render devolvió HTTP $HTTP"; exit 1 ;;
+          esac
 
       - name: Guardar diagnóstico si falla
         if: failure()

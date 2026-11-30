@@ -3,7 +3,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 
 ## Estado actual
 - Web pública desplegada en Render: `https://controles-f1up.onrender.com`; `/api/salud` devuelve `db: ok`. Render usa `DATABASE_URL` pooled de Neon y `APP_URL` con esa URL.
-- APK firmada compilada localmente con JDK/SDK portátiles: `C:\Users\Lester\Desktop\controles-release.apk` (3,2 MB), huella `FA:94:...:B6:50`, apunta a la URL pública y `/.well-known/assetlinks.json` coincide. Incluye el icono de inicial **C** azul con campana.
+- APK firmada compilada localmente con JDK/SDK portátiles: `C:\Users\Lester\Desktop\controles-release.apk` (3,3 MB), huella `FA:94:...:B6:50`, apunta a la URL pública y `/.well-known/assetlinks.json` coincide. Incluye el icono de inicial **C** azul con campana en los recursos `mipmap` del launcher (verificado en la APK).
 - Icono web: `favicon.ico`, `favicon-32.png`, `favicon-64.png` e `icon-*.png` con inicial **C** y campana en monocromo azul; `sw.js` usa caché `controles-v7`. Iconos del launcher de Android en `android-icon/`: Capacitor no los genera desde la raíz, por eso `scripts/parchear-android.js` los copia al regenerar `android/`.
 - `build-apk.yml` ya compila y publica el artefacto `controles-apk` (run #10 exitoso). La causa del fallo anterior era un password de keystore con caracteres no ASCII en GitHub; se normaliza antes de firmar.
 - Web con Express + PostgreSQL/Neon en funcionamiento local.

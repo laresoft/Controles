@@ -8,6 +8,7 @@ on:
       - '.github/workflows/build-apk.yml'
       - 'scripts/parchear-android.js'
       - 'scripts/configurar-firma.js'
+      - 'android-icon/**'
       - 'capacitor.config.json'
       - 'package.json'
       - 'package-lock.json'

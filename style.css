@@ -99,6 +99,12 @@ main { max-width: 1280px; margin: 0 auto; padding: 20px; display: grid; gap: 16p
 .panel { display: grid; gap: 16px; }
 .tarjeta-cabecera { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
 .tarjeta-cabecera h2 { margin: 0; }
+.buscador { display: flex; align-items: center; gap: 6px; }
+.buscador input {
+  width: min(220px, 45vw); padding: 8px 10px;
+  border-radius: 8px; border: 1px solid var(--borde);
+  background: var(--fondo); color: var(--texto); font: inherit;
+}
 
 .formulario {
   display: grid;
@@ -153,7 +159,7 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 .btn-accion { padding: 6px 10px; font-size: .82rem; border-radius: 7px; margin-right: 4px; }
 .btn-editar { background: rgba(31,75,153,.12); color: var(--primario); border: 1px solid transparent; }
 .btn-eliminar { background: rgba(176,42,55,.1); color: var(--peligro); border: 1px solid transparent; }
-.btn-aviso { background: rgba(31,75,153,.12); color: var(--primario); border: 1px solid transparent; }
+.btn-aviso { background: rgba(31,143,95,.14); color: var(--ok); border: 1px solid transparent; }
 
 .modal {
   position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
@@ -214,6 +220,9 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
   .subtitulo { font-size: .85rem; }
   main { padding: 14px; }
   .tarjeta { padding: 14px; }
+  .tarjeta-cabecera { flex-wrap: wrap; }
+  .buscador { width: 100%; }
+  .buscador input { flex: 1; width: auto; }
   th { display: none; }
   table, tbody, tr, td { display: block; width: 100%; }
   tr { border-bottom: 1px solid var(--borde); padding: 8px 0; }

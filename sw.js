@@ -1,5 +1,5 @@
-// v15: modal sin teclado automático y texto "Ingrese el plazo para el aviso".
-const NOMBRE_CACHE = 'controles-v15';
+// v16: buscador en cada sección y botón Avisos en verde.
+const NOMBRE_CACHE = 'controles-v16';
 const ARCHIVOS = [
   '/',
   '/index.html',

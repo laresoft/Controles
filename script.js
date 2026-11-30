@@ -29,7 +29,8 @@ const ICONOS = {
   cancelar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>`,
   editar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L18 10l-4-4L4 16z" /><path d="M14 6l4 4" /></svg>`,
   eliminar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 14h10l1-14" /><path d="M10 11v6M14 11v6" /></svg>`,
-  aviso: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></svg>`
+  aviso: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></svg>`,
+  buscar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>`
 };
 
 function botonIcono(boton, icono, etiqueta) {
@@ -54,6 +55,7 @@ function iconizarBotonesEstaticos() {
     const submit = document.getElementById(`btn-submit-${cat}`);
     if (submit) botonIcono(submit, `${ICONOS.guardar}${ICONOS.actualizar}`, 'Guardar');
     botonIcono(document.getElementById(`btn-cancelar-${cat}`), ICONOS.cancelar, 'Cancelar');
+    botonIcono(document.getElementById(`btn-buscar-${cat}`), ICONOS.buscar, 'Buscar');
   }
   botonIcono(document.getElementById('btn-cerrar-aviso'), ICONOS.cancelar, 'Cerrar');
   botonIcono(document.getElementById('btn-cancelar-aviso'), ICONOS.cancelar, 'Cancelar');
@@ -108,6 +110,11 @@ function escapar(texto) {
     .replace(/"/g, '&quot;');
 }
 
+function normalizarBusqueda(texto) {
+  return String(texto ?? '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
+
 async function api(ruta, opciones = {}) {
   const headers = { ...(opciones.headers || {}) };
   if (opciones.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -149,6 +156,36 @@ function filaHTML(cat, item) {
 
 const cache = { servicios: [], reservas: [], pedidos: [] };
 
+function renderizar(cat) {
+  const tbody = document.getElementById(CATEGORIAS[cat].tbody);
+  if (!tbody) return;
+  const input = document.getElementById(`buscar-${cat}`);
+  const termino = normalizarBusqueda(input ? input.value : '');
+  const filas = cache[cat].filter((item) =>
+    !termino || normalizarBusqueda(Object.values(item).join(' ')).includes(termino)
+  );
+  if (!filas.length) {
+    const texto = cache[cat].length ? 'Sin resultados' : 'Sin registros';
+    tbody.innerHTML = `<tr><td colspan="99" class="vacio">${texto}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filas.map((item) => filaHTML(cat, item)).join('');
+}
+
+function configurarBusqueda(cat) {
+  const input = document.getElementById(`buscar-${cat}`);
+  const boton = document.getElementById(`btn-buscar-${cat}`);
+  if (!input || !boton) return;
+  input.addEventListener('input', () => renderizar(cat));
+  boton.addEventListener('click', () => renderizar(cat));
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      renderizar(cat);
+    }
+  });
+}
+
 async function cargar(cat) {
   const cfg = CATEGORIAS[cat];
   const tbody = document.getElementById(cfg.tbody);
@@ -157,11 +194,7 @@ async function cargar(cat) {
   try {
     const datos = await api(cfg.endpoint);
     cache[cat] = Array.isArray(datos) ? datos : [];
-    if (!cache[cat].length) {
-      tbody.innerHTML = '<tr><td colspan="99" class="vacio">Sin registros</td></tr>';
-      return;
-    }
-    tbody.innerHTML = cache[cat].map((item) => filaHTML(cat, item)).join('');
+    renderizar(cat);
   } catch (error) {
     tbody.innerHTML = '<tr><td colspan="99" class="vacio error">No se pudo cargar</td></tr>';
     mostrarMensaje(error.message, 'error');
@@ -297,6 +330,7 @@ function configurarCategoria(cat) {
   form.addEventListener('submit', (e) => guardar(cat, e));
   const cancelar = document.getElementById(`btn-cancelar-${cat}`);
   if (cancelar) cancelar.addEventListener('click', () => limpiarForm(cat));
+  configurarBusqueda(cat);
 
   document.addEventListener('click', (e) => {
     const editar = e.target.closest(`.btn-editar[data-cat="${cat}"]`);

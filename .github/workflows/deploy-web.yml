@@ -49,6 +49,10 @@ jobs:
           cat estado-render.txt
           cat respuesta-render.txt 2>/dev/null || true
           if [ "$ESTADO" -ne 0 ]; then exit "$ESTADO"; fi
+          if grep -qiE '<!doctype html|<html' respuesta-render.txt 2>/dev/null; then
+            echo "La URL configurada no es un deploy hook de Render: devolvió HTML."
+            exit 1
+          fi
           HTTP=$(sed -n 's/^HTTP=//p' estado-render.txt)
           case "$HTTP" in
             200|202) echo "Deploy solicitado a Render" ;;

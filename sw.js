@@ -1,5 +1,5 @@
-// v9: logo a la izquierda del encabezado fijo.
-const NOMBRE_CACHE = 'controles-v9';
+// v10: texto del encabezado centrado con el logo a la izquierda.
+const NOMBRE_CACHE = 'controles-v10';
 const ARCHIVOS = [
   '/',
   '/index.html',

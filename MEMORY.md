@@ -5,6 +5,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Web pública desplegada en Render: `https://controles-f1up.onrender.com`; `/api/salud` devuelve `db: ok`. Render usa `DATABASE_URL` pooled de Neon y `APP_URL` con esa URL.
 - APK firmada compilada localmente con JDK/SDK portátiles: `C:\Users\Lester\Desktop\controles-release.apk` (3,2 MB), huella `FA:94:...:B6:50`, apunta a la URL pública y `/.well-known/assetlinks.json` coincide. Incluye el nuevo icono de portapapeles con campana.
 - Icono web: `favicon.ico`, `favicon-32.png`, `favicon-64.png` e `icon-*.png` con portapapeles + campana; `sw.js` usa caché `controles-v5`.
+- `build-apk.yml` ya compila y publica el artefacto `controles-apk` (run #10 exitoso). La causa del fallo anterior era un password de keystore con caracteres no ASCII en GitHub; se normaliza antes de firmar.
 - Web con Express + PostgreSQL/Neon en funcionamiento local.
 - Categorías Servicios, Reservas y Pedidos con formulario, listado, edición y eliminación.
 - Conexión a Neon configurada en `.env` local (no versionado). Verificado `GET /api/salud` con `db: ok`.
@@ -24,7 +25,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Modificar `CREATE TABLE IF NOT EXISTS` no actualiza tablas ya creadas en Neon; los cambios de esquema requieren migración/manual.
 
 ## Próximos pasos
-- Github Actions sigue fallando en `Compilar APK firmada`; se añadió validación de keystore para identificar si el problema son los secrets. La APK ya se puede instalar desde el escritorio de Windows.
-- Si se corrige el workflow, descargar el artefacto `controles-apk` y comparar la huella con la APK local.
+- Falta que el usuario cree el secret `RENDER_DEPLOY_HOOK_URL` en GitHub con el deploy hook de Render; después ejecutar `workflow_dispatch` de `deploy-web.yml` para publicar el icono nuevo. Sin ese secret el workflow se omite sin fallar.
+- Descargar la APK del artefacto `controles-apk` cuando se requiera una instalación con cambios nativos; los cambios web llegan solos a las APK instaladas.
 - Verificar desde móvil y desde otra red que los formularios guardan y listan registros.
 - Si se quiere limitar fechas futuras en el formulario, añadir `max` al input y validación en servidor; hoy no está implementado.

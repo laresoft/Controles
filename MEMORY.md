@@ -26,6 +26,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Modificar `CREATE TABLE IF NOT EXISTS` no actualiza tablas ya creadas en Neon; los cambios de esquema requieren migración/manual.
 
 ## Próximos pasos
+- URL definitiva: `https://controles-f1up.onrender.com` (la que usa la APK). El hook de `RENDER_DEPLOY_HOOK_URL` debe ser de ese servicio; el servicio `controles-p6t1` fue creado por error y debe eliminarse cuando se confirme que `f1up` recibe los deploys.
 - Deploy automático verificado: `deploy-web.yml` llama al hook con GET; Render desplegó `b178ac6` y ya sirve `/favicon.ico` e `/icon-512.png` idénticos al repo. `/api/salud` devuelve `db: ok` tras corregir `DATABASE_URL` en Render.
 - Descargar la APK del artefacto `controles-apk` cuando se requiera una instalación con cambios nativos; los cambios web llegan solos a las APK instaladas.
 - Verificar desde móvil y desde otra red que los formularios guardan y listan registros.

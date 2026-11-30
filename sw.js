@@ -1,4 +1,4 @@
-// v8: encabezado fijo al desplazarse.
+// v8: encabezado fijo al desplazarse; URL pública vigente es controles-f1up.onrender.com.
 const NOMBRE_CACHE = 'controles-v8';
 const ARCHIVOS = [
   '/',

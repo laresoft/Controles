@@ -83,7 +83,14 @@ También se puede crear el servicio a mano como **Web Service**: Runtime `Node`,
 
 Verificación: abrir `https://<tu-servicio>.onrender.com/api/salud` debe devolver `"db":"ok"`. Después entra desde cualquier dispositivo a `https://<tu-servicio>.onrender.com/` y prueba los formularios. La URL de este despliegue es `https://controles-f1up.onrender.com`.
 
-El plan gratuito duerme el servicio tras 15 minutos sin tráfico; el primer acceso siguiente tarda alrededor de un minuto. Render vuelve a desplegar automáticamente en cada push a `main`.
+El plan gratuito duerme el servicio tras 15 minutos sin tráfico; el primer acceso siguiente tarda alrededor de un minuto.
+
+### Deploy automático
+Si Render no tiene autorizada la GitHub App (por eso no aparece el repositorio en el selector), el servicio se creó con **Public Git Repository** y no hace auto-deploy. Para automatizarlo:
+
+1. En Render → servicio **controles** → **Settings** → **Deploy > Deploy Hook**, copia el URL del hook.
+2. En GitHub → repo `laresoft/Controles` → **Settings → Secrets and variables → Actions**, crea el secret `RENDER_DEPLOY_HOOK_URL` con ese URL.
+3. El workflow `.github/workflows/deploy-web.yml` llama al hook en cada push a `main` que toque archivos web. Si el secret falta, el paso se omite sin fallar.
 
 ## Android / Capacitor
 
@@ -101,6 +108,7 @@ npx cap sync android
 El workflow añade además la configuración de firma con `scripts/configurar-firma.js`; no hace falta editar `build.gradle` a mano.
 
 Antes de compilar/publicar:
-- Actualiza `capacitor.config.json` → `server.url` con la URL pública de Render y haz push a `main`: eso dispara `build-apk.yml`. El workflow también se dispara con cambios en HTML/CSS/JS, para que la APK no se quede desactualizada.
-- Configura los secrets de firma en GitHub Actions: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+- Actualiza `capacitor.config.json` → `server.url` con la URL pública de Render y haz push a `main`: eso dispara `build-apk.yml`. El workflow también se dispara con cambios en HTML/CSS/JS/iconos, para que la APK no se quede desactualizada. La APK se descarga como artefacto `controles-apk`.
+- Configura los secrets de firma en GitHub Actions: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Si falla la compilación, el propio workflow guarda `docs/ci-error.txt` con el diagnóstico para facilitar la corrección.
+- Los cambios de contenido (HTML/CSS/JS) llegan solos a las APK ya instaladas porque la app carga la URL pública; solo hace falta reinstalar la APK cuando cambie el icono, `capacitor.config.json` o dependencias nativas.
 - Obtén la huella SHA-256 del certificado (`keytool -list -v -keystore controles.p12 -storetype pkcs12` o `keytool -printcert -jarfile app-release.apk`) y defínela como `APK_SHA256` en Render; verifica `/.well-known/assetlinks.json`. Sin este valor devuelve `[]` y Android no podrá verificar los enlaces del dominio.

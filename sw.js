@@ -1,4 +1,5 @@
-const NOMBRE_CACHE = 'controles-v5';
+// v6: iconos de portapapeles con campana y favicons.
+const NOMBRE_CACHE = 'controles-v6';
 const ARCHIVOS = [
   '/',
   '/index.html',

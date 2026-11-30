@@ -93,6 +93,7 @@ jobs:
         run: |
           limpiar() {
             local valor="$1"
+            valor="$(printf '%s' "$valor" | LC_ALL=C tr -d '\200-\377' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
             valor="${valor#\"}"; valor="${valor%\"}"
             valor="${valor#\'}"; valor="${valor%\'}"
             printf '%s' "$valor"
@@ -112,10 +113,6 @@ jobs:
         run: node scripts/configurar-firma.js
 
       - name: Compilar APK firmada
-        env:
-          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x android/gradlew
           cd android

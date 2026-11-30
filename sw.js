@@ -1,5 +1,5 @@
-// v6: iconos de portapapeles con campana y favicons.
-const NOMBRE_CACHE = 'controles-v6';
+// v7: icono monocromo azul con inicial C y campana.
+const NOMBRE_CACHE = 'controles-v7';
 const ARCHIVOS = [
   '/',
   '/index.html',

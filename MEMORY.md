@@ -4,7 +4,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 ## Estado actual
 - Web pública desplegada en Render: `https://controles-f1up.onrender.com`; `/api/salud` devuelve `db: ok`. Render usa `DATABASE_URL` pooled de Neon y `APP_URL` con esa URL.
 - APK firmada compilada localmente con JDK/SDK portátiles: `C:\Users\Lester\Desktop\controles-release.apk` (3,2 MB), huella `FA:94:...:B6:50`, apunta a la URL pública y `/.well-known/assetlinks.json` coincide. Incluye el nuevo icono de portapapeles con campana.
-- Icono web: `favicon.ico`, `favicon-32.png`, `favicon-64.png` e `icon-*.png` con portapapeles + campana; `sw.js` usa caché `controles-v5`.
+- Icono web: `favicon.ico`, `favicon-32.png`, `favicon-64.png` e `icon-*.png` con inicial **C** y campana en monocromo azul; `sw.js` usa caché `controles-v7`.
 - `build-apk.yml` ya compila y publica el artefacto `controles-apk` (run #10 exitoso). La causa del fallo anterior era un password de keystore con caracteres no ASCII en GitHub; se normaliza antes de firmar.
 - Web con Express + PostgreSQL/Neon en funcionamiento local.
 - Categorías Servicios, Reservas y Pedidos con formulario, listado, edición y eliminación.

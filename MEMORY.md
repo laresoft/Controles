@@ -25,7 +25,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Modificar `CREATE TABLE IF NOT EXISTS` no actualiza tablas ya creadas en Neon; los cambios de esquema requieren migración/manual.
 
 ## Próximos pasos
-- El secret `RENDER_DEPLOY_HOOK_URL` ya existe y el hook responde 200/202 con GET, pero Render sigue sirviendo los archivos anteriores: verificar en Render → Deploys si apareció un deploy nuevo. Si no, el hook copiado es del Blueprint o de otro servicio; debe ser del Web Service `controles`.
+- Deploy automático verificado: `deploy-web.yml` llama al hook con GET y Render desplegó el commit más reciente; `/favicon.ico` y `/icon-512.png` ya coinciden con el repositorio. `/api/salud` sigue devolviendo `db: ok`.
 - Descargar la APK del artefacto `controles-apk` cuando se requiera una instalación con cambios nativos; los cambios web llegan solos a las APK instaladas.
 - Verificar desde móvil y desde otra red que los formularios guardan y listan registros.
 - Si se quiere limitar fechas futuras en el formulario, añadir `max` al input y validación en servidor; hoy no está implementado.

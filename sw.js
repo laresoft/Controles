@@ -1,5 +1,5 @@
-// v10: texto del encabezado centrado con el logo a la izquierda.
-const NOMBRE_CACHE = 'controles-v10';
+// v11: fechas limitadas al día del equipo, sin botón Recargar y modal de Avisos.
+const NOMBRE_CACHE = 'controles-v11';
 const ARCHIVOS = [
   '/',
   '/index.html',

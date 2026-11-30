@@ -46,7 +46,6 @@
       <div class="tarjeta">
         <div class="tarjeta-cabecera">
           <h2>Servicios</h2>
-          <button class="btn-secundario btn-recargar" data-cargar="servicios" type="button">Recargar</button>
         </div>
         <form id="form-servicios" class="formulario">
           <input type="hidden" name="id">
@@ -63,13 +62,39 @@
       <div class="tarjeta">
         <div class="tabla-contenedor">
           <table>
-            <thead><tr><th>Nº Pedido</th><th>Proveedor</th><th>Tipo Servicio</th><th>Fecha 1ª hoja</th><th>Acciones</th></tr></thead>
+            <thead><tr><th>Nº Pedido</th><th>Proveedor</th><th>Tipo Servicio</th><th>Fecha 1ª hoja</th><th>Aviso</th><th>Acciones</th></tr></thead>
             <tbody id="tbody-servicios"></tbody>
           </table>
         </div>
       </div>
     </section>
   </main>
+
+  <div id="modal-aviso" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-aviso">
+    <form id="form-aviso" class="modal-tarjeta">
+      <div class="modal-cabecera">
+        <h2 id="titulo-modal-aviso">Aviso</h2>
+        <button type="button" id="btn-cerrar-aviso" class="btn-cerrar" aria-label="Cerrar">×</button>
+      </div>
+      <p class="modal-descripcion">Ingrese el plazo que se sumará a la fecha de 1ª hoja.</p>
+      <div class="modal-campos">
+        <label>Cantidad<input id="aviso-cantidad" name="cantidad" type="number" min="1" step="1" value="1" required></label>
+        <label>Unidad
+          <select id="aviso-unidad" name="unidad">
+            <option value="dias">Días</option>
+            <option value="meses">Meses</option>
+            <option value="anos" selected>Años</option>
+          </select>
+        </label>
+      </div>
+      <input type="hidden" id="aviso-id" name="aviso-id">
+      <div class="modal-acciones">
+        <button type="button" id="btn-cancelar-aviso" class="btn-secundario">Cancelar</button>
+        <button type="submit" class="btn-primario">Guardar aviso</button>
+      </div>
+    </form>
+  </div>
+
   <script src="script.js"></script>
 </body>
 </html>

@@ -2,6 +2,23 @@ const API_BASE = (window.location.protocol === 'http:' || window.location.protoc
   ? ''
   : 'http://localhost:3000';
 
+function fechaLocalHoy() {
+  const hoy = new Date();
+  return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+}
+
+function limitarFechas(form) {
+  const max = fechaLocalHoy();
+  form.querySelectorAll('input[type="date"]').forEach((input) => { input.max = max; });
+}
+
+function textoPlazo(cantidad, unidad) {
+  const n = Number(cantidad) || 0;
+  const nombres = { dias: ['día', 'días'], meses: ['mes', 'meses'], anos: ['año', 'años'] };
+  const opciones = nombres[unidad] || nombres.anos;
+  return `${n} ${opciones[n === 1 ? 0 : 1]}`;
+}
+
 const CATEGORIAS = {
   servicios: {
     endpoint: '/api/servicios',
@@ -69,11 +86,21 @@ function filaHTML(cat, item) {
   const celdas = CATEGORIAS[cat].columnas
     .map((col) => `<td data-label="${escapar(col)}">${escapar(item[col] ?? '')}</td>`)
     .join('');
+  const celdaAviso = cat === 'servicios'
+    ? `<td data-label="Aviso">${item.aviso_fecha
+        ? `${escapar(item.aviso_fecha)} · ${escapar(textoPlazo(item.aviso_cantidad, item.aviso_unidad))}`
+        : '—'}</td>`
+    : '';
+  const botonAviso = cat === 'servicios'
+    ? `<button type="button" class="btn-accion btn-aviso" data-cat="servicios" data-id="${item.id}">Avisos</button>`
+    : '';
   return `<tr>
     ${celdas}
+    ${celdaAviso}
     <td class="acciones-tabla">
       <button type="button" class="btn-accion btn-editar" data-cat="${cat}" data-id="${item.id}">Editar</button>
       <button type="button" class="btn-accion btn-eliminar" data-cat="${cat}" data-id="${item.id}">Eliminar</button>
+      ${botonAviso}
     </td>
   </tr>`;
 }
@@ -127,6 +154,13 @@ async function guardar(cat, event) {
   event.preventDefault();
   const cfg = CATEGORIAS[cat];
   const form = event.target;
+  for (const input of form.querySelectorAll('input[type="date"]')) {
+    if (input.value && input.value > fechaLocalHoy()) {
+      mostrarMensaje('La fecha no puede ser posterior a la actual', 'error');
+      input.focus();
+      return;
+    }
+  }
   const fd = new FormData(form);
   const id = fd.get('id');
   const body = {};
@@ -155,15 +189,67 @@ async function eliminar(cat, id) {
   }
 }
 
+function abrirModalAviso(item) {
+  const modal = document.getElementById('modal-aviso');
+  if (!modal || !item) return;
+  modal.querySelector('#aviso-id').value = item.id;
+  modal.querySelector('#aviso-cantidad').value = item.aviso_cantidad || 1;
+  modal.querySelector('#aviso-unidad').value = item.aviso_unidad || 'anos';
+  modal.classList.remove('oculto');
+  modal.querySelector('#aviso-cantidad').focus();
+}
+
+function cerrarModalAviso() {
+  const modal = document.getElementById('modal-aviso');
+  if (modal) modal.classList.add('oculto');
+}
+
+async function guardarAviso(event) {
+  event.preventDefault();
+  const form = event.target;
+  const fd = new FormData(form);
+  const id = fd.get('aviso-id');
+  const cantidad = Number(fd.get('cantidad'));
+  const unidad = String(fd.get('unidad'));
+  if (!Number.isInteger(cantidad) || cantidad < 1) {
+    mostrarMensaje('Ingrese un número entero mayor que cero', 'error');
+    return;
+  }
+  if (!['dias', 'meses', 'anos'].includes(unidad)) {
+    mostrarMensaje('Seleccione días, meses o años', 'error');
+    return;
+  }
+  try {
+    await api(`/api/servicios/${id}/aviso`, { method: 'PUT', body: JSON.stringify({ cantidad, unidad }) });
+    cerrarModalAviso();
+    mostrarMensaje('Aviso guardado', 'ok');
+    await cargar('servicios');
+  } catch (error) {
+    mostrarMensaje(error.message, 'error');
+  }
+}
+
+function configurarModalAviso() {
+  const modal = document.getElementById('modal-aviso');
+  const form = document.getElementById('form-aviso');
+  if (!modal || !form) return;
+  form.addEventListener('submit', guardarAviso);
+  document.getElementById('btn-cerrar-aviso').addEventListener('click', cerrarModalAviso);
+  document.getElementById('btn-cancelar-aviso').addEventListener('click', cerrarModalAviso);
+  modal.addEventListener('click', (e) => { if (e.target === modal) cerrarModalAviso(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.classList.contains('oculto')) cerrarModalAviso();
+  });
+}
+
 function configurarCategoria(cat) {
   const cfg = CATEGORIAS[cat];
   const form = document.getElementById(cfg.form);
   if (!form) return;
+  limitarFechas(form);
   form.addEventListener('submit', (e) => guardar(cat, e));
   const cancelar = document.getElementById(`btn-cancelar-${cat}`);
   if (cancelar) cancelar.addEventListener('click', () => limpiarForm(cat));
-  const recargar = document.querySelector(`.btn-recargar[data-cargar="${cat}"]`);
-  if (recargar) recargar.addEventListener('click', () => cargar(cat));
 
   document.addEventListener('click', (e) => {
     const editar = e.target.closest(`.btn-editar[data-cat="${cat}"]`);
@@ -173,6 +259,13 @@ function configurarCategoria(cat) {
       if (item) llenarForm(cat, item);
     }
     if (borrar) eliminar(cat, borrar.dataset.id);
+    if (cat === 'servicios') {
+      const aviso = e.target.closest('.btn-aviso[data-cat="servicios"]');
+      if (aviso) {
+        const item = cache.servicios.find((x) => String(x.id) === String(aviso.dataset.id));
+        if (item) abrirModalAviso(item);
+      }
+    }
   });
 
   cargar(cat);
@@ -181,6 +274,7 @@ function configurarCategoria(cat) {
 document.addEventListener('DOMContentLoaded', () => {
   const pagina = document.body.dataset.page || 'inicio';
   if (CATEGORIAS[pagina]) configurarCategoria(pagina);
+  if (pagina === 'servicios') configurarModalAviso();
   ocultarCarga();
 });
 

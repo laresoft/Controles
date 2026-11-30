@@ -77,6 +77,38 @@ function normalizarFecha(valor) {
   return texto;
 }
 
+const SELECT_SERVICIO = `id, numero_pedido, proveedor, tipo_servicio,
+  TO_CHAR(fecha_primera_hoja, 'YYYY-MM-DD') AS fecha_primera_hoja,
+  TO_CHAR(aviso_fecha, 'YYYY-MM-DD') AS aviso_fecha,
+  aviso_cantidad, aviso_unidad, creado_en`;
+
+function calcularFechaAviso(fecha, cantidad, unidad) {
+  if (!fecha) return null;
+  const [anio, mes, dia] = String(fecha).split('-').map(Number);
+  if (!anio || !mes || !dia) return null;
+  const base = new Date(anio, mes - 1, dia);
+  if (Number.isNaN(base.getTime())) return null;
+
+  let anioFinal = anio;
+  let mesFinal = mes - 1;
+  let diaFinal = dia;
+  if (unidad === 'dias') {
+    base.setDate(base.getDate() + cantidad);
+    anioFinal = base.getFullYear();
+    mesFinal = base.getMonth();
+    diaFinal = base.getDate();
+  } else if (unidad === 'meses') {
+    mesFinal += cantidad;
+    diaFinal = Math.min(dia, new Date(anioFinal, mesFinal + 1, 0).getDate());
+  } else if (unidad === 'anos') {
+    anioFinal += cantidad;
+    diaFinal = Math.min(dia, new Date(anioFinal, mesFinal + 1, 0).getDate());
+  } else {
+    return null;
+  }
+  return `${anioFinal}-${String(mesFinal + 1).padStart(2, '0')}-${String(diaFinal).padStart(2, '0')}`;
+}
+
 async function inicializarDb() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS servicios (
@@ -107,6 +139,10 @@ async function inicializarDb() {
       estado TEXT NOT NULL,
       creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_fecha DATE;
+    ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_cantidad INTEGER;
+    ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_unidad TEXT;
   `);
 }
 
@@ -128,9 +164,7 @@ app.get('/api/salud', async (_req, res) => {
 app.get('/api/servicios', async (_req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT id, numero_pedido, proveedor, tipo_servicio,
-              TO_CHAR(fecha_primera_hoja, 'YYYY-MM-DD') AS fecha_primera_hoja, creado_en
-       FROM servicios ORDER BY id DESC`
+      `SELECT ${SELECT_SERVICIO} FROM servicios ORDER BY id DESC`
     );
     res.json(rows);
   } catch (error) { manejarError(res, error); }
@@ -151,8 +185,7 @@ app.post('/api/servicios', async (req, res) => {
     const { rows } = await pool.query(
       `INSERT INTO servicios (numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja)
        VALUES ($1,$2,$3,$4)
-       RETURNING id, numero_pedido, proveedor, tipo_servicio,
-                 TO_CHAR(fecha_primera_hoja, 'YYYY-MM-DD') AS fecha_primera_hoja, creado_en`,
+       RETURNING ${SELECT_SERVICIO}`,
       [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja]
     );
     res.status(201).json(rows[0]);
@@ -173,14 +206,50 @@ app.put('/api/servicios/:id', async (req, res) => {
     return res.status(400).json({ error: 'Fecha primera hoja de servicio inválida' });
   }
   try {
-    const { rows } = await pool.query(
-      `UPDATE servicios SET numero_pedido=$1, proveedor=$2, tipo_servicio=$3, fecha_primera_hoja=$4
-       WHERE id=$5
-       RETURNING id, numero_pedido, proveedor, tipo_servicio,
-                 TO_CHAR(fecha_primera_hoja, 'YYYY-MM-DD') AS fecha_primera_hoja, creado_en`,
-      [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, id]
+    const { rows: actuales } = await pool.query(
+      `SELECT aviso_fecha, aviso_cantidad, aviso_unidad FROM servicios WHERE id=$1`, [id]
     );
-    if (!rows[0]) return res.status(404).json({ error: 'Servicio no encontrado' });
+    if (!actuales.length) return res.status(404).json({ error: 'Servicio no encontrado' });
+    const actual = actuales[0];
+    const avisoFecha = actual.aviso_cantidad && actual.aviso_unidad
+      ? calcularFechaAviso(fecha_primera_hoja, actual.aviso_cantidad, actual.aviso_unidad)
+      : actual.aviso_fecha;
+    const { rows } = await pool.query(
+      `UPDATE servicios SET numero_pedido=$1, proveedor=$2, tipo_servicio=$3, fecha_primera_hoja=$4, aviso_fecha=$5
+       WHERE id=$6
+       RETURNING ${SELECT_SERVICIO}`,
+      [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, avisoFecha, id]
+    );
+    res.json(rows[0]);
+  } catch (error) { manejarError(res, error); }
+});
+
+app.put('/api/servicios/:id/aviso', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
+  const cantidad = Number(req.body.cantidad);
+  const unidad = normalizarTexto(req.body.unidad);
+  if (!Number.isInteger(cantidad) || cantidad < 1) {
+    return res.status(400).json({ error: 'La cantidad debe ser un número entero mayor que cero' });
+  }
+  if (!['dias', 'meses', 'anos'].includes(unidad)) {
+    return res.status(400).json({ error: 'Unidad inválida' });
+  }
+  try {
+    const { rows: actuales } = await pool.query(
+      `SELECT TO_CHAR(fecha_primera_hoja, 'YYYY-MM-DD') AS fecha_primera_hoja FROM servicios WHERE id=$1`, [id]
+    );
+    if (!actuales.length) return res.status(404).json({ error: 'Servicio no encontrado' });
+    const avisoFecha = calcularFechaAviso(actuales[0].fecha_primera_hoja, cantidad, unidad);
+    if (!avisoFecha) {
+      return res.status(400).json({ error: 'El servicio no tiene una fecha de primera hoja válida' });
+    }
+    const { rows } = await pool.query(
+      `UPDATE servicios SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad=$3
+       WHERE id=$4
+       RETURNING ${SELECT_SERVICIO}`,
+      [avisoFecha, cantidad, unidad, id]
+    );
     res.json(rows[0]);
   } catch (error) { manejarError(res, error); }
 });

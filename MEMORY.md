@@ -7,7 +7,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Icono web: `favicon.ico`, `favicon-32.png`, `favicon-64.png` e `icon-*.png` con inicial **C** y campana en monocromo azul; `sw.js` usa caché `controles-v11` (fechas tope del equipo, sin botón Recargar y modal de Avisos en Servicios). Iconos del launcher de Android en `android-icon/`: Capacitor no los genera desde la raíz, por eso `scripts/parchear-android.js` los copia al regenerar `android/`.
 - `build-apk.yml` ya compila y publica el artefacto `controles-apk` (run #10 exitoso). La causa del fallo anterior era un password de keystore con caracteres no ASCII en GitHub; se normaliza antes de firmar.
 - Web con Express + PostgreSQL/Neon en funcionamiento local.
-- Categorías Servicios, Reservas y Pedidos con formulario, listado, edición y eliminación.
+- Categorías Servicios, Reservas y Pedidos con formulario, listado, edición y eliminación. Fechas con tope local del equipo; sin botón Recargar. Servicios tiene botón Avisos: modal guarda `aviso_fecha`/`aviso_cantidad`/`aviso_unidad`, muestra `fecha · plazo` y se recalcula al editar `fecha_primera_hoja`.
 - Conexión a Neon configurada en `.env` local (no versionado). Verificado `GET /api/salud` con `db: ok`.
 - Verificado ciclo `POST` → `GET` → `DELETE` en las tres categorías (Servicios, Reservas y Pedidos) contra Neon; los registros de prueba se eliminaron.
 

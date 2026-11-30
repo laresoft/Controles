@@ -121,6 +121,13 @@ jobs:
           cd android
           ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee ../gradle-diagnostico.log
 
+      - name: Publicar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: controles-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
       - name: Guardar diagnóstico si falla
         if: failure()
         run: |
@@ -132,6 +139,8 @@ jobs:
             echo "${ANDROID_HOME:-no definido}"
             echo "=== SDK instalado ==="
             find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" -maxdepth 3 -type d \( -name 'android-36' -o -name '36.0.0' \) 2>/dev/null
+            echo "=== APK generados ==="
+            find android/app/build/outputs -type f 2>/dev/null || true
             echo "=== GRADLE (últimas 300 líneas) ==="
             tail -n 300 gradle-diagnostico.log 2>/dev/null || true
           } > docs/ci-error.txt
@@ -140,10 +149,3 @@ jobs:
           git add docs/ci-error.txt
           git commit -m 'ci: guardar diagnóstico de compilación' || true
           git push || true
-
-      - name: Publicar APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: controles-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error

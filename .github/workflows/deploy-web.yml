@@ -43,7 +43,7 @@ jobs:
           fi
           echo "LARGO_HOOK=${#RENDER_DEPLOY_HOOK_URL}"
           set +e
-          curl -sS -X POST "$RENDER_DEPLOY_HOOK_URL" -o respuesta-render.txt -w 'HTTP=%{http_code}\n' > estado-render.txt
+          curl -sS "$RENDER_DEPLOY_HOOK_URL" -o respuesta-render.txt -w 'HTTP=%{http_code}\n' > estado-render.txt
           ESTADO=$?
           set -e
           cat estado-render.txt

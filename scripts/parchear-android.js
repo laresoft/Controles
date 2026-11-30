@@ -7,6 +7,27 @@ const archivoStrings = path.join(raizMain, 'res', 'values', 'strings.xml');
 const archivoManifest = path.join(raizMain, 'AndroidManifest.xml');
 const configPath = path.join(raiz, 'capacitor.config.json');
 
+// Capacitor instala iconos genéricos; copiamos los nuestros para el launcher.
+const densidades = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'];
+const archivosIcono = ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png'];
+for (const densidad of densidades) {
+  const origen = path.join(raiz, 'android-icon', `mipmap-${densidad}`);
+  const destino = path.join(raizMain, 'res', `mipmap-${densidad}`);
+  for (const archivo of archivosIcono) {
+    const rutaOrigen = path.join(origen, archivo);
+    if (!fs.existsSync(rutaOrigen)) {
+      console.error(`Falta el icono de Android: ${rutaOrigen}`);
+      process.exit(1);
+    }
+    fs.mkdirSync(destino, { recursive: true });
+    fs.copyFileSync(rutaOrigen, path.join(destino, archivo));
+  }
+}
+const archivoColor = path.join(raizMain, 'res', 'values', 'ic_launcher_background.xml');
+const color = fs.readFileSync(archivoColor, 'utf8').replace(/#FFFFFF/i, '#10284F');
+fs.writeFileSync(archivoColor, color, 'utf8');
+console.log('Icono del launcher instalado');
+
 const configuracion = JSON.parse(fs.readFileSync(configPath, 'utf8'));
 const origenServidor = String((configuracion.server && configuracion.server.url) || '').replace(/\/$/, '');
 

@@ -243,7 +243,7 @@ function abrirModalAviso(item) {
   modal.querySelector('#aviso-cantidad').value = item.aviso_cantidad || 1;
   modal.querySelector('#aviso-unidad').value = item.aviso_unidad || 'anos';
   modal.classList.remove('oculto');
-  modal.querySelector('#aviso-cantidad').focus();
+  modal.focus();
 }
 
 function cerrarModalAviso() {

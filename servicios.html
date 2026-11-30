@@ -70,13 +70,13 @@
     </section>
   </main>
 
-  <div id="modal-aviso" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-aviso">
+  <div id="modal-aviso" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-aviso" tabindex="-1">
     <form id="form-aviso" class="modal-tarjeta">
       <div class="modal-cabecera">
         <h2 id="titulo-modal-aviso">Aviso</h2>
         <button type="button" id="btn-cerrar-aviso" class="btn-cerrar" aria-label="Cerrar">×</button>
       </div>
-      <p class="modal-descripcion">Ingrese el plazo que se sumará a la fecha de 1ª hoja.</p>
+      <p class="modal-descripcion">Ingrese el plazo para el aviso</p>
       <div class="modal-campos">
         <label>Cantidad<input id="aviso-cantidad" name="cantidad" type="number" min="1" step="1" value="1" required></label>
         <label>Unidad

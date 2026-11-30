@@ -161,6 +161,7 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
   backdrop-filter: blur(12px) saturate(1.1);
   -webkit-backdrop-filter: blur(12px) saturate(1.1);
 }
+.modal:focus { outline: none; }
 .modal:not(.oculto) { animation: aparecer-velo .18s ease-out both; }
 .modal-tarjeta {
   width: min(420px, 100%);

@@ -1,5 +1,5 @@
-// v14: entrada suave del modal de Avisos con estilo macOS.
-const NOMBRE_CACHE = 'controles-v14';
+// v15: modal sin teclado automático y texto "Ingrese el plazo para el aviso".
+const NOMBRE_CACHE = 'controles-v15';
 const ARCHIVOS = [
   '/',
   '/index.html',

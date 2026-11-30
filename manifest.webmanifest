@@ -1,7 +1,7 @@
 {
   "name": "Controles",
   "short_name": "Controles",
-  "description": "Aplicación Controles",
+  "description": "Control y Avisos",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

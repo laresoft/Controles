@@ -1,4 +1,4 @@
-const NOMBRE_CACHE = 'controles-v4';
+const NOMBRE_CACHE = 'controles-v5';
 const ARCHIVOS = [
   '/',
   '/index.html',
@@ -8,8 +8,12 @@ const ARCHIVOS = [
   '/style.css',
   '/script.js',
   '/manifest.webmanifest',
+  '/favicon.ico',
+  '/favicon-32.png',
+  '/favicon-64.png',
   '/icon-192.png',
-  '/icon-512.png'
+  '/icon-512.png',
+  '/icon-512-maskable.png'
 ];
 
 self.addEventListener('install', (evento) => {

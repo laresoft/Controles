@@ -19,6 +19,9 @@ on:
       - 'script.js'
       - 'sw.js'
       - 'manifest.webmanifest'
+      - 'favicon.ico'
+      - 'favicon-32.png'
+      - 'favicon-64.png'
       - 'icon-192.png'
       - 'icon-512.png'
       - 'icon-512-maskable.png'
@@ -69,6 +72,7 @@ jobs:
         run: |
           mkdir -p www
           cp index.html servicios.html reservas.html pedidos.html style.css script.js sw.js manifest.webmanifest \
+             favicon.ico favicon-32.png favicon-64.png \
              icon-192.png icon-512.png icon-512-maskable.png www/
 
       - name: Sincronizar Capacitor

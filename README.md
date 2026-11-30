@@ -94,7 +94,7 @@ npm install
 npx cap add android
 node scripts/parchear-android.js
 mkdir -p www
-cp index.html servicios.html reservas.html pedidos.html style.css script.js sw.js manifest.webmanifest icon-192.png icon-512.png icon-512-maskable.png www/
+cp index.html servicios.html reservas.html pedidos.html style.css script.js sw.js manifest.webmanifest favicon.ico favicon-32.png favicon-64.png icon-192.png icon-512.png icon-512-maskable.png www/
 npx cap sync android
 ```
 

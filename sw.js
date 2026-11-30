@@ -1,5 +1,5 @@
-// v7: icono monocromo azul con inicial C y campana; deploy automático verificado.
-const NOMBRE_CACHE = 'controles-v7';
+// v8: encabezado fijo al desplazarse.
+const NOMBRE_CACHE = 'controles-v8';
 const ARCHIVOS = [
   '/',
   '/index.html',

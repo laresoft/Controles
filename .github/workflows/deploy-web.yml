@@ -24,7 +24,7 @@ on:
       - 'icon-512-maskable.png'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   desplegar:
@@ -38,5 +38,26 @@ jobs:
             echo "RENDER_DEPLOY_HOOK_URL no está configurado; se omite el deploy automático."
             exit 0
           fi
-          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
-          echo "Deploy solicitado a Render"
+          echo "LARGO_HOOK=${#RENDER_DEPLOY_HOOK_URL}"
+          set +e
+          curl -sS -X POST "$RENDER_DEPLOY_HOOK_URL" -o respuesta-render.txt -w 'HTTP=%{http_code}\n' > estado-render.txt
+          ESTADO=$?
+          set -e
+          cat estado-render.txt
+          cat respuesta-render.txt 2>/dev/null || true
+          exit "$ESTADO"
+
+      - name: Guardar diagnóstico si falla
+        if: failure()
+        run: |
+          mkdir -p docs
+          {
+            echo "=== RESPUESTA RENDER ==="
+            cat estado-render.txt 2>/dev/null || true
+            cat respuesta-render.txt 2>/dev/null || true
+          } > docs/deploy-error.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/deploy-error.txt
+          git commit -m 'ci: guardar diagnóstico de deploy' || true
+          git push || true

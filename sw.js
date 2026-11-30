@@ -1,5 +1,5 @@
-// v11: fechas limitadas al día del equipo, sin botón Recargar y modal de Avisos.
-const NOMBRE_CACHE = 'controles-v11';
+// v12: fecha obligatoria en los tres formularios.
+const NOMBRE_CACHE = 'controles-v12';
 const ARCHIVOS = [
   '/',
   '/index.html',

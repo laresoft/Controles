@@ -155,7 +155,12 @@ async function guardar(cat, event) {
   const cfg = CATEGORIAS[cat];
   const form = event.target;
   for (const input of form.querySelectorAll('input[type="date"]')) {
-    if (input.value && input.value > fechaLocalHoy()) {
+    if (!input.value) {
+      mostrarMensaje('La fecha es obligatoria', 'error');
+      input.focus();
+      return;
+    }
+    if (input.value > fechaLocalHoy()) {
       mostrarMensaje('La fecha no puede ser posterior a la actual', 'error');
       input.focus();
       return;

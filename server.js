@@ -178,8 +178,8 @@ app.post('/api/servicios', async (req, res) => {
   if (!numero_pedido || !proveedor || !tipo_servicio) {
     return res.status(400).json({ error: 'Número de Pedido, Proveedor y Tipo de Servicio son obligatorios' });
   }
-  if (req.body.fecha_primera_hoja && !fecha_primera_hoja) {
-    return res.status(400).json({ error: 'Fecha primera hoja de servicio inválida' });
+  if (!fecha_primera_hoja) {
+    return res.status(400).json({ error: 'Fecha primera hoja de servicio obligatoria o inválida' });
   }
   try {
     const { rows } = await pool.query(
@@ -202,8 +202,8 @@ app.put('/api/servicios/:id', async (req, res) => {
   if (!numero_pedido || !proveedor || !tipo_servicio) {
     return res.status(400).json({ error: 'Número de Pedido, Proveedor y Tipo de Servicio son obligatorios' });
   }
-  if (req.body.fecha_primera_hoja && !fecha_primera_hoja) {
-    return res.status(400).json({ error: 'Fecha primera hoja de servicio inválida' });
+  if (!fecha_primera_hoja) {
+    return res.status(400).json({ error: 'Fecha primera hoja de servicio obligatoria o inválida' });
   }
   try {
     const { rows: actuales } = await pool.query(
@@ -286,7 +286,7 @@ app.post('/api/reservas', async (req, res) => {
   if (!numero_reserva || !centro_coste || !destino || !descripcion_material || !codigo) {
     return res.status(400).json({ error: 'Número de Reserva, Centro de Coste, Destino, Descripción Material y Código son obligatorios' });
   }
-  if (req.body.fecha && !fecha) return res.status(400).json({ error: 'Fecha inválida' });
+  if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
   try {
     const { rows } = await pool.query(
       `INSERT INTO reservas (fecha, numero_reserva, centro_coste, destino, descripcion_material, codigo)
@@ -311,7 +311,7 @@ app.put('/api/reservas/:id', async (req, res) => {
   if (!numero_reserva || !centro_coste || !destino || !descripcion_material || !codigo) {
     return res.status(400).json({ error: 'Número de Reserva, Centro de Coste, Destino, Descripción Material y Código son obligatorios' });
   }
-  if (req.body.fecha && !fecha) return res.status(400).json({ error: 'Fecha inválida' });
+  if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
   try {
     const { rows } = await pool.query(
       `UPDATE reservas SET fecha=$1, numero_reserva=$2, centro_coste=$3, destino=$4, descripcion_material=$5, codigo=$6
@@ -357,7 +357,7 @@ app.post('/api/pedidos', async (req, res) => {
   if (!numero_pedido || !solicitante || !tipo_solicitud || !descripcion || !estado) {
     return res.status(400).json({ error: 'Número de Pedido, Solicitante, Tipo de Solicitud, Descripción y Estado son obligatorios' });
   }
-  if (req.body.fecha && !fecha) return res.status(400).json({ error: 'Fecha inválida' });
+  if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
   try {
     const { rows } = await pool.query(
       `INSERT INTO pedidos (fecha, numero_pedido, solicitante, tipo_solicitud, descripcion, estado)
@@ -382,7 +382,7 @@ app.put('/api/pedidos/:id', async (req, res) => {
   if (!numero_pedido || !solicitante || !tipo_solicitud || !descripcion || !estado) {
     return res.status(400).json({ error: 'Número de Pedido, Solicitante, Tipo de Solicitud, Descripción y Estado son obligatorios' });
   }
-  if (req.body.fecha && !fecha) return res.status(400).json({ error: 'Fecha inválida' });
+  if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
   try {
     const { rows } = await pool.query(
       `UPDATE pedidos SET fecha=$1, numero_pedido=$2, solicitante=$3, tipo_solicitud=$4, descripcion=$5, estado=$6

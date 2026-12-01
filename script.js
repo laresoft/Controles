@@ -252,7 +252,14 @@ function llenarForm(cat, item) {
   form.querySelector('[name="id"]').value = item.id;
   for (const campo of cfg.campos) {
     const input = form.querySelector(`[name="${campo}"]`);
-    if (input) input.value = item[campo] ?? '';
+    if (input) {
+      let valor = item[campo] ?? '';
+      if (input.type === 'date' && /^\d{2}\/\d{2}\/\d{4}$/.test(valor)) {
+        const [dia, mes, anio] = valor.split('/');
+        valor = `${anio}-${mes}-${dia}`;
+      }
+      input.value = valor;
+    }
   }
   estadoBotonSubmit(cat, true);
   document.getElementById(`btn-cancelar-${cat}`).classList.remove('oculto');

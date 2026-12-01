@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reservas - Controles</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#1f4b99" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#10284f" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+</head>
+<body data-page="reservas">
+  <div id="cargando" role="status" aria-live="polite">
+    <div class="cargando-contenido">
+      <img src="/icon-512.png" alt="" class="cargando-icono">
+      <div class="cargando-estado"><span class="spinner-cargando" aria-hidden="true"></span><span>Cargando...</span></div>
+    </div>
+  </div>
+
+  <header>
+    <div class="contenido-header">
+      <a class="logo-header-link" href="index.html" aria-label="Ir a Inicio">
+        <img class="logo-header" src="icon-192.png" alt="">
+      </a>
+      <div class="texto-header">
+        <h1>Control y Avisos</h1>
+        <p class="subtitulo">Gestión de Reservas</p>
+      </div>
+      <button type="button" class="logo-ternica" id="btn-ternica" title="La Ternica" aria-label="Ver La Ternica">
+        <img src="ternica.svg" alt="">
+      </button>
+    </div>
+  </header>
+
+  <main id="app">
+    <p id="mensaje-global" class="mensaje-global" role="status"></p>
+
+    <section class="panel">
+      <div class="tarjeta">
+        <div class="tarjeta-cabecera">
+          <h2>Reservas</h2>
+          <div class="buscador">
+            <input id="buscar-reservas" type="search" placeholder="Buscar" aria-label="Buscar reservas">
+            <button type="button" id="btn-buscar-reservas" class="btn-secundario btn-icono" title="Buscar" aria-label="Buscar"></button>
+          </div>
+        </div>
+        <form id="form-reservas" class="formulario">
+          <input type="hidden" name="id">
+          <label>Fecha<input name="fecha" type="date" required></label>
+          <label>Número de Reserva<input name="numero_reserva" required></label>
+          <label>Centro de Coste<input name="centro_coste" required></label>
+          <label>Destino<input name="destino" required></label>
+          <label>Descripción Material<input name="descripcion_material" required></label>
+          <label>Código<input name="codigo" required></label>
+          <div class="acciones-form">
+            <button type="submit" class="btn-primario" id="btn-submit-reservas">Guardar</button>
+            <button type="button" class="btn-secundario oculto" id="btn-cancelar-reservas">Cancelar</button>
+          </div>
+        </form>
+      </div>
+      <div class="tarjeta">
+        <div class="tabla-contenedor">
+          <table>
+            <thead><tr><th>Fecha</th><th>Nº Reserva</th><th>Centro Coste</th><th>Destino</th><th>Descripción Material</th><th>Código</th><th>Acciones</th></tr></thead>
+            <tbody id="tbody-reservas"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="pie-pagina">
+    <nav class="contenido-pie" aria-label="Navegación rápida">
+      <a class="enlace-pie" data-pagina="inicio" href="index.html" title="Inicio" aria-label="Inicio"><span class="icono-pie" data-icono="inicio"></span><span>Inicio</span></a>
+      <a class="enlace-pie" data-pagina="servicios" href="servicios.html" title="Servicios" aria-label="Servicios"><span class="icono-pie" data-icono="servicios"></span><span>Servicios</span></a>
+      <a class="enlace-pie" data-pagina="reservas" href="reservas.html" title="Reservas" aria-label="Reservas"><span class="icono-pie" data-icono="reservas"></span><span>Reservas</span></a>
+      <a class="enlace-pie" data-pagina="pedidos" href="pedidos.html" title="Pedidos" aria-label="Pedidos"><span class="icono-pie" data-icono="pedidos"></span><span>Pedidos</span></a>
+      <button type="button" class="enlace-pie" id="btn-cerrar-app" title="Cerrar" aria-label="Cerrar"><span class="icono-pie" data-icono="cerrar"></span><span>Cerrar</span></button>
+    </nav>
+  </footer>
+
+  <div id="modal-cerrar" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-cerrar" tabindex="-1">
+    <div class="modal-tarjeta">
+      <div class="modal-cabecera">
+        <h2 id="titulo-modal-cerrar">Cerrar aplicación</h2>
+        <button type="button" id="btn-cerrar-modal-cerrar" class="btn-secundario btn-icono" aria-label="Cerrar"></button>
+      </div>
+      <p class="modal-descripcion">¿Deseas cerrar la aplicación?</p>
+      <div class="modal-acciones">
+        <button type="button" id="btn-confirmar-cerrar" class="btn-primario">Ok</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-ternica" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-ternica" tabindex="-1">
+    <div class="modal-tarjeta">
+      <div class="modal-cabecera">
+        <h2 id="titulo-modal-ternica">La Ternica</h2>
+        <button type="button" id="btn-cerrar-modal-ternica" class="btn-secundario btn-icono" aria-label="Cerrar"></button>
+      </div>
+      
+      <div class="modal-acciones"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

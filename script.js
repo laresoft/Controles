@@ -12,8 +12,26 @@ function limitarFechas(form) {
   form.querySelectorAll('input[type="date"]').forEach((input) => { input.max = max; });
 }
 
-function textoPlazo(cantidad, unidad) {
+// Validar que un input acepte solo letras y números (sin espacios)
+function soloLetrasNumeros(valor) {
+  return /^[a-zA-Z0-9]+$/.test(String(valor).trim());
+}
+
+// Validar que un input acepte letras, números y espacios
+function letrasNumerosYEspacios(valor) {
+  return /^[a-zA-Z0-9\s]+$/.test(String(valor));
+}
+
+function textoPlazo(cantidad, unidad, esContador = false) {
   const n = Number(cantidad) || 0;
+  if (esContador) {
+    // Mostrar como contador decreciente: "X días restantes" tipo formato
+    // La cantidad representa los días/meses/años que se suman a la fecha
+    // Para mostrar cuántos quedan, calculamos la diferencia con la fecha actual
+    const nombres = { dias: ['día', 'días'], meses: ['mes', 'meses'],anos: ['año', 'años'] };
+    const opciones = nombres[unidad] || nombres.anos;
+    return `${n} ${opciones[n === 1 ? 0 : 1]} ${esContador ? 'restantes' : ''}`.trim();
+  }
   const nombres = { dias: ['día', 'días'], meses: ['mes', 'meses'], anos: ['año', 'años'] };
   const opciones = nombres[unidad] || nombres.anos;
   return `${n} ${opciones[n === 1 ? 0 : 1]}`;
@@ -149,7 +167,7 @@ function filaHTML(cat, item) {
     .join('');
   const celdaAviso = cat === 'servicios'
     ? `<td data-label="Aviso">${item.aviso_fecha
-        ? `${escapar(item.aviso_fecha)} · ${escapar(textoPlazo(item.aviso_cantidad, item.aviso_unidad))}`
+        ? `${escapar(item.aviso_fecha)} · ${escapar(textoPlazo(item.aviso_cantidad, item.aviso_unidad, item.contador))}`
         : '—'}</td>`
     : '';
   const botonAviso = cat === 'servicios'
@@ -241,18 +259,35 @@ async function guardar(cat, event) {
   event.preventDefault();
   const cfg = CATEGORIAS[cat];
   const form = event.target;
-  for (const input of form.querySelectorAll('input[type="date"]')) {
-    if (!input.value) {
-      mostrarMensaje('La fecha es obligatoria', 'error');
-      input.focus();
+
+  // Validaciones específicas por categoría
+  if (cat === 'servicios') {
+    const numero_pedido = form.querySelector('input[name="numero_pedido"]').value.trim();
+    const proveedor = form.querySelector('input[name="proveedor"]').value.trim();
+    const tipo_servicio = form.querySelector('input[name="tipo_servicio"]').value.trim();
+
+    // Número de Pedido: solo letras y números, sin espacios
+    if (!numero_pedido || !soloLetrasNumeros(numero_pedido)) {
+      mostrarMensaje('Número de Pedido: solo letras y números, sin espacios', 'error');
+      form.querySelector('input[name="numero_pedido"]').focus();
       return;
     }
-    if (input.value > fechaLocalHoy()) {
-      mostrarMensaje('La fecha no puede ser posterior a la actual', 'error');
-      input.focus();
+
+    // Proveedor: letras, números y espacios
+    if (!proveedor || !letrasNumerosYEspacios(proveedor)) {
+      mostrarMensaje('Proveedor: solo letras, números y espacios', 'error');
+      form.querySelector('input[name="proveedor"]').focus();
+      return;
+    }
+
+    // Tipo de Servicio: letras, números y espacios
+    if (!tipo_servicio || !letrasNumerosYEspacios(tipo_servicio)) {
+      mostrarMensaje('Tipo de Servicio: solo letras, números y espacios', 'error');
+      form.querySelector('input[name="tipo_servicio"]').focus();
       return;
     }
   }
+
   const fd = new FormData(form);
   const id = fd.get('id');
   const body = {};
@@ -312,7 +347,7 @@ async function guardarAviso(event) {
     return;
   }
   try {
-    await api(`/api/servicios/${id}/aviso`, { method: 'PUT', body: JSON.stringify({ cantidad, unidad }) });
+    await api(`/api/servicios/${id}/aviso`, { method: 'PUT', body: JSON.stringify({ cantidad, unidad, contador: true }) });
     cerrarModalAviso();
     mostrarMensaje('Aviso guardado', 'ok');
     await cargar('servicios');

@@ -252,6 +252,17 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 }
 .lupa-lente.visible { opacity: 1; transform: scale(1); }
 .lupa-lente img { position: absolute; max-width: none; object-fit: cover; object-position: center 25%; }
+
+/* La APK muestra el modal anterior: sin copia del icono en la cabecera, sin lupa y con fotos pequeñas. */
+.apk-legado #modal-ternica .modal-tarjeta { width: min(420px, 100%); max-height: none; overflow: visible; }
+.apk-legado #modal-ternica .modal-titulo-con-icono > .modal-icono { display: none; }
+.apk-legado .modal-icono-con-texto { display: flex; align-items: center; gap: 12px; }
+.apk-legado .modal-icono-con-texto .modal-icono { width: 48px; height: 48px; border-radius: 12px; }
+.apk-legado #modal-ternica .modal-lista-nombres { gap: 10px; }
+.apk-legado #modal-ternica .nombre-item { gap: 10px; }
+.apk-legado #modal-ternica .nombre-imagen { width: 40px; height: 40px; border-radius: 10px; }
+.apk-legado .lupa-lente { display: none !important; }
+
 .modal-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .modal-campos label { display: grid; gap: 4px; font-size: .9rem; font-weight: 600; color: var(--muted); }
 .modal-campos input, .modal-campos select {

@@ -428,6 +428,50 @@ function configurarLupaNombres() {
   });
 }
 
+function esAPK() {
+  const capacitor = window.Capacitor;
+  return Boolean(
+    capacitor &&
+    typeof capacitor.getPlatform === 'function' &&
+    capacitor.getPlatform() === 'android'
+  );
+}
+
+function aplicarVistaTernicaAPK(modal) {
+  document.body.classList.add('apk-legado');
+
+  const titulo = modal.querySelector('.modal-titulo-con-icono');
+  const iconoTitulo = titulo && titulo.querySelector('.modal-icono');
+  if (iconoTitulo) iconoTitulo.remove();
+
+  if (!modal.querySelector('.modal-icono-con-texto')) {
+    const fila = document.createElement('div');
+    fila.className = 'modal-icono-con-texto';
+    const icono = document.createElement('img');
+    icono.className = 'modal-icono';
+    icono.src = 'ternica.svg';
+    icono.alt = '';
+    const texto = document.createElement('span');
+    texto.textContent = 'La Ternica';
+    fila.append(icono, texto);
+    modal.querySelector('.modal-tarjeta').insertBefore(fila, modal.querySelector('.modal-lista-nombres'));
+  }
+
+  const fotos = {
+    'Diego Lutzen': 'persona-diego-lutzen.jpg',
+    'Luis Conde': 'persona-luis-conde.jpg',
+    'Fernando Saracho': 'persona-fernando-saracho.jpg',
+    'Lester Regalado': 'persona-lester-regalado.jpg'
+  };
+  modal.querySelectorAll('.nombre-item').forEach((item) => {
+    const nombre = item.querySelector('span');
+    const imagen = item.querySelector('.nombre-imagen');
+    if (nombre && imagen && fotos[nombre.textContent.trim()]) {
+      imagen.src = fotos[nombre.textContent.trim()];
+    }
+  });
+}
+
 function configurarTernica() {
   const boton = document.getElementById('btn-ternica');
   const modal = document.getElementById('modal-ternica');
@@ -451,7 +495,8 @@ function configurarTernica() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !modal.classList.contains('oculto')) cerrarModalTernica();
   });
-  configurarLupaNombres();
+  if (esAPK()) aplicarVistaTernicaAPK(modal);
+  else configurarLupaNombres();
 }
 
 function configurarCategoria(cat) {

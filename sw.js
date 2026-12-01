@@ -1,5 +1,5 @@
-// v32: modal y lupa más grandes, retratos a 768 px.
-const NOMBRE_CACHE = 'controles-v32';
+// v33: la APK conserva el modal anterior con sus fotos originales.
+const NOMBRE_CACHE = 'controles-v33';
 const ARCHIVOS = [
   '/',
   '/index.html',
@@ -19,7 +19,11 @@ const ARCHIVOS = [
   '/persona-diego-lutzen-rostro.jpg',
   '/persona-luis-conde-rostro.jpg',
   '/persona-fernando-saracho-rostro.jpg',
-  '/persona-lester-regalado-rostro.jpg'
+  '/persona-lester-regalado-rostro.jpg',
+  '/persona-diego-lutzen.jpg',
+  '/persona-luis-conde.jpg',
+  '/persona-fernando-saracho.jpg',
+  '/persona-lester-regalado.jpg'
 ];
 
 self.addEventListener('install', (evento) => {

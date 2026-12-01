@@ -1,5 +1,5 @@
-// v31: retratos recortados alrededor del rostro para más nitidez.
-const NOMBRE_CACHE = 'controles-v31';
+// v32: modal y lupa más grandes, retratos a 768 px.
+const NOMBRE_CACHE = 'controles-v32';
 const ARCHIVOS = [
   '/',
   '/index.html',

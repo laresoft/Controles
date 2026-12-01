@@ -1,5 +1,5 @@
-// v26: modal de Ternica con icono pequeño, lista de personas y efecto en el cierre.
-const NOMBRE_CACHE = 'controles-v26';
+// v27: fotos reales de las personas en el modal de Ternica.
+const NOMBRE_CACHE = 'controles-v27';
 const ARCHIVOS = [
   '/',
   '/index.html',
@@ -16,10 +16,10 @@ const ARCHIVOS = [
   '/icon-512.png',
   '/icon-512-maskable.png',
   '/ternica.svg',
-  '/persona-diego-lutzen.svg',
-  '/persona-luis-conde.svg',
-  '/persona-fernando-saracho.svg',
-  '/persona-lester-regalado.svg'
+  '/persona-diego-lutzen.jpg',
+  '/persona-luis-conde.jpg',
+  '/persona-fernando-saracho.jpg',
+  '/persona-lester-regalado.jpg'
 ];
 
 self.addEventListener('install', (evento) => {

@@ -238,7 +238,7 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 .modal-icono { display: block; width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0; }
 .modal-lista-nombres { display: grid; gap: 10px; }
 .nombre-item { display: flex; align-items: center; gap: 10px; }
-.nombre-imagen { display: block; width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; }
+.nombre-imagen { display: block; width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; object-fit: cover; object-position: center 25%; }
 #btn-cerrar-modal-ternica { transition: transform .15s ease, background .15s ease; }
 #btn-cerrar-modal-ternica:hover { transform: scale(1.12); background: rgba(31, 75, 153, .14); }
 #modal-ternica { pointer-events: none; }

@@ -23,10 +23,10 @@ on:
       - 'icon-512.png'
       - 'icon-512-maskable.png'
       - 'ternica.svg'
-      - 'persona-diego-lutzen.svg'
-      - 'persona-luis-conde.svg'
-      - 'persona-fernando-saracho.svg'
-      - 'persona-lester-regalado.svg'
+      - 'persona-diego-lutzen.jpg'
+      - 'persona-luis-conde.jpg'
+      - 'persona-fernando-saracho.jpg'
+      - 'persona-lester-regalado.jpg'
 
 permissions:
   contents: write

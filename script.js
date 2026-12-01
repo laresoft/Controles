@@ -403,7 +403,7 @@ function configurarLupaNombres() {
   lente.appendChild(imagenLente);
   document.body.appendChild(lente);
 
-  const zoom = 6;
+  const zoom = 4;
   modal.querySelectorAll('.nombre-imagen').forEach((img) => {
     const mover = (e) => {
       const rect = img.getBoundingClientRect();
@@ -441,19 +441,16 @@ function aplicarVistaTernicaAPK(modal) {
   document.body.classList.add('apk-legado');
 
   const titulo = modal.querySelector('.modal-titulo-con-icono');
-  const iconoTitulo = titulo && titulo.querySelector('.modal-icono');
-  if (iconoTitulo) iconoTitulo.remove();
+  const icono = titulo && titulo.querySelector('.modal-icono');
+  const h2 = titulo && titulo.querySelector('h2');
+  if (icono && h2) h2.after(icono);
 
   if (!modal.querySelector('.modal-icono-con-texto')) {
     const fila = document.createElement('div');
     fila.className = 'modal-icono-con-texto';
-    const icono = document.createElement('img');
-    icono.className = 'modal-icono';
-    icono.src = 'ternica.svg';
-    icono.alt = '';
     const texto = document.createElement('span');
     texto.textContent = 'La Ternica';
-    fila.append(icono, texto);
+    fila.append(texto);
     modal.querySelector('.modal-tarjeta').insertBefore(fila, modal.querySelector('.modal-lista-nombres'));
   }
 

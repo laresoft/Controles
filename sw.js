@@ -1,5 +1,5 @@
-// v33: la APK conserva el modal anterior con sus fotos originales.
-const NOMBRE_CACHE = 'controles-v33';
+// v34: icono de la APK junto al título, fotos a 80 px y lupa de 320 px con zoom 4x.
+const NOMBRE_CACHE = 'controles-v34';
 const ARCHIVOS = [
   '/',
   '/index.html',

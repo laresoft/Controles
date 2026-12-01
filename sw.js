@@ -1,5 +1,5 @@
-// v18: inicio sin pestañas, texto único y tarjetas con icono, texto corto y flecha.
-const NOMBRE_CACHE = 'controles-v18';
+// v19: sin pestañas en CRUD y botón Cerrar en el pie con modal de confirmación.
+const NOMBRE_CACHE = 'controles-v19';
 const ARCHIVOS = [
   '/',
   '/index.html',

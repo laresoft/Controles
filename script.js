@@ -34,7 +34,8 @@ const ICONOS = {
   inicio: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5" /><path d="M5.5 10v10h13V10" /><path d="M10 20v-6h4v6" /></svg>`,
   servicios: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L4 17l3 3 5.3-5.3a4 4 0 0 0 5.2-5.2L14 13l-3-3z" /></svg>`,
   reservas: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>`,
-  pedidos: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V2h6v2" /><path d="M9 10h6M9 14h6M9 18h4" /></svg>`
+  pedidos: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V2h6v2" /><path d="M9 10h6M9 14h6M9 18h4" /></svg>`,
+  cerrar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5" /><path d="M14 8l4 4-4 4" /><path d="M3 12h15" /></svg>`
 };
 
 function botonIcono(boton, icono, etiqueta) {
@@ -64,6 +65,9 @@ function iconizarBotonesEstaticos() {
   botonIcono(document.getElementById('btn-cerrar-aviso'), ICONOS.cancelar, 'Cerrar');
   botonIcono(document.getElementById('btn-cancelar-aviso'), ICONOS.cancelar, 'Cancelar');
   botonIcono(document.querySelector('#form-aviso button[type="submit"]'), ICONOS.guardar, 'Guardar aviso');
+  botonIcono(document.getElementById('btn-cerrar-modal-cerrar'), ICONOS.cancelar, 'Cerrar');
+  botonIcono(document.getElementById('btn-cancelar-cerrar'), ICONOS.cancelar, 'Cancelar');
+  botonIcono(document.getElementById('btn-confirmar-cerrar'), ICONOS.cerrar, 'Cerrar aplicación');
   for (const cat of Object.keys(CATEGORIAS)) estadoBotonSubmit(cat, false);
 }
 
@@ -332,6 +336,45 @@ function configurarModalAviso() {
   });
 }
 
+function abrirModalCerrar() {
+  const modal = document.getElementById('modal-cerrar');
+  if (!modal) return;
+  modal.classList.remove('oculto');
+  modal.focus();
+}
+
+function cerrarModalCerrar() {
+  const modal = document.getElementById('modal-cerrar');
+  if (modal) modal.classList.add('oculto');
+}
+
+async function salirApp() {
+  cerrarModalCerrar();
+  const app = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (app && typeof app.exitApp === 'function') {
+    try { await app.exitApp(); return; } catch {}
+  }
+  try { window.close(); } catch {}
+  setTimeout(() => {
+    alert('El navegador no permite cerrar la pestaña automáticamente.');
+    window.location.href = 'index.html';
+  }, 150);
+}
+
+function configurarCerrar() {
+  const boton = document.getElementById('btn-cerrar-app');
+  const modal = document.getElementById('modal-cerrar');
+  if (!boton || !modal) return;
+  boton.addEventListener('click', abrirModalCerrar);
+  document.getElementById('btn-cerrar-modal-cerrar').addEventListener('click', cerrarModalCerrar);
+  document.getElementById('btn-cancelar-cerrar').addEventListener('click', cerrarModalCerrar);
+  document.getElementById('btn-confirmar-cerrar').addEventListener('click', salirApp);
+  modal.addEventListener('click', (e) => { if (e.target === modal) cerrarModalCerrar(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.classList.contains('oculto')) cerrarModalCerrar();
+  });
+}
+
 function configurarCategoria(cat) {
   const cfg = CATEGORIAS[cat];
   const form = document.getElementById(cfg.form);
@@ -366,6 +409,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const pagina = document.body.dataset.page || 'inicio';
   iconizarBotonesEstaticos();
   iconizarPie();
+  configurarCerrar();
   if (CATEGORIAS[pagina]) configurarCategoria(pagina);
   if (pagina === 'servicios') configurarModalAviso();
   ocultarCarga();

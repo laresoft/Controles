@@ -91,6 +91,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 20px; display: grid; gap: 16p
   display: grid; justify-items: center; gap: 2px;
   min-width: 70px; padding: 6px 8px; border-radius: 10px;
   color: #fff; text-decoration: none; font-size: .75rem; opacity: .82;
+  background: transparent; border: 0; cursor: pointer;
 }
 .enlace-pie:hover, .enlace-pie:focus-visible { opacity: 1; background: rgba(255, 255, 255, .14); }
 body[data-page="inicio"] .enlace-pie[data-pagina="inicio"],

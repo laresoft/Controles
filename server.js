@@ -243,7 +243,12 @@ app.put('/api/servicios/:id/aviso', async (req, res) => {
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
   const cantidad = Number(req.body.cantidad);
   const unidad = normalizarTexto(req.body.unidad);
-  const correo = normalizarTexto(req.body.correo);
+  // Los correos pueden venir como un solo string con comas o como array JSON
+  let correos = normalizarTexto(req.body.correos || '');
+  if (correos) {
+    // Si viene con comas, asegurarse de que estén limpios
+    correos = correos.split(',').map(c => c.trim()).filter(c => c).join(', ');
+  }
   if (!Number.isInteger(cantidad) || cantidad < 1) {
     return res.status(400).json({ error: 'La cantidad debe ser un número entero mayor que cero' });
   }
@@ -263,7 +268,7 @@ app.put('/api/servicios/:id/aviso', async (req, res) => {
       `UPDATE servicios SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad=$3, aviso_correo=$4
        WHERE id=$5
        RETURNING ${SELECT_SERVICIO}`,
-      [avisoFecha, cantidad, unidad, correo, id]
+      [avisoFecha, cantidad, unidad, correos || null, id]
     );
     res.json(rows[0]);
   } catch (error) { manejarError(res, error); }

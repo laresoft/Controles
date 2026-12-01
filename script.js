@@ -358,7 +358,7 @@ async function guardarAviso(event) {
     return;
   }
   try {
-    await api(`/api/servicios/${id}/aviso`, { method: 'PUT', body: JSON.stringify({ cantidad, unidad, contador: true }) });
+    await api(`/api/servicios/${id}/aviso`, { method: 'PUT', body: JSON.stringify({ cantidad, unidad }) });
     cerrarModalAviso();
     mostrarMensaje('Aviso guardado', 'ok');
     await cargar('servicios');

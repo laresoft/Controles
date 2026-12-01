@@ -84,42 +84,36 @@ const SELECT_SERVICIO = `id, numero_pedido, proveedor, tipo_servicio,
 
 function calcularFechaAviso(fecha, cantidad, unidad) {
   if (!fecha) return null;
-  // Aceptar tanto YYYY-MM-DD como DD/MM/YYYY
   let f = String(fecha).trim();
-  letyyyyMmDd = false;
-  // Si viene en DD/MM/YYYY, convertir a YYYY-MM-DD
   if (/^\d{2}\/\d{2}\/\d{4}$/.test(f)) {
-    const parts = f.split('/');
-    if (parts.length !== 3) return null;
-    const [dia, mes, anio] = parts.map(p => Number(p) || null);
+    const [dia, mes, anio] = f.split('/').map(Number);
     if (!anio || !mes || !dia) return null;
     f = `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
-    yyyyMmDd = true;
   }
-  // Ahora f debe estar en YYYY-MM-DD
   const [anio, mes, dia] = f.split('-').map(Number);
   if (!anio || !mes || !dia) return null;
   const base = new Date(anio, mes - 1, dia);
   if (Number.isNaN(base.getTime())) return null;
 
-  let anioFinal = anio;
-  let mesFinal = mes - 1;
-  let diaFinal = dia;
   if (unidad === 'dias') {
     base.setDate(base.getDate() + cantidad);
-    anioFinal = base.getFullYear();
-    mesFinal = base.getMonth();
-    diaFinal = base.getDate();
   } else if (unidad === 'meses') {
-    mesFinal += cantidad;
-    diaFinal = Math.min(dia, new Date(anioFinal, mesFinal + 1, 0).getDate());
+    const totalMeses = (mes - 1) + cantidad;
+    const anioFinal = anio + Math.floor(totalMeses / 12);
+    const mesFinal = ((totalMeses % 12) + 12) % 12;
+    const ultimoDia = new Date(anioFinal, mesFinal + 1, 0).getDate();
+    base.setFullYear(anioFinal, mesFinal, Math.min(dia, ultimoDia));
   } else if (unidad === 'anos') {
-    anioFinal += cantidad;
-    diaFinal = Math.min(dia, new Date(anioFinal, mesFinal + 1, 0).getDate());
+    const anioFinal = anio + cantidad;
+    const ultimoDia = new Date(anioFinal, mes, 0).getDate();
+    base.setFullYear(anioFinal, mes - 1, Math.min(dia, ultimoDia));
   } else {
     return null;
   }
-  return `${anioFinal}-${String(mesFinal + 1).padStart(2, '0')}-${String(diaFinal).padStart(2, '0')}`;
+  const y = base.getFullYear();
+  const m = String(base.getMonth() + 1).padStart(2, '0');
+  const d = String(base.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 async function inicializarDb() {
@@ -251,12 +245,6 @@ app.put('/api/servicios/:id/aviso', async (req, res) => {
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
   const cantidad = Number(req.body.cantidad);
   const unidad = normalizarTexto(req.body.unidad);
-  // Los correos pueden venir como un solo string con comas o como array JSON
-  let correos = normalizarTexto(req.body.correos || '');
-  if (correos) {
-    // Si viene con comas, asegurarse de que estén limpios
-    correos = correos.split(',').map(c => c.trim()).filter(c => c).join(', ');
-  }
   if (!Number.isInteger(cantidad) || cantidad < 1) {
     return res.status(400).json({ error: 'La cantidad debe ser un número entero mayor que cero' });
   }
@@ -265,7 +253,7 @@ app.put('/api/servicios/:id/aviso', async (req, res) => {
   }
   try {
     const { rows: actuales } = await pool.query(
-      `SELECT TO_CHAR(fecha_primera_hoja, 'DD/MM/YYYY') AS fecha_primera_hoja FROM servicios WHERE id=$1`, [id]
+      `SELECT TO_CHAR(fecha_primera_hoja, 'DD/MM/YYYY') AS fecha_primera_hoja, aviso_correo FROM servicios WHERE id=$1`, [id]
     );
     if (!actuales.length) return res.status(404).json({ error: 'Servicio no encontrado' });
     const avisoFecha = calcularFechaAviso(actuales[0].fecha_primera_hoja, cantidad, unidad);
@@ -276,7 +264,7 @@ app.put('/api/servicios/:id/aviso', async (req, res) => {
       `UPDATE servicios SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad=$3, aviso_correo=$4
        WHERE id=$5
        RETURNING ${SELECT_SERVICIO}`,
-      [avisoFecha, cantidad, unidad, correos || null, id]
+      [avisoFecha, cantidad, unidad, actuales[0].aviso_correo, id]
     );
     res.json(rows[0]);
   } catch (error) { manejarError(res, error); }

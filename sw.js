@@ -1,5 +1,5 @@
-// v36: textarea de correos visible en APK y precarga de últimos correos.
-const NOMBRE_CACHE = 'controles-v36';
+// v37: modal de aviso sin textarea y cálculo de meses corregido.
+const NOMBRE_CACHE = 'controles-v37';
 const ARCHIVOS = [
   '/',
   '/index.html',

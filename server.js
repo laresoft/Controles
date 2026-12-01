@@ -84,7 +84,10 @@ const SELECT_SERVICIO = `id, numero_pedido, proveedor, tipo_servicio,
 
 function calcularFechaAviso(fecha, cantidad, unidad) {
   if (!fecha) return null;
-  const [anio, mes, dia] = String(fecha).split('-').map(Number);
+  // Forzar formato YYYY-MM-DD (lo que envía el input type=date al servidor)
+  let f = String(fecha).trim();
+  // Quita cualquier normalización de formato DD/MM/YYYY y usa directamente
+  const [anio, mes, dia] = f.split('-').map(Number);
   if (!anio || !mes || !dia) return null;
   const base = new Date(anio, mes - 1, dia);
   if (Number.isNaN(base.getTime())) return null;

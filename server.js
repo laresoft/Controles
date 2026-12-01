@@ -162,6 +162,7 @@ async function inicializarDb() {
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_cantidad INTEGER;
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_unidad TEXT;
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_correo TEXT;
+    ALTER TABLE servicios ADD COLUMN IF NOT EXISTS correos TEXT;
   `);
 }
 

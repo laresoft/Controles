@@ -387,7 +387,45 @@ function cerrarModalTernica() {
   clearTimeout(ternicaTimerCierre);
   const modal = document.getElementById('modal-ternica');
   if (modal) modal.classList.add('oculto');
+  const lente = document.querySelector('.lupa-lente');
+  if (lente) lente.classList.remove('visible');
   ternicaFijadoPorClick = false;
+}
+
+function configurarLupaNombres() {
+  const modal = document.getElementById('modal-ternica');
+  if (!modal) return;
+  const lente = document.createElement('div');
+  lente.className = 'lupa-lente';
+  lente.setAttribute('aria-hidden', 'true');
+  const imagenLente = document.createElement('img');
+  imagenLente.alt = '';
+  lente.appendChild(imagenLente);
+  document.body.appendChild(lente);
+
+  const zoom = 3;
+  modal.querySelectorAll('.nombre-imagen').forEach((img) => {
+    const mover = (e) => {
+      const rect = img.getBoundingClientRect();
+      const diametro = lente.offsetWidth;
+      const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      const y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+      lente.style.left = `${e.clientX - diametro / 2}px`;
+      lente.style.top = `${e.clientY - diametro / 2}px`;
+      imagenLente.style.left = `${diametro / 2 - x * rect.width * zoom}px`;
+      imagenLente.style.top = `${diametro / 2 - y * rect.height * zoom}px`;
+    };
+    img.addEventListener('mouseenter', (e) => {
+      const rect = img.getBoundingClientRect();
+      imagenLente.src = img.currentSrc || img.src;
+      imagenLente.style.width = `${rect.width * zoom}px`;
+      imagenLente.style.height = `${rect.height * zoom}px`;
+      mover(e);
+      lente.classList.add('visible');
+    });
+    img.addEventListener('mousemove', mover);
+    img.addEventListener('mouseleave', () => lente.classList.remove('visible'));
+  });
 }
 
 function configurarTernica() {
@@ -413,6 +451,7 @@ function configurarTernica() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !modal.classList.contains('oculto')) cerrarModalTernica();
   });
+  configurarLupaNombres();
 }
 
 function configurarCategoria(cat) {

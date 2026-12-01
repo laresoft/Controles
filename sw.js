@@ -1,5 +1,5 @@
-// v28: icono junto al título, fotos más grandes y nítidas.
-const NOMBRE_CACHE = 'controles-v28';
+// v29: lupa sobre las fotos del modal de Ternica.
+const NOMBRE_CACHE = 'controles-v29';
 const ARCHIVOS = [
   '/',
   '/index.html',

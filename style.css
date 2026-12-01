@@ -243,6 +243,15 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 #btn-cerrar-modal-ternica:hover { transform: scale(1.12); background: rgba(31, 75, 153, .14); }
 #modal-ternica { pointer-events: none; }
 #modal-ternica .modal-tarjeta { pointer-events: auto; }
+.lupa-lente {
+  position: fixed; z-index: 1100; width: 180px; height: 180px;
+  border-radius: 50%; overflow: hidden; pointer-events: none;
+  border: 3px solid #ffffff; box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  opacity: 0; transform: scale(.85);
+  transition: opacity .12s ease, transform .12s ease;
+}
+.lupa-lente.visible { opacity: 1; transform: scale(1); }
+.lupa-lente img { position: absolute; max-width: none; object-fit: cover; object-position: center 25%; }
 .modal-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .modal-campos label { display: grid; gap: 4px; font-size: .9rem; font-weight: 600; color: var(--muted); }
 .modal-campos input, .modal-campos select {

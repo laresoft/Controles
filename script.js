@@ -66,8 +66,6 @@ function iconizarBotonesEstaticos() {
   botonIcono(document.getElementById('btn-cancelar-aviso'), ICONOS.cancelar, 'Cancelar');
   botonIcono(document.querySelector('#form-aviso button[type="submit"]'), ICONOS.guardar, 'Guardar aviso');
   botonIcono(document.getElementById('btn-cerrar-modal-cerrar'), ICONOS.cancelar, 'Cerrar');
-  botonIcono(document.getElementById('btn-cancelar-cerrar'), ICONOS.cancelar, 'Cancelar');
-  botonIcono(document.getElementById('btn-confirmar-cerrar'), ICONOS.cerrar, 'Cerrar aplicación');
   for (const cat of Object.keys(CATEGORIAS)) estadoBotonSubmit(cat, false);
 }
 
@@ -367,7 +365,6 @@ function configurarCerrar() {
   if (!boton || !modal) return;
   boton.addEventListener('click', abrirModalCerrar);
   document.getElementById('btn-cerrar-modal-cerrar').addEventListener('click', cerrarModalCerrar);
-  document.getElementById('btn-cancelar-cerrar').addEventListener('click', cerrarModalCerrar);
   document.getElementById('btn-confirmar-cerrar').addEventListener('click', salirApp);
   modal.addEventListener('click', (e) => { if (e.target === modal) cerrarModalCerrar(); });
   document.addEventListener('keydown', (e) => {

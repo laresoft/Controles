@@ -1,5 +1,5 @@
-// v19: sin pestañas en CRUD y botón Cerrar en el pie con modal de confirmación.
-const NOMBRE_CACHE = 'controles-v19';
+// v20: modal de cierre con cruz secundaria arriba y confirmación "Ok".
+const NOMBRE_CACHE = 'controles-v20';
 const ARCHIVOS = [
   '/',
   '/index.html',

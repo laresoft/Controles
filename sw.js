@@ -1,5 +1,5 @@
-// v34: icono de la APK junto al título, fotos a 80 px y lupa de 320 px con zoom 4x.
-const NOMBRE_CACHE = 'controles-v34';
+// v35: APK sin texto extra y con el icono a la izquierda del título.
+const NOMBRE_CACHE = 'controles-v35';
 const ARCHIVOS = [
   '/',
   '/index.html',

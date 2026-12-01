@@ -443,16 +443,10 @@ function aplicarVistaTernicaAPK(modal) {
   const titulo = modal.querySelector('.modal-titulo-con-icono');
   const icono = titulo && titulo.querySelector('.modal-icono');
   const h2 = titulo && titulo.querySelector('h2');
-  if (icono && h2) h2.after(icono);
+  if (icono && h2) titulo.insertBefore(icono, h2);
 
-  if (!modal.querySelector('.modal-icono-con-texto')) {
-    const fila = document.createElement('div');
-    fila.className = 'modal-icono-con-texto';
-    const texto = document.createElement('span');
-    texto.textContent = 'La Ternica';
-    fila.append(texto);
-    modal.querySelector('.modal-tarjeta').insertBefore(fila, modal.querySelector('.modal-lista-nombres'));
-  }
+  const textoExtra = modal.querySelector('.modal-icono-con-texto');
+  if (textoExtra) textoExtra.remove();
 
   const fotos = {
     'Diego Lutzen': 'persona-diego-lutzen.jpg',

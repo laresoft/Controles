@@ -1,5 +1,5 @@
-// v22: icono "La Ternica" a la derecha del encabezado.
-const NOMBRE_CACHE = 'controles-v22';
+// v23: icono "La Ternica" con texto en dos líneas y modal al pulsarlo o pasar el ratón.
+const NOMBRE_CACHE = 'controles-v23';
 const ARCHIVOS = [
   '/',
   '/index.html',

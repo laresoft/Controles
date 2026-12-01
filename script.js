@@ -65,6 +65,7 @@ function iconizarBotonesEstaticos() {
   botonIcono(document.getElementById('btn-cerrar-aviso'), ICONOS.cancelar, 'Cerrar');
   botonIcono(document.querySelector('#form-aviso button[type="submit"]'), ICONOS.guardar, 'Guardar aviso');
   botonIcono(document.getElementById('btn-cerrar-modal-cerrar'), ICONOS.cancelar, 'Cerrar');
+  botonIcono(document.getElementById('btn-cerrar-modal-ternica'), ICONOS.cancelar, 'Cerrar');
   for (const cat of Object.keys(CATEGORIAS)) estadoBotonSubmit(cat, false);
 }
 
@@ -370,6 +371,36 @@ function configurarCerrar() {
   });
 }
 
+let ultimoCierreTernica = 0;
+
+function abrirModalTernica(desdeHover = false) {
+  const modal = document.getElementById('modal-ternica');
+  if (!modal || !modal.classList.contains('oculto')) return;
+  if (desdeHover && Date.now() - ultimoCierreTernica < 400) return;
+  modal.classList.remove('oculto');
+  modal.focus();
+}
+
+function cerrarModalTernica() {
+  const modal = document.getElementById('modal-ternica');
+  if (modal) modal.classList.add('oculto');
+  ultimoCierreTernica = Date.now();
+}
+
+function configurarTernica() {
+  const boton = document.getElementById('btn-ternica');
+  const modal = document.getElementById('modal-ternica');
+  if (!boton || !modal) return;
+  boton.addEventListener('click', () => abrirModalTernica());
+  boton.addEventListener('mouseenter', () => abrirModalTernica(true));
+  document.getElementById('btn-cerrar-modal-ternica').addEventListener('click', cerrarModalTernica);
+  document.getElementById('btn-ok-ternica').addEventListener('click', cerrarModalTernica);
+  modal.addEventListener('click', (e) => { if (e.target === modal) cerrarModalTernica(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.classList.contains('oculto')) cerrarModalTernica();
+  });
+}
+
 function configurarCategoria(cat) {
   const cfg = CATEGORIAS[cat];
   const form = document.getElementById(cfg.form);
@@ -405,6 +436,7 @@ document.addEventListener('DOMContentLoaded', () => {
   iconizarBotonesEstaticos();
   iconizarPie();
   configurarCerrar();
+  configurarTernica();
   if (CATEGORIAS[pagina]) configurarCategoria(pagina);
   if (pagina === 'servicios') configurarModalAviso();
   ocultarCarga();

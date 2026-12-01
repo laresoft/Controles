@@ -31,7 +31,9 @@
         <h1>Control y Avisos</h1>
         <p class="subtitulo">Gestión de Pedidos</p>
       </div>
-      <img class="logo-ternica" src="ternica.svg" alt="La Ternica">
+      <button type="button" class="logo-ternica" id="btn-ternica" title="La Ternica" aria-label="Ver La Ternica">
+        <img src="ternica.svg" alt="">
+      </button>
     </div>
   </header>
 
@@ -90,6 +92,19 @@
       <p class="modal-descripcion">¿Deseas cerrar la aplicación?</p>
       <div class="modal-acciones">
         <button type="button" id="btn-confirmar-cerrar" class="btn-primario">Ok</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-ternica" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-ternica" tabindex="-1">
+    <div class="modal-tarjeta">
+      <div class="modal-cabecera">
+        <h2 id="titulo-modal-ternica">La Ternica</h2>
+        <button type="button" id="btn-cerrar-modal-ternica" class="btn-secundario btn-icono" aria-label="Cerrar"></button>
+      </div>
+      <img class="modal-imagen-ternica" src="ternica.svg" alt="Icono de La Ternica">
+      <div class="modal-acciones">
+        <button type="button" id="btn-ok-ternica" class="btn-primario">Ok</button>
       </div>
     </div>
   </div>

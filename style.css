@@ -80,8 +80,12 @@ header {
   transform: translateY(-50%);
   display: block;
   width: 68px; height: 68px;
-  border-radius: 16px;
+  padding: 0; border: 0; background: transparent;
+  border-radius: 16px; line-height: 0; cursor: pointer;
 }
+.logo-ternica img { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.logo-ternica:hover { opacity: .9; }
+.logo-ternica:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 header h1 { margin: 0; font-size: 1.7rem; line-height: 1.15; }
 .subtitulo { margin: 2px 0 0; opacity: .9; font-size: .95rem; }
 main { max-width: 1280px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }
@@ -230,6 +234,7 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 .modal-cabecera h2 { margin: 0; font-size: 1.2rem; }
 .btn-cerrar { background: transparent; color: var(--muted); font-size: 1.5rem; line-height: 1; padding: 0 6px; }
 .modal-descripcion { margin: 0; color: var(--muted); font-size: .92rem; }
+.modal-imagen-ternica { display: block; width: 140px; height: 140px; margin: 0 auto; border-radius: 28px; }
 .modal-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .modal-campos label { display: grid; gap: 4px; font-size: .9rem; font-weight: 600; color: var(--muted); }
 .modal-campos input, .modal-campos select {

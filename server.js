@@ -143,6 +143,7 @@ async function inicializarDb() {
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_fecha DATE;
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_cantidad INTEGER;
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_unidad TEXT;
+    ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_correo TEXT;
   `);
 }
 
@@ -215,10 +216,10 @@ app.put('/api/servicios/:id', async (req, res) => {
       ? calcularFechaAviso(fecha_primera_hoja, actual.aviso_cantidad, actual.aviso_unidad)
       : actual.aviso_fecha;
     const { rows } = await pool.query(
-      `UPDATE servicios SET numero_pedido=$1, proveedor=$2, tipo_servicio=$3, fecha_primera_hoja=$4, aviso_fecha=$5
+      `UPDATE servicios SET numero_pedido=$1, proveedor=$2, tipo_servicio=$3, fecha_primera_hoja=$4, aviso_fecha=$5, aviso_correo=$6
        WHERE id=$6
        RETURNING ${SELECT_SERVICIO}`,
-      [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, avisoFecha, id]
+      [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, avisoFecha, fd.get('aviso_correo') || null, id]
     );
     res.json(rows[0]);
   } catch (error) { manejarError(res, error); }
@@ -229,6 +230,7 @@ app.put('/api/servicios/:id/aviso', async (req, res) => {
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
   const cantidad = Number(req.body.cantidad);
   const unidad = normalizarTexto(req.body.unidad);
+  const correo = normalizarTexto(req.body.correo);
   if (!Number.isInteger(cantidad) || cantidad < 1) {
     return res.status(400).json({ error: 'La cantidad debe ser un número entero mayor que cero' });
   }
@@ -245,10 +247,10 @@ app.put('/api/servicios/:id/aviso', async (req, res) => {
       return res.status(400).json({ error: 'El servicio no tiene una fecha de primera hoja válida' });
     }
     const { rows } = await pool.query(
-      `UPDATE servicios SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad=$3
-       WHERE id=$4
+      `UPDATE servicios SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad=$3, aviso_correo=$4
+       WHERE id=$5
        RETURNING ${SELECT_SERVICIO}`,
-      [avisoFecha, cantidad, unidad, id]
+      [avisoFecha, cantidad, unidad, correo, id]
     );
     res.json(rows[0]);
   } catch (error) { manejarError(res, error); }
@@ -261,6 +263,37 @@ app.delete('/api/servicios/:id', async (req, res) => {
     const { rowCount } = await pool.query('DELETE FROM servicios WHERE id=$1', [id]);
     if (!rowCount) return res.status(404).json({ error: 'Servicio no encontrado' });
     res.status(204).end();
+  } catch (error) { manejarError(res, error); }
+});
+
+app.get('/api/servicios/:id/aviso/estado', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
+  try {
+    const { rows } = await pool.query(
+      `SELECT aviso_fecha, aviso_cantidad, aviso_unidad, aviso_correo FROM servicios WHERE id=$1`, [id]
+    );
+    if (!rows.length) return res.status(404).json({ error: 'Servicio no encontrado' });
+    const row = rows[0];
+    const hoy = new Date();
+    let diasRestantes = 0;
+    if (row.aviso_unidad === 'dias') {
+      diasRestantes = Math.max(0, row.aviso_cantidad - (hoy - new Date(row.aviso_fecha)) / (1000 * 60 * 60 * 24));
+    } else if (row.aviso_unidad === 'meses') {
+      const diffMs = hoy - new Date(row.aviso_fecha);
+      diasRestantes = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24) / 30) - row.aviso_cantidad);
+    } else if (row.aviso_unidad === 'anos') {
+      const diffMs = hoy - new Date(row.aviso_fecha);
+      diasRestantes = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24) / 365) - row.aviso_cantidad);
+    }
+    const contadorCero = diasRestantes <= 0 && row.aviso_correo;
+    if (contadorCero && row.aviso_correo) {
+      // Simulación: en un entorno real se usaría un servicio de envío de emails
+      res.json({ estado: 'aviso_vencido', correo: row.aviso_correo, mensaje: 'El aviso ha vencido, se procederá al envío de correo' });
+    } else {
+      const porcentaje = Math.round((1 - diasRestantes / row.aviso_cantidad) * 100);
+      res.json({ estado: 'activo', porcentaje_restante: Math.max(0, porcentaje), correo: row.aviso_correo });
+    }
   } catch (error) { manejarError(res, error); }
 });
 

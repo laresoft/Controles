@@ -237,6 +237,10 @@ function limpiarForm(cat) {
   if (!form) return;
   form.reset();
   form.querySelector('[name="id"]').value = '';
+  if (cat === 'servicios') {
+    const textarea = form.querySelector('[name="correos"]');
+    if (textarea) textarea.value = localStorage.getItem('ultimosCorreosServicios') || '';
+  }
   estadoBotonSubmit(cat, false);
   document.getElementById(`btn-cancelar-${cat}`).classList.add('oculto');
 }
@@ -297,6 +301,9 @@ async function guardar(cat, event) {
   const metodo = editando ? 'PUT' : 'POST';
   try {
     await api(ruta, { method: metodo, body: JSON.stringify(body) });
+    if (cat === 'servicios' && body.correos) {
+      localStorage.setItem('ultimosCorreosServicios', body.correos);
+    }
     limpiarForm(cat);
     mostrarMensaje(editando ? 'Registro actualizado' : 'Registro creado', 'ok');
     await cargar(cat);

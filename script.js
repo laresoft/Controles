@@ -1,381 +1,8 @@
-const API_BASE = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
-  ? ''
-  : 'http://localhost:3000';
-
-function fechaLocalHoy() {
-  const hoy = new Date();
-  return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
-}
-
-function limitarFechas(form) {
-  const max = fechaLocalHoy();
-  form.querySelectorAll('input[type="date"]').forEach((input) => { input.max = max; });
-}
-
-function textoPlazo(cantidad, unidad) {
-  const n = Number(cantidad) || 0;
-  const nombres = { dias: ['día', 'días'], meses: ['mes', 'meses'], anos: ['año', 'años'] };
-  const opciones = nombres[unidad] || nombres.anos;
-  return `${n} ${opciones[n === 1 ? 0 : 1]}`;
-}
-
-const ICONOS = {
-  guardar: `<svg class="icono-guardar" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M5 3h11l3 3v15H5z" /><path d="M8 3v6h8" /><path d="M8 21v-7h8v7" />
-  </svg>`,
-  actualizar: `<svg class="icono-actualizar" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" />
-  </svg>`,
-  cancelar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>`,
-  editar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L18 10l-4-4L4 16z" /><path d="M14 6l4 4" /></svg>`,
-  eliminar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 14h10l1-14" /><path d="M10 11v6M14 11v6" /></svg>`,
-  aviso: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></svg>`,
-  buscar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>`,
-  inicio: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5" /><path d="M5.5 10v10h13V10" /><path d="M10 20v-6h4v6" /></svg>`,
-  servicios: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L4 17l3 3 5.3-5.3a4 4 0 0 0 5.2-5.2L14 13l-3-3z" /></svg>`,
-  reservas: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>`,
-  pedidos: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V2h6v2" /><path d="M9 10h6M9 14h6M9 18h4" /></svg>`,
-  cerrar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5" /><path d="M14 8l4 4-4 4" /><path d="M3 12h15" /></svg>`
-};
-
-function botonIcono(boton, icono, etiqueta) {
-  if (!boton) return;
-  boton.innerHTML = icono;
-  boton.title = etiqueta;
-  boton.setAttribute('aria-label', etiqueta);
-  boton.classList.add('btn-icono');
-}
-
-function estadoBotonSubmit(cat, editando) {
-  const boton = document.getElementById(`btn-submit-${cat}`);
-  if (!boton) return;
-  boton.classList.toggle('actualizando', editando);
-  const etiqueta = editando ? 'Actualizar' : 'Guardar';
-  boton.title = etiqueta;
-  boton.setAttribute('aria-label', etiqueta);
-}
-
-function iconizarBotonesEstaticos() {
-  for (const cat of Object.keys(CATEGORIAS)) {
-    const submit = document.getElementById(`btn-submit-${cat}`);
-    if (submit) botonIcono(submit, `${ICONOS.guardar}${ICONOS.actualizar}`, 'Guardar');
-    botonIcono(document.getElementById(`btn-cancelar-${cat}`), ICONOS.cancelar, 'Cancelar');
-    botonIcono(document.getElementById(`btn-buscar-${cat}`), ICONOS.buscar, 'Buscar');
-  }
-  botonIcono(document.getElementById('btn-cerrar-aviso'), ICONOS.cancelar, 'Cerrar');
-  botonIcono(document.querySelector('#form-aviso button[type="submit"]'), ICONOS.guardar, 'Guardar aviso');
-  botonIcono(document.getElementById('btn-cerrar-modal-cerrar'), ICONOS.cancelar, 'Cerrar');
-  botonIcono(document.getElementById('btn-cerrar-modal-ternica'), ICONOS.cancelar, 'Cerrar');
-  for (const cat of Object.keys(CATEGORIAS)) estadoBotonSubmit(cat, false);
-}
-
-function iconizarPie() {
-  document.querySelectorAll('.icono-pie[data-icono]').forEach((icono) => {
-    icono.innerHTML = ICONOS[icono.dataset.icono] || '';
-  });
-}
-
-const CATEGORIAS = {
-  servicios: {
-    endpoint: '/api/servicios',
-    tbody: 'tbody-servicios',
-    form: 'form-servicios',
-    campos: ['numero_pedido', 'proveedor', 'tipo_servicio', 'fecha_primera_hoja'],
-    columnas: ['numero_pedido', 'proveedor', 'tipo_servicio', 'fecha_primera_hoja']
-  },
-  reservas: {
-    endpoint: '/api/reservas',
-    tbody: 'tbody-reservas',
-    form: 'form-reservas',
-    campos: ['fecha', 'numero_reserva', 'centro_coste', 'destino', 'descripcion_material', 'codigo'],
-    columnas: ['fecha', 'numero_reserva', 'centro_coste', 'destino', 'descripcion_material', 'codigo']
-  },
-  pedidos: {
-    endpoint: '/api/pedidos',
-    tbody: 'tbody-pedidos',
-    form: 'form-pedidos',
-    campos: ['fecha', 'numero_pedido', 'solicitante', 'tipo_solicitud', 'descripcion', 'estado'],
-    columnas: ['fecha', 'numero_pedido', 'solicitante', 'tipo_solicitud', 'descripcion', 'estado']
-  }
-};
-
-function ocultarCarga() {
-  const cargando = document.getElementById('cargando');
-  if (!cargando || cargando.classList.contains('oculto')) return;
-  cargando.classList.add('oculto');
-  setTimeout(() => cargando.remove(), 250);
-}
-
-function mostrarMensaje(texto, tipo = 'info') {
-  const el = document.getElementById('mensaje-global');
-  if (!el) return;
-  el.textContent = texto || '';
-  el.className = `mensaje-global ${tipo}`.trim();
-  if (texto) setTimeout(() => { if (el.textContent === texto) el.textContent = ''; }, 3500);
-}
-
-function escapar(texto) {
-  return String(texto ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function normalizarBusqueda(texto) {
-  return String(texto ?? '').toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-}
-
-async function api(ruta, opciones = {}) {
-  const headers = { ...(opciones.headers || {}) };
-  if (opciones.body !== undefined) headers['Content-Type'] = 'application/json';
-  let resp;
-  try {
-    resp = await fetch(`${API_BASE}${ruta}`, { ...opciones, headers });
-  } catch {
-    throw new Error('No se pudo conectar con el servidor. Verifica que esté iniciado.');
-  }
-  if (resp.status === 204) return null;
-  let datos = null;
-  try { datos = await resp.json(); } catch {}
-  if (!resp.ok) throw new Error((datos && datos.error) || 'Error en la solicitud');
-  return datos;
-}
-
-function filaHTML(cat, item) {
-  const celdas = CATEGORIAS[cat].columnas
-    .map((col) => `<td data-label="${escapar(col)}">${escapar(item[col] ?? '')}</td>`)
-    .join('');
-  const celdaAviso = cat === 'servicios'
-    ? `<td data-label="Aviso">${item.aviso_fecha
-        ? `${escapar(item.aviso_fecha)} · ${escapar(textoPlazo(item.aviso_cantidad, item.aviso_unidad))}`
-        : '—'}</td>`
-    : '';
-  const botonAviso = cat === 'servicios'
-    ? `<button type="button" class="btn-accion btn-icono btn-aviso" data-cat="servicios" data-id="${item.id}" title="Avisos" aria-label="Avisos">${ICONOS.aviso}</button>`
-    : '';
-  return `<tr>
-    ${celdas}
-    ${celdaAviso}
-    <td class="acciones-tabla">
-      <button type="button" class="btn-accion btn-icono btn-editar" data-cat="${cat}" data-id="${item.id}" title="Editar" aria-label="Editar">${ICONOS.editar}</button>
-      <button type="button" class="btn-accion btn-icono btn-eliminar" data-cat="${cat}" data-id="${item.id}" title="Eliminar" aria-label="Eliminar">${ICONOS.eliminar}</button>
-      ${botonAviso}
-    </td>
-  </tr>`;
-}
-
-const cache = { servicios: [], reservas: [], pedidos: [] };
-
-function renderizar(cat) {
-  const tbody = document.getElementById(CATEGORIAS[cat].tbody);
-  if (!tbody) return;
-  const input = document.getElementById(`buscar-${cat}`);
-  const termino = normalizarBusqueda(input ? input.value : '');
-  const filas = cache[cat].filter((item) =>
-    !termino || normalizarBusqueda(Object.values(item).join(' ')).includes(termino)
-  );
-  if (!filas.length) {
-    const texto = cache[cat].length ? 'Sin resultados' : 'Sin registros';
-    tbody.innerHTML = `<tr><td colspan="99" class="vacio">${texto}</td></tr>`;
-    return;
-  }
-  tbody.innerHTML = filas.map((item) => filaHTML(cat, item)).join('');
-}
-
-function configurarBusqueda(cat) {
-  const input = document.getElementById(`buscar-${cat}`);
-  const boton = document.getElementById(`btn-buscar-${cat}`);
-  if (!input || !boton) return;
-  input.addEventListener('input', () => renderizar(cat));
-  boton.addEventListener('click', () => renderizar(cat));
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      renderizar(cat);
-    }
-  });
-}
-
-async function cargar(cat) {
-  const cfg = CATEGORIAS[cat];
-  const tbody = document.getElementById(cfg.tbody);
-  if (!tbody) return;
-  tbody.innerHTML = '<tr><td colspan="99" class="vacio">Cargando...</td></tr>';
-  try {
-    const datos = await api(cfg.endpoint);
-    cache[cat] = Array.isArray(datos) ? datos : [];
-    renderizar(cat);
-  } catch (error) {
-    tbody.innerHTML = '<tr><td colspan="99" class="vacio error">No se pudo cargar</td></tr>';
-    mostrarMensaje(error.message, 'error');
-  }
-}
-
-function limpiarForm(cat) {
-  const cfg = CATEGORIAS[cat];
-  const form = document.getElementById(cfg.form);
-  if (!form) return;
-  form.reset();
-  form.querySelector('[name="id"]').value = '';
-  estadoBotonSubmit(cat, false);
-  document.getElementById(`btn-cancelar-${cat}`).classList.add('oculto');
-}
-
-function llenarForm(cat, item) {
-  const cfg = CATEGORIAS[cat];
-  const form = document.getElementById(cfg.form);
-  if (!form) return;
-  form.querySelector('[name="id"]').value = item.id;
-  for (const campo of cfg.campos) {
-    const input = form.querySelector(`[name="${campo}"]`);
-    if (input) input.value = item[campo] ?? '';
-  }
-  estadoBotonSubmit(cat, true);
-  document.getElementById(`btn-cancelar-${cat}`).classList.remove('oculto');
-  form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-}
-
-async function guardar(cat, event) {
-  event.preventDefault();
-  const cfg = CATEGORIAS[cat];
-  const form = event.target;
-  for (const input of form.querySelectorAll('input[type="date"]')) {
-    if (!input.value) {
-      mostrarMensaje('La fecha es obligatoria', 'error');
-      input.focus();
-      return;
-    }
-    if (input.value > fechaLocalHoy()) {
-      mostrarMensaje('La fecha no puede ser posterior a la actual', 'error');
-      input.focus();
-      return;
-    }
-  }
-  const fd = new FormData(form);
-  const id = fd.get('id');
-  const body = {};
-  for (const campo of cfg.campos) body[campo] = fd.get(campo);
-  const editando = Boolean(id);
-  const ruta = editando ? `${cfg.endpoint}/${id}` : cfg.endpoint;
-  const metodo = editando ? 'PUT' : 'POST';
-  try {
-    await api(ruta, { method: metodo, body: JSON.stringify(body) });
-    limpiarForm(cat);
-    mostrarMensaje(editando ? 'Registro actualizado' : 'Registro creado', 'ok');
-    await cargar(cat);
-  } catch (error) {
-    mostrarMensaje(error.message, 'error');
-  }
-}
-
-async function eliminar(cat, id) {
-  if (!confirm('¿Eliminar este registro?')) return;
-  try {
-    await api(`${CATEGORIAS[cat].endpoint}/${id}`, { method: 'DELETE' });
-    mostrarMensaje('Registro eliminado', 'ok');
-    await cargar(cat);
-  } catch (error) {
-    mostrarMensaje(error.message, 'error');
-  }
-}
-
-function abrirModalAviso(item) {
-  const modal = document.getElementById('modal-aviso');
-  if (!modal || !item) return;
-  modal.querySelector('#aviso-id').value = item.id;
-  modal.querySelector('#aviso-cantidad').value = item.aviso_cantidad || 1;
-  modal.querySelector('#aviso-unidad').value = item.aviso_unidad || 'anos';
-  modal.classList.remove('oculto');
-  modal.focus();
-}
-
-function cerrarModalAviso() {
-  const modal = document.getElementById('modal-aviso');
-  if (modal) modal.classList.add('oculto');
-}
-
-async function guardarAviso(event) {
-  event.preventDefault();
-  const form = event.target;
-  const fd = new FormData(form);
-  const id = fd.get('aviso-id');
-  const cantidad = Number(fd.get('cantidad'));
-  const unidad = String(fd.get('unidad'));
-  if (!Number.isInteger(cantidad) || cantidad < 1) {
-    mostrarMensaje('Ingrese un número entero mayor que cero', 'error');
-    return;
-  }
-  if (!['dias', 'meses', 'anos'].includes(unidad)) {
-    mostrarMensaje('Seleccione días, meses o años', 'error');
-    return;
-  }
-  try {
-    await api(`/api/servicios/${id}/aviso`, { method: 'PUT', body: JSON.stringify({ cantidad, unidad }) });
-    cerrarModalAviso();
-    mostrarMensaje('Aviso guardado', 'ok');
-    await cargar('servicios');
-  } catch (error) {
-    mostrarMensaje(error.message, 'error');
-  }
-}
-
-function configurarModalAviso() {
-  const modal = document.getElementById('modal-aviso');
-  const form = document.getElementById('form-aviso');
-  if (!modal || !form) return;
-  form.addEventListener('submit', guardarAviso);
-  document.getElementById('btn-cerrar-aviso').addEventListener('click', cerrarModalAviso);
-  modal.addEventListener('click', (e) => { if (e.target === modal) cerrarModalAviso(); });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !modal.classList.contains('oculto')) cerrarModalAviso();
-  });
-}
-
-function abrirModalCerrar() {
-  const modal = document.getElementById('modal-cerrar');
-  if (!modal) return;
-  modal.classList.remove('oculto');
-  modal.focus();
-}
-
-function cerrarModalCerrar() {
-  const modal = document.getElementById('modal-cerrar');
-  if (modal) modal.classList.add('oculto');
-}
-
-async function salirApp() {
-  cerrarModalCerrar();
-  const app = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
-  if (app && typeof app.exitApp === 'function') {
-    try { await app.exitApp(); return; } catch {}
-  }
-  try { window.close(); } catch {}
-  setTimeout(() => {
-    alert('El navegador no permite cerrar la pestaña automáticamente.');
-    window.location.href = 'index.html';
-  }, 150);
-}
-
-function configurarCerrar() {
-  const boton = document.getElementById('btn-cerrar-app');
-  const modal = document.getElementById('modal-cerrar');
-  if (!boton || !modal) return;
-  boton.addEventListener('click', abrirModalCerrar);
-  document.getElementById('btn-cerrar-modal-cerrar').addEventListener('click', cerrarModalCerrar);
-  document.getElementById('btn-confirmar-cerrar').addEventListener('click', salirApp);
-  modal.addEventListener('click', (e) => { if (e.target === modal) cerrarModalCerrar(); });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !modal.classList.contains('oculto')) cerrarModalCerrar();
-  });
-}
+// ... existing code ...
 
 let ternicaFijadoPorClick = false;
-let ternicaTimerCierre = null;
 
 function abrirModalTernica(fijar = false) {
-  clearTimeout(ternicaTimerCierre);
   const modal = document.getElementById('modal-ternica');
   if (!modal) return;
   if (fijar) ternicaFijadoPorClick = true;
@@ -384,7 +11,6 @@ function abrirModalTernica(fijar = false) {
 }
 
 function cerrarModalTernica() {
-  clearTimeout(ternicaTimerCierre);
   const modal = document.getElementById('modal-ternica');
   if (modal) modal.classList.add('oculto');
   ternicaFijadoPorClick = false;
@@ -398,13 +24,52 @@ function configurarTernica() {
     e.stopPropagation();
     abrirModalTernica(true);
   });
-  boton.addEventListener('mouseenter', () => abrirModalTernica());
+  boton.addEventListener('mouseenter', () => {
+    if (!ternicaFijadoPorClick) {
+      abrirModalTernica();
+    }
+  });
   boton.addEventListener('mouseleave', () => {
-    if (ternicaFijadoPorClick) return;
-    clearTimeout(ternicaTimerCierre);
-    ternicaTimerCierre = setTimeout(cerrarModalTernica, 150);
+    if (ternicaFijadoPorClick) {
+      return;
+    }
+    cerrarModalTernica();
+  });
+  // Efecto en botón de cerrar al pasar el mouse
+  document.getElementById('btn-cerrar-modal-ternica').addEventListener('mouseenter', () => {
+    document.getElementById('btn-cerrar-modal-ternica').style.transform = 'scale(1.1)';
+    document.getElementById('btn-cerrar-modal-ternica').style.transition = 'transform .15s ease';
+  });
+  document.getElementById('btn-cerrar-modal-ternica').addEventListener('mouseleave', () => {
+    document.getElementById('btn-cerrar-modal-ternica').style.transform = 'scale(1)';
   });
   document.getElementById('btn-cerrar-modal-ternica').addEventListener('click', cerrarModalTernica);
+  // Cuerpo del modal: imágenes y nombres en formato solicitado
+  const modalBody = modal.querySelector('.modal-tarjeta');
+  modalBody.innerHTML = `
+    <div class="modal-icono-con-texto">
+      <img class="modal-icono" src="ternica.svg" alt="La Ternica" style="width:48px;height:48px;margin-right:12px;vertical-align:middle;">
+      <span>La Ternica</span>
+    </div>
+    <div class="modal-lista-nombres">
+      <div class="nombre-item">
+        <img class="nombre-imagen" src="https://example.com/placeholder.svg" alt="Diego Lutzen" style="width:40px;height:40px;border-radius:8px;object-fit:cover;margin-right:8px;">
+        <span>Diego Lutzen</span>
+      </div>
+      <div class="nombre-item">
+        <img class="nombre-imagen" src="https://example.com/placeholder.svg" alt="Luis Conde" style="width:40px;height:40px;border-radius:8px;object-fit:cover;margin-right:8px;">
+        <span>Luis Conde</span>
+      </div>
+      <div class="nombre-item">
+        <img class="nombre-imagen" src="https://example.com/placeholder.svg" alt="Fernando Saracho" style="width:40px;height:40px;border-radius:8px;object-fit:cover;margin-right:8px;">
+        <span>Fernando Saracho</span>
+      </div>
+      <div class="nombre-item">
+        <img class="nombre-imagen" src="https://example.com/placeholder.svg" alt="Lester Regalado" style="width:40px;height:40px;border-radius:8px;object-fit:cover;margin-right:8px;">
+        <span>Lester Regalado</span>
+      </div>
+    </div>
+  `;
   document.addEventListener('click', (e) => {
     if (modal.classList.contains('oculto')) return;
     if (e.target.closest('#modal-ternica .modal-tarjeta') || e.target.closest('#btn-ternica')) return;
@@ -415,52 +80,4 @@ function configurarTernica() {
   });
 }
 
-function configurarCategoria(cat) {
-  const cfg = CATEGORIAS[cat];
-  const form = document.getElementById(cfg.form);
-  if (!form) return;
-  limitarFechas(form);
-  form.addEventListener('submit', (e) => guardar(cat, e));
-  const cancelar = document.getElementById(`btn-cancelar-${cat}`);
-  if (cancelar) cancelar.addEventListener('click', () => limpiarForm(cat));
-  configurarBusqueda(cat);
-
-  document.addEventListener('click', (e) => {
-    const editar = e.target.closest(`.btn-editar[data-cat="${cat}"]`);
-    const borrar = e.target.closest(`.btn-eliminar[data-cat="${cat}"]`);
-    if (editar) {
-      const item = cache[cat].find((x) => String(x.id) === String(editar.dataset.id));
-      if (item) llenarForm(cat, item);
-    }
-    if (borrar) eliminar(cat, borrar.dataset.id);
-    if (cat === 'servicios') {
-      const aviso = e.target.closest('.btn-aviso[data-cat="servicios"]');
-      if (aviso) {
-        const item = cache.servicios.find((x) => String(x.id) === String(aviso.dataset.id));
-        if (item) abrirModalAviso(item);
-      }
-    }
-  });
-
-  cargar(cat);
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  const pagina = document.body.dataset.page || 'inicio';
-  iconizarBotonesEstaticos();
-  iconizarPie();
-  configurarCerrar();
-  configurarTernica();
-  if (CATEGORIAS[pagina]) configurarCategoria(pagina);
-  if (pagina === 'servicios') configurarModalAviso();
-  ocultarCarga();
-});
-
-window.addEventListener('load', ocultarCarga);
-setTimeout(ocultarCarga, 6000);
-
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-  });
-}
+// ... rest of existing code ...

@@ -1,5 +1,5 @@
-// v21: modal de Avisos con cruz secundaria arriba y sin botón Cancelar inferior.
-const NOMBRE_CACHE = 'controles-v21';
+// v22: icono "La Ternica" a la derecha del encabezado.
+const NOMBRE_CACHE = 'controles-v22';
 const ARCHIVOS = [
   '/',
   '/index.html',
@@ -14,7 +14,8 @@ const ARCHIVOS = [
   '/favicon-64.png',
   '/icon-192.png',
   '/icon-512.png',
-  '/icon-512-maskable.png'
+  '/icon-512-maskable.png',
+  '/ternica.svg'
 ];
 
 self.addEventListener('install', (evento) => {

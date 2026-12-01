@@ -78,8 +78,8 @@ function normalizarFecha(valor) {
 }
 
 const SELECT_SERVICIO = `id, numero_pedido, proveedor, tipo_servicio,
-  TO_CHAR(fecha_primera_hoja, 'YYYY-MM-DD') AS fecha_primera_hoja,
-  TO_CHAR(aviso_fecha, 'YYYY-MM-DD') AS aviso_fecha,
+  TO_CHAR(fecha_primera_hoja, 'DD/MM/YYYY') AS fecha_primera_hoja,
+  TO_CHAR(aviso_fecha, 'DD/MM/YYYY') AS aviso_fecha,
   aviso_cantidad, aviso_unidad, creado_en`;
 
 function calcularFechaAviso(fecha, cantidad, unidad) {
@@ -237,7 +237,7 @@ app.put('/api/servicios/:id/aviso', async (req, res) => {
   }
   try {
     const { rows: actuales } = await pool.query(
-      `SELECT TO_CHAR(fecha_primera_hoja, 'YYYY-MM-DD') AS fecha_primera_hoja FROM servicios WHERE id=$1`, [id]
+      `SELECT TO_CHAR(fecha_primera_hoja, 'DD/MM/YYYY') AS fecha_primera_hoja FROM servicios WHERE id=$1`, [id]
     );
     if (!actuales.length) return res.status(404).json({ error: 'Servicio no encontrado' });
     const avisoFecha = calcularFechaAviso(actuales[0].fecha_primera_hoja, cantidad, unidad);
@@ -268,7 +268,7 @@ app.delete('/api/servicios/:id', async (req, res) => {
 app.get('/api/reservas', async (_req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT id, TO_CHAR(fecha,'YYYY-MM-DD') AS fecha, numero_reserva, centro_coste, destino,
+      `SELECT id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_reserva, centro_coste, destino,
               descripcion_material, codigo, creado_en
        FROM reservas ORDER BY id DESC`
     );
@@ -291,7 +291,7 @@ app.post('/api/reservas', async (req, res) => {
     const { rows } = await pool.query(
       `INSERT INTO reservas (fecha, numero_reserva, centro_coste, destino, descripcion_material, codigo)
        VALUES ($1,$2,$3,$4,$5,$6)
-       RETURNING id, TO_CHAR(fecha,'YYYY-MM-DD') AS fecha, numero_reserva, centro_coste, destino,
+       RETURNING id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_reserva, centro_coste, destino,
                  descripcion_material, codigo, creado_en`,
       [fecha, numero_reserva, centro_coste, destino, descripcion_material, codigo]
     );
@@ -316,7 +316,7 @@ app.put('/api/reservas/:id', async (req, res) => {
     const { rows } = await pool.query(
       `UPDATE reservas SET fecha=$1, numero_reserva=$2, centro_coste=$3, destino=$4, descripcion_material=$5, codigo=$6
        WHERE id=$7
-       RETURNING id, TO_CHAR(fecha,'YYYY-MM-DD') AS fecha, numero_reserva, centro_coste, destino,
+       RETURNING id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_reserva, centro_coste, destino,
                  descripcion_material, codigo, creado_en`,
       [fecha, numero_reserva, centro_coste, destino, descripcion_material, codigo, id]
     );
@@ -339,7 +339,7 @@ app.delete('/api/reservas/:id', async (req, res) => {
 app.get('/api/pedidos', async (_req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT id, TO_CHAR(fecha,'YYYY-MM-DD') AS fecha, numero_pedido, solicitante, tipo_solicitud,
+      `SELECT id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_pedido, solicitante, tipo_solicitud,
               descripcion, estado, creado_en
        FROM pedidos ORDER BY id DESC`
     );
@@ -362,7 +362,7 @@ app.post('/api/pedidos', async (req, res) => {
     const { rows } = await pool.query(
       `INSERT INTO pedidos (fecha, numero_pedido, solicitante, tipo_solicitud, descripcion, estado)
        VALUES ($1,$2,$3,$4,$5,$6)
-       RETURNING id, TO_CHAR(fecha,'YYYY-MM-DD') AS fecha, numero_pedido, solicitante, tipo_solicitud,
+       RETURNING id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_pedido, solicitante, tipo_solicitud,
                  descripcion, estado, creado_en`,
       [fecha, numero_pedido, solicitante, tipo_solicitud, descripcion, estado]
     );
@@ -387,7 +387,7 @@ app.put('/api/pedidos/:id', async (req, res) => {
     const { rows } = await pool.query(
       `UPDATE pedidos SET fecha=$1, numero_pedido=$2, solicitante=$3, tipo_solicitud=$4, descripcion=$5, estado=$6
        WHERE id=$7
-       RETURNING id, TO_CHAR(fecha,'YYYY-MM-DD') AS fecha, numero_pedido, solicitante, tipo_solicitud,
+       RETURNING id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_pedido, solicitante, tipo_solicitud,
                  descripcion, estado, creado_en`,
       [fecha, numero_pedido, solicitante, tipo_solicitud, descripcion, estado, id]
     );

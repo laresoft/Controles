@@ -1,5 +1,5 @@
-// v30: fotos HD del modal de Ternica con nombres nuevos para evitar caché antigua.
-const NOMBRE_CACHE = 'controles-v30';
+// v31: retratos recortados alrededor del rostro para más nitidez.
+const NOMBRE_CACHE = 'controles-v31';
 const ARCHIVOS = [
   '/',
   '/index.html',
@@ -16,10 +16,10 @@ const ARCHIVOS = [
   '/icon-512.png',
   '/icon-512-maskable.png',
   '/ternica.svg',
-  '/persona-diego-lutzen-hd.jpg',
-  '/persona-luis-conde-hd.jpg',
-  '/persona-fernando-saracho-hd.jpg',
-  '/persona-lester-regalado-hd.jpg'
+  '/persona-diego-lutzen-rostro.jpg',
+  '/persona-luis-conde-rostro.jpg',
+  '/persona-fernando-saracho-rostro.jpg',
+  '/persona-lester-regalado-rostro.jpg'
 ];
 
 self.addEventListener('install', (evento) => {

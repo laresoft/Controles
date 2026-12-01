@@ -403,7 +403,7 @@ function configurarLupaNombres() {
   lente.appendChild(imagenLente);
   document.body.appendChild(lente);
 
-  const zoom = 3;
+  const zoom = 6;
   modal.querySelectorAll('.nombre-imagen').forEach((img) => {
     const mover = (e) => {
       const rect = img.getBoundingClientRect();

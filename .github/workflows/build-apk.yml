@@ -27,10 +27,10 @@ on:
       - 'icon-512.png'
       - 'icon-512-maskable.png'
       - 'ternica.svg'
-      - 'persona-diego-lutzen-hd.jpg'
-      - 'persona-luis-conde-hd.jpg'
-      - 'persona-fernando-saracho-hd.jpg'
-      - 'persona-lester-regalado-hd.jpg'
+      - 'persona-diego-lutzen-rostro.jpg'
+      - 'persona-luis-conde-rostro.jpg'
+      - 'persona-fernando-saracho-rostro.jpg'
+      - 'persona-lester-regalado-rostro.jpg'
 
 permissions:
   contents: write
@@ -80,8 +80,8 @@ jobs:
           cp index.html servicios.html reservas.html pedidos.html style.css script.js sw.js manifest.webmanifest \
              favicon.ico favicon-32.png favicon-64.png \
              icon-192.png icon-512.png icon-512-maskable.png ternica.svg \
-             persona-diego-lutzen-hd.jpg persona-luis-conde-hd.jpg \
-             persona-fernando-saracho-hd.jpg persona-lester-regalado-hd.jpg www/
+             persona-diego-lutzen-rostro.jpg persona-luis-conde-rostro.jpg \
+             persona-fernando-saracho-rostro.jpg persona-lester-regalado-rostro.jpg www/
 
       - name: Sincronizar Capacitor
         run: node node_modules/@capacitor/cli/bin/capacitor sync android

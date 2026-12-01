@@ -234,7 +234,13 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 .modal-cabecera h2 { margin: 0; font-size: 1.2rem; }
 .btn-cerrar { background: transparent; color: var(--muted); font-size: 1.5rem; line-height: 1; padding: 0 6px; }
 .modal-descripcion { margin: 0; color: var(--muted); font-size: .92rem; }
-.modal-imagen-ternica { display: block; width: 140px; height: 140px; margin: 0 auto; border-radius: 28px; }
+.modal-icono-con-texto { display: flex; align-items: center; gap: 12px; }
+.modal-icono { display: block; width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0; }
+.modal-lista-nombres { display: grid; gap: 10px; }
+.nombre-item { display: flex; align-items: center; gap: 10px; }
+.nombre-imagen { display: block; width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; }
+#btn-cerrar-modal-ternica { transition: transform .15s ease, background .15s ease; }
+#btn-cerrar-modal-ternica:hover { transform: scale(1.12); background: rgba(31, 75, 153, .14); }
 #modal-ternica { pointer-events: none; }
 #modal-ternica .modal-tarjeta { pointer-events: auto; }
 .modal-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -327,31 +333,3 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 .flecha { grid-area: flecha; color: var(--primario); font-size: 1.3rem; font-weight: 700; line-height: 1; }
 
 
-/* Estilos para el modal de La Ternica */
-.modal-icono-con-texto {
-  display: flex;
-  align-items: center;
-  margin-bottom: 20px;
-}
-.modal-icono {
-  width: 48px;
-  height: 48px;
-  margin-right: 12px;
-  vertical-align: middle;
-}
-.modal-lista-nombres {
-  display: grid;
-  gap: 12px;
-}
-.nombre-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.nombre-imagen {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  object-fit: cover;
-  flex-shrink: 0;
-}

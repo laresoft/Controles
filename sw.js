@@ -1,5 +1,5 @@
-// v24: campana ampliada, modal de Ternica con hover/click y sin botón Ok (reintento de deploy).
-const NOMBRE_CACHE = 'controles-v24';
+// v26: modal de Ternica con icono pequeño, lista de personas y efecto en el cierre.
+const NOMBRE_CACHE = 'controles-v26';
 const ARCHIVOS = [
   '/',
   '/index.html',
@@ -15,7 +15,11 @@ const ARCHIVOS = [
   '/icon-192.png',
   '/icon-512.png',
   '/icon-512-maskable.png',
-  '/ternica.svg'
+  '/ternica.svg',
+  '/persona-diego-lutzen.svg',
+  '/persona-luis-conde.svg',
+  '/persona-fernando-saracho.svg',
+  '/persona-lester-regalado.svg'
 ];
 
 self.addEventListener('install', (evento) => {

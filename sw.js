@@ -1,5 +1,5 @@
-// v20: modal de cierre con cruz secundaria arriba y confirmación "Ok".
-const NOMBRE_CACHE = 'controles-v20';
+// v21: modal de Avisos con cruz secundaria arriba y sin botón Cancelar inferior.
+const NOMBRE_CACHE = 'controles-v21';
 const ARCHIVOS = [
   '/',
   '/index.html',

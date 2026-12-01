@@ -63,7 +63,6 @@ function iconizarBotonesEstaticos() {
     botonIcono(document.getElementById(`btn-buscar-${cat}`), ICONOS.buscar, 'Buscar');
   }
   botonIcono(document.getElementById('btn-cerrar-aviso'), ICONOS.cancelar, 'Cerrar');
-  botonIcono(document.getElementById('btn-cancelar-aviso'), ICONOS.cancelar, 'Cancelar');
   botonIcono(document.querySelector('#form-aviso button[type="submit"]'), ICONOS.guardar, 'Guardar aviso');
   botonIcono(document.getElementById('btn-cerrar-modal-cerrar'), ICONOS.cancelar, 'Cerrar');
   for (const cat of Object.keys(CATEGORIAS)) estadoBotonSubmit(cat, false);
@@ -327,7 +326,6 @@ function configurarModalAviso() {
   if (!modal || !form) return;
   form.addEventListener('submit', guardarAviso);
   document.getElementById('btn-cerrar-aviso').addEventListener('click', cerrarModalAviso);
-  document.getElementById('btn-cancelar-aviso').addEventListener('click', cerrarModalAviso);
   modal.addEventListener('click', (e) => { if (e.target === modal) cerrarModalAviso(); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !modal.classList.contains('oculto')) cerrarModalAviso();

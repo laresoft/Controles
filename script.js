@@ -237,10 +237,7 @@ function limpiarForm(cat) {
   if (!form) return;
   form.reset();
   form.querySelector('[name="id"]').value = '';
-  if (cat === 'servicios') {
-    const textarea = form.querySelector('[name="correos"]');
-    if (textarea) textarea.value = localStorage.getItem('ultimosCorreosServicios') || '';
-  }
+  if (cat === 'servicios') prellenarCorreosServicios(form);
   estadoBotonSubmit(cat, false);
   document.getElementById(`btn-cancelar-${cat}`).classList.add('oculto');
 }
@@ -539,6 +536,19 @@ function configurarTernica() {
   else configurarLupaNombres();
 }
 
+function prellenarCorreosServicios(form) {
+  if (!form) return;
+  const textarea = form.querySelector('[name="correos"]');
+  if (!textarea || textarea.value.trim()) return;
+  const guardados = localStorage.getItem('ultimosCorreosServicios');
+  if (guardados) {
+    textarea.value = guardados;
+    return;
+  }
+  const ultimo = (cache.servicios || []).find((s) => s && s.correos);
+  if (ultimo) textarea.value = ultimo.correos;
+}
+
 function configurarCategoria(cat) {
   const cfg = CATEGORIAS[cat];
   const form = document.getElementById(cfg.form);
@@ -548,6 +558,7 @@ function configurarCategoria(cat) {
   const cancelar = document.getElementById(`btn-cancelar-${cat}`);
   if (cancelar) cancelar.addEventListener('click', () => limpiarForm(cat));
   configurarBusqueda(cat);
+  if (cat === 'servicios') prellenarCorreosServicios(form);
 
   document.addEventListener('click', (e) => {
     const editar = e.target.closest(`.btn-editar[data-cat="${cat}"]`);
@@ -566,7 +577,9 @@ function configurarCategoria(cat) {
     }
   });
 
-  cargar(cat);
+  cargar(cat).then(() => {
+    if (cat === 'servicios') prellenarCorreosServicios(form);
+  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {

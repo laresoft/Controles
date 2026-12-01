@@ -1,5 +1,5 @@
-// v35: APK sin texto extra y con el icono a la izquierda del título.
-const NOMBRE_CACHE = 'controles-v35';
+// v36: textarea de correos visible en APK y precarga de últimos correos.
+const NOMBRE_CACHE = 'controles-v36';
 const ARCHIVOS = [
   '/',
   '/index.html',

@@ -166,6 +166,8 @@ body[data-page="pedidos"] .enlace-pie[data-pagina="pedidos"] { opacity: 1; backg
   background: var(--fondo);
   color: var(--texto);
   font: inherit;
+}
+.formulario textarea {
   resize: vertical;
   min-height: 60px;
 }

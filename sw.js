@@ -1,4 +1,4 @@
-// v24: campana ampliada, modal de Ternica con hover/click y sin botón Ok.
+// v24: campana ampliada, modal de Ternica con hover/click y sin botón Ok (reintento de deploy).
 const NOMBRE_CACHE = 'controles-v24';
 const ARCHIVOS = [
   '/',

@@ -282,7 +282,14 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 .tarjeta-enlace {
   text-decoration: none;
   color: inherit;
-  display: block;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    "icono titulo flecha"
+    "icono texto  flecha";
+  column-gap: 14px;
+  row-gap: 2px;
+  align-items: center;
   transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
 }
 .tarjeta-enlace:hover {
@@ -290,8 +297,15 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
   box-shadow: 0 12px 28px rgba(0,0,0,.08);
   border-color: rgba(31,75,153,.35);
 }
-.tarjeta-enlace h3 { margin-top: 0; color: var(--primario); }
-.tarjeta-enlace p { color: var(--muted); margin-bottom: 14px; }
-.enlace-ir { font-weight: 700; color: var(--primario); font-size: .92rem; }
+.icono-tarjeta {
+  grid-area: icono;
+  width: 44px; height: 44px; padding: 10px;
+  border-radius: 12px; background: rgba(31,75,153,.1); color: var(--primario);
+  fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.tarjeta-enlace h3 { grid-area: titulo; margin: 0; color: var(--primario); }
+.tarjeta-enlace p { grid-area: texto; margin: 0; color: var(--muted); font-size: .9rem; }
+.flecha { grid-area: flecha; color: var(--primario); font-size: 1.3rem; font-weight: 700; line-height: 1; }
 
 

@@ -1,5 +1,5 @@
-// v17: logo del encabezado ampliado y enlazado, pie fijo con cuatro accesos.
-const NOMBRE_CACHE = 'controles-v17';
+// v18: inicio sin pestañas, texto único y tarjetas con icono, texto corto y flecha.
+const NOMBRE_CACHE = 'controles-v18';
 const ARCHIVOS = [
   '/',
   '/index.html',

@@ -371,31 +371,45 @@ function configurarCerrar() {
   });
 }
 
-let ultimoCierreTernica = 0;
+let ternicaFijadoPorClick = false;
+let ternicaTimerCierre = null;
 
-function abrirModalTernica(desdeHover = false) {
+function abrirModalTernica(fijar = false) {
+  clearTimeout(ternicaTimerCierre);
   const modal = document.getElementById('modal-ternica');
-  if (!modal || !modal.classList.contains('oculto')) return;
-  if (desdeHover && Date.now() - ultimoCierreTernica < 400) return;
+  if (!modal) return;
+  if (fijar) ternicaFijadoPorClick = true;
   modal.classList.remove('oculto');
   modal.focus();
 }
 
 function cerrarModalTernica() {
+  clearTimeout(ternicaTimerCierre);
   const modal = document.getElementById('modal-ternica');
   if (modal) modal.classList.add('oculto');
-  ultimoCierreTernica = Date.now();
+  ternicaFijadoPorClick = false;
 }
 
 function configurarTernica() {
   const boton = document.getElementById('btn-ternica');
   const modal = document.getElementById('modal-ternica');
   if (!boton || !modal) return;
-  boton.addEventListener('click', () => abrirModalTernica());
-  boton.addEventListener('mouseenter', () => abrirModalTernica(true));
+  boton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    abrirModalTernica(true);
+  });
+  boton.addEventListener('mouseenter', () => abrirModalTernica());
+  boton.addEventListener('mouseleave', () => {
+    if (ternicaFijadoPorClick) return;
+    clearTimeout(ternicaTimerCierre);
+    ternicaTimerCierre = setTimeout(cerrarModalTernica, 150);
+  });
   document.getElementById('btn-cerrar-modal-ternica').addEventListener('click', cerrarModalTernica);
-  document.getElementById('btn-ok-ternica').addEventListener('click', cerrarModalTernica);
-  modal.addEventListener('click', (e) => { if (e.target === modal) cerrarModalTernica(); });
+  document.addEventListener('click', (e) => {
+    if (modal.classList.contains('oculto')) return;
+    if (e.target.closest('#modal-ternica .modal-tarjeta') || e.target.closest('#btn-ternica')) return;
+    cerrarModalTernica();
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !modal.classList.contains('oculto')) cerrarModalTernica();
   });

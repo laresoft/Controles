@@ -235,6 +235,8 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 .btn-cerrar { background: transparent; color: var(--muted); font-size: 1.5rem; line-height: 1; padding: 0 6px; }
 .modal-descripcion { margin: 0; color: var(--muted); font-size: .92rem; }
 .modal-imagen-ternica { display: block; width: 140px; height: 140px; margin: 0 auto; border-radius: 28px; }
+#modal-ternica { pointer-events: none; }
+#modal-ternica .modal-tarjeta { pointer-events: auto; }
 .modal-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .modal-campos label { display: grid; gap: 4px; font-size: .9rem; font-weight: 600; color: var(--muted); }
 .modal-campos input, .modal-campos select {

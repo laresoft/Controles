@@ -1,5 +1,5 @@
-// v23: icono "La Ternica" con texto en dos líneas y modal al pulsarlo o pasar el ratón.
-const NOMBRE_CACHE = 'controles-v23';
+// v24: campana ampliada, modal de Ternica con hover/click y sin botón Ok.
+const NOMBRE_CACHE = 'controles-v24';
 const ARCHIVOS = [
   '/',
   '/index.html',

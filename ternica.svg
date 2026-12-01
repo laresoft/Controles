@@ -10,15 +10,15 @@
   </defs>
   <g clip-path="url(#redondeado)">
     <rect width="192" height="192" fill="url(#fondo)" />
-    <g fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(96 88)">
-      <path d="M0 -30c-16 0-26 13-26 30 0 28-10 32-12 40h76c-2-8-12-12-12-40 0-17-10-30-26-30z" />
-      <path d="M-9 44h18" />
-      <circle cx="0" cy="-36" r="4" fill="#ffffff" fill-opacity=".22" stroke="none" />
+    <g fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" transform="translate(96 100)">
+      <path d="M0 -40c-20 0-32 16-32 36 0 20-12 34-14 42h92c-2-8-12-12-12-44 0-20-10-32-14-40z" />
+      <path d="M-12 60h24" />
+      <circle cx="0" cy="-48" r="6" fill="#ffffff" fill-opacity=".22" stroke="none" />
     </g>
     <g transform="rotate(-18 96 96)">
-      <rect x="-34" y="56" width="260" height="80" fill="#081a36" fill-opacity=".72" />
-      <text x="96" y="86" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" letter-spacing=".5" fill="#ffffff">La</text>
-      <text x="96" y="121" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="700" letter-spacing=".5" fill="#ffffff">Ternica</text>
+      <rect x="-34" y="64" width="260" height="90" fill="#081a36" fill-opacity=".72" />
+      <text x="96" y="100" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="32" font-weight="700" letter-spacing=".5" fill="#ffffff">La</text>
+      <text x="96" y="136" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="36" font-weight="700" letter-spacing=".5" fill="#ffffff">Ternica</text>
     </g>
   </g>
 </svg>

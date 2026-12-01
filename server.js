@@ -80,7 +80,7 @@ function normalizarFecha(valor) {
 const SELECT_SERVICIO = `id, numero_pedido, proveedor, tipo_servicio,
   TO_CHAR(fecha_primera_hoja, 'DD/MM/YYYY') AS fecha_primera_hoja,
   TO_CHAR(aviso_fecha, 'DD/MM/YYYY') AS aviso_fecha,
-  aviso_cantidad, aviso_unidad, creado_en`;
+  aviso_cantidad, aviso_unidad, aviso_correo, creado_en`;
 
 function calcularFechaAviso(fecha, cantidad, unidad) {
   if (!fecha) return null;
@@ -130,6 +130,11 @@ async function inicializarDb() {
       proveedor TEXT NOT NULL,
       tipo_servicio TEXT NOT NULL,
       fecha_primera_hoja DATE,
+      aviso_fecha DATE,
+      aviso_cantidad INTEGER,
+      aviso_unidad TEXT,
+      aviso_correo TEXT,
+      correos TEXT,
       creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS reservas (
@@ -189,6 +194,7 @@ app.post('/api/servicios', async (req, res) => {
   const proveedor = normalizarTexto(req.body.proveedor);
   const tipo_servicio = normalizarTexto(req.body.tipo_servicio);
   const fecha_primera_hoja = normalizarFecha(req.body.fecha_primera_hoja);
+  const correos = normalizarTexto(req.body.correos || '').split(',').map(c => c.trim()).filter(c => c).join(', ');
   if (!numero_pedido || !proveedor || !tipo_servicio) {
     return res.status(400).json({ error: 'Número de Pedido, Proveedor y Tipo de Servicio son obligatorios' });
   }
@@ -197,10 +203,10 @@ app.post('/api/servicios', async (req, res) => {
   }
   try {
     const { rows } = await pool.query(
-      `INSERT INTO servicios (numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja)
-       VALUES ($1,$2,$3,$4)
+      `INSERT INTO servicios (numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, correos)
+       VALUES ($1,$2,$3,$4,$5)
        RETURNING ${SELECT_SERVICIO}`,
-      [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja]
+      [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, correos || null]
     );
     res.status(201).json(rows[0]);
   } catch (error) { manejarError(res, error); }
@@ -213,6 +219,7 @@ app.put('/api/servicios/:id', async (req, res) => {
   const proveedor = normalizarTexto(req.body.proveedor);
   const tipo_servicio = normalizarTexto(req.body.tipo_servicio);
   const fecha_primera_hoja = normalizarFecha(req.body.fecha_primera_hoja);
+  const correos = normalizarTexto(req.body.correos || '').split(',').map(c => c.trim()).filter(c => c).join(', ');
   if (!numero_pedido || !proveedor || !tipo_servicio) {
     return res.status(400).json({ error: 'Número de Pedido, Proveedor y Tipo de Servicio son obligatorios' });
   }
@@ -221,7 +228,7 @@ app.put('/api/servicios/:id', async (req, res) => {
   }
   try {
     const { rows: actuales } = await pool.query(
-      `SELECT aviso_fecha, aviso_cantidad, aviso_unidad FROM servicios WHERE id=$1`, [id]
+      `SELECT aviso_fecha, aviso_cantidad, aviso_unidad, aviso_correo FROM servicios WHERE id=$1`, [id]
     );
     if (!actuales.length) return res.status(404).json({ error: 'Servicio no encontrado' });
     const actual = actuales[0];
@@ -229,10 +236,10 @@ app.put('/api/servicios/:id', async (req, res) => {
       ? calcularFechaAviso(fecha_primera_hoja, actual.aviso_cantidad, actual.aviso_unidad)
       : actual.aviso_fecha;
     const { rows } = await pool.query(
-      `UPDATE servicios SET numero_pedido=$1, proveedor=$2, tipo_servicio=$3, fecha_primera_hoja=$4, aviso_fecha=$5, aviso_correo=$6
-       WHERE id=$6
+      `UPDATE servicios SET numero_pedido=$1, proveedor=$2, tipo_servicio=$3, fecha_primera_hoja=$4, aviso_fecha=$5, aviso_correo=$6, correos=$7
+       WHERE id=$8
        RETURNING ${SELECT_SERVICIO}`,
-      [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, avisoFecha, fd.get('aviso_correo') || null, id]
+      [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, avisoFecha, actual.aviso_correo, correos || null, id]
     );
     res.json(rows[0]);
   } catch (error) { manejarError(res, error); }

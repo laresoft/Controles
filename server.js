@@ -84,9 +84,19 @@ const SELECT_SERVICIO = `id, numero_pedido, proveedor, tipo_servicio,
 
 function calcularFechaAviso(fecha, cantidad, unidad) {
   if (!fecha) return null;
-  // Forzar formato YYYY-MM-DD (lo que envía el input type=date al servidor)
+  // Aceptar tanto YYYY-MM-DD como DD/MM/YYYY
   let f = String(fecha).trim();
-  // Quita cualquier normalización de formato DD/MM/YYYY y usa directamente
+  letyyyyMmDd = false;
+  // Si viene en DD/MM/YYYY, convertir a YYYY-MM-DD
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(f)) {
+    const parts = f.split('/');
+    if (parts.length !== 3) return null;
+    const [dia, mes, anio] = parts.map(p => Number(p) || null);
+    if (!anio || !mes || !dia) return null;
+    f = `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+    yyyyMmDd = true;
+  }
+  // Ahora f debe estar en YYYY-MM-DD
   const [anio, mes, dia] = f.split('-').map(Number);
   if (!anio || !mes || !dia) return null;
   const base = new Date(anio, mes - 1, dia);

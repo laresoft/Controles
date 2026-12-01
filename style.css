@@ -234,11 +234,11 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 .modal-cabecera h2 { margin: 0; font-size: 1.2rem; }
 .btn-cerrar { background: transparent; color: var(--muted); font-size: 1.5rem; line-height: 1; padding: 0 6px; }
 .modal-descripcion { margin: 0; color: var(--muted); font-size: .92rem; }
-.modal-icono-con-texto { display: flex; align-items: center; gap: 12px; }
-.modal-icono { display: block; width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0; }
-.modal-lista-nombres { display: grid; gap: 10px; }
-.nombre-item { display: flex; align-items: center; gap: 10px; }
-.nombre-imagen { display: block; width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; object-fit: cover; object-position: center 25%; }
+.modal-titulo-con-icono { display: flex; align-items: center; gap: 10px; }
+.modal-icono { display: block; width: 44px; height: 44px; border-radius: 11px; flex-shrink: 0; }
+.modal-lista-nombres { display: grid; gap: 12px; }
+.nombre-item { display: flex; align-items: center; gap: 12px; }
+.nombre-imagen { display: block; width: 64px; height: 64px; border-radius: 14px; flex-shrink: 0; object-fit: cover; object-position: center 25%; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
 #btn-cerrar-modal-ternica { transition: transform .15s ease, background .15s ease; }
 #btn-cerrar-modal-ternica:hover { transform: scale(1.12); background: rgba(31, 75, 153, .14); }
 #modal-ternica { pointer-events: none; }

@@ -1,5 +1,5 @@
-// v27: fotos reales de las personas en el modal de Ternica.
-const NOMBRE_CACHE = 'controles-v27';
+// v28: icono junto al título, fotos más grandes y nítidas.
+const NOMBRE_CACHE = 'controles-v28';
 const ARCHIVOS = [
   '/',
   '/index.html',

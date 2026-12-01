@@ -80,7 +80,7 @@ function normalizarFecha(valor) {
 const SELECT_SERVICIO = `id, numero_pedido, proveedor, tipo_servicio,
   TO_CHAR(fecha_primera_hoja, 'DD/MM/YYYY') AS fecha_primera_hoja,
   TO_CHAR(aviso_fecha, 'DD/MM/YYYY') AS aviso_fecha,
-  aviso_cantidad, aviso_unidad, aviso_correo, creado_en`;
+  aviso_cantidad, aviso_unidad, aviso_correo, correos, creado_en`;
 
 function calcularFechaAviso(fecha, cantidad, unidad) {
   if (!fecha) return null;

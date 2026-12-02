@@ -1,5 +1,5 @@
-// v52: Ternica web - lupa usa imágenes jpeg específicas.
-const NOMBRE_CACHE = 'controles-v52';
+// v53: Ternica web - lupa Roberto actualizada.
+const NOMBRE_CACHE = 'controles-v53';
 const ARCHIVOS = [
   '/',
   '/index.html',

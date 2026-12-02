@@ -98,11 +98,17 @@ function parsearFechaISO(fecha) {
   return d;
 }
 
-function calcularContadorDias(fechaPrimeraHoja, fechaAviso) {
-  const inicio = parsearFechaISO(fechaPrimeraHoja);
+function calcularContadorDias(fechaAviso, fechaBase = new Date()) {
   const fin = parsearFechaISO(fechaAviso);
-  if (!inicio || !fin) return null;
-  return Math.round((fin - inicio) / (1000 * 60 * 60 * 24));
+  if (!fin) return null;
+  const base = fechaBase instanceof Date ? fechaBase : new Date(fechaBase);
+  if (Number.isNaN(base.getTime())) return null;
+  const inicioUTC = Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate());
+  return Math.round((fin.getTime() - inicioUTC) / (1000 * 60 * 60 * 24));
+}
+
+function conContadorActual(servicio) {
+  return { ...servicio, contador_dias: calcularContadorDias(servicio.aviso_fecha) };
 }
 
 function calcularFechaAviso(fecha, cantidad, unidad) {
@@ -181,10 +187,8 @@ async function inicializarDb() {
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS contador_dias INTEGER;
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_enviado_en TIMESTAMPTZ;
     UPDATE servicios
-    SET contador_dias = (aviso_fecha - fecha_primera_hoja)
-    WHERE contador_dias IS NULL
-      AND aviso_fecha IS NOT NULL
-      AND fecha_primera_hoja IS NOT NULL;
+    SET contador_dias = (aviso_fecha - CURRENT_DATE)
+    WHERE aviso_fecha IS NOT NULL;
   `);
 }
 
@@ -343,7 +347,7 @@ app.get('/api/servicios', async (_req, res) => {
     const { rows } = await pool.query(
       `SELECT ${SELECT_SERVICIO} FROM servicios ORDER BY id DESC`
     );
-    res.json(rows);
+    res.json(rows.map(conContadorActual));
   } catch (error) { manejarError(res, error); }
 });
 
@@ -366,7 +370,7 @@ app.post('/api/servicios', async (req, res) => {
        RETURNING ${SELECT_SERVICIO}`,
       [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, correos || null]
     );
-    res.status(201).json(rows[0]);
+    res.status(201).json(conContadorActual(rows[0]));
   } catch (error) { manejarError(res, error); }
 });
 
@@ -393,14 +397,14 @@ app.put('/api/servicios/:id', async (req, res) => {
     const avisoFecha = actual.aviso_cantidad && actual.aviso_unidad
       ? calcularFechaAviso(fecha_primera_hoja, actual.aviso_cantidad, actual.aviso_unidad)
       : actual.aviso_fecha;
-    const contadorDias = calcularContadorDias(fecha_primera_hoja, avisoFecha);
+    const contadorDias = calcularContadorDias(avisoFecha);
     const { rows } = await pool.query(
       `UPDATE servicios SET numero_pedido=$1, proveedor=$2, tipo_servicio=$3, fecha_primera_hoja=$4, aviso_fecha=$5, aviso_correo=$6, correos=$7, contador_dias=$8
        WHERE id=$9
        RETURNING ${SELECT_SERVICIO}`,
       [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, avisoFecha, actual.aviso_correo, correos || null, contadorDias, id]
     );
-    res.json(rows[0]);
+    res.json(conContadorActual(rows[0]));
   } catch (error) { manejarError(res, error); }
 });
 
@@ -424,14 +428,14 @@ app.put('/api/servicios/:id/aviso', async (req, res) => {
     if (!avisoFecha) {
       return res.status(400).json({ error: 'El servicio no tiene una fecha de primera hoja válida' });
     }
-    const contadorDias = calcularContadorDias(actuales[0].fecha_primera_hoja, avisoFecha);
+    const contadorDias = calcularContadorDias(avisoFecha);
     const { rows } = await pool.query(
       `UPDATE servicios SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad=$3, aviso_correo=$4, contador_dias=$5
        WHERE id=$6
        RETURNING ${SELECT_SERVICIO}`,
       [avisoFecha, cantidad, unidad, actuales[0].aviso_correo, contadorDias, id]
     );
-    res.json(rows[0]);
+    res.json(conContadorActual(rows[0]));
   } catch (error) { manejarError(res, error); }
 });
 
@@ -451,11 +455,8 @@ app.get('/api/servicios/:id/aviso/estado', async (req, res) => {
   try {
     const { rows } = await pool.query(`SELECT ${SELECT_SERVICIO} FROM servicios WHERE id=$1`, [id]);
     if (!rows.length) return res.status(404).json({ error: 'Servicio no encontrado' });
-    const servicio = rows[0];
-    const hoy = new Date();
-    const hoyUTC = Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), hoy.getUTCDate());
-    const fechaAviso = parsearFechaISO(servicio.aviso_fecha);
-    const vencido = Boolean(fechaAviso && fechaAviso.getTime() <= hoyUTC);
+    const servicio = conContadorActual(rows[0]);
+    const vencido = servicio.contador_dias !== null && servicio.contador_dias <= 0;
     let envio = { enviado: false };
     if (vencido && !servicio.aviso_enviado_en) {
       try {
@@ -467,6 +468,7 @@ app.get('/api/servicios/:id/aviso/estado', async (req, res) => {
     res.json({
       estado: vencido ? 'aviso_vencido' : 'activo',
       vencido,
+      contador_dias: servicio.contador_dias,
       correo: normalizarCorreos(servicio.correos || servicio.aviso_correo),
       aviso_enviado_en: servicio.aviso_enviado_en,
       envio
@@ -505,7 +507,7 @@ app.post('/api/reservas', async (req, res) => {
                  descripcion_material, codigo, creado_en`,
       [fecha, numero_reserva, centro_coste, destino, descripcion_material, codigo]
     );
-    res.status(201).json(rows[0]);
+    res.status(201).json(conContadorActual(rows[0]));
   } catch (error) { manejarError(res, error); }
 });
 
@@ -576,7 +578,7 @@ app.post('/api/pedidos', async (req, res) => {
                  descripcion, estado, creado_en`,
       [fecha, numero_pedido, solicitante, tipo_solicitud, descripcion, estado]
     );
-    res.status(201).json(rows[0]);
+    res.status(201).json(conContadorActual(rows[0]));
   } catch (error) { manejarError(res, error); }
 });
 

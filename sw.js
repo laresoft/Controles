@@ -1,5 +1,5 @@
-// v43: soporte de correo por Resend/SendGrid además de SMTP.
-const NOMBRE_CACHE = 'controles-v43';
+// v44: contador de servicios calculado como aviso_fecha menos fecha actual.
+const NOMBRE_CACHE = 'controles-v44';
 const ARCHIVOS = [
   '/',
   '/index.html',

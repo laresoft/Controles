@@ -199,10 +199,10 @@ button:hover { filter: brightness(1.05); }
 .btn-icono.actualizando .icono-guardar { display: none; }
 .btn-icono.actualizando .icono-actualizar { display: block; }
 
-.tabla-contenedor { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tabla-contenedor { overflow: auto; max-height: min(62vh, 560px); }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .92rem; }
 th, td { padding: 10px 8px; border-bottom: 1px solid var(--borde); text-align: left; vertical-align: top; }
-th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; }
+th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; position: sticky; top: 0; z-index: 2; background: var(--superficie); box-shadow: inset 0 -1px 0 var(--borde); }
 .vacio { text-align: center; color: var(--muted); padding: 24px 8px; }
 .vacio.error { color: var(--error); }
 .acciones-tabla { white-space: nowrap; }

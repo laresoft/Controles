@@ -1,5 +1,5 @@
-// v45: contador coloreado por umbral en listado de servicios.
-const NOMBRE_CACHE = 'controles-v45';
+// v46: encabezado sticky en listado de servicios.
+const NOMBRE_CACHE = 'controles-v46';
 const ARCHIVOS = [
   '/',
   '/index.html',

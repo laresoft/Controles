@@ -201,6 +201,19 @@ function normalizarCorreos(valor) {
     .join(', ');
 }
 
+function obtenerConfigCorreo() {
+  const resendApiKey = process.env.RESEND_API_KEY;
+  const sendgridApiKey = process.env.SENDGRID_API_KEY;
+  const smtpHost = process.env.SMTP_HOST;
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASS;
+  const from = process.env.SMTP_FROM || process.env.MAIL_FROM || smtpUser || process.env.RESEND_FROM || process.env.SENDGRID_FROM;
+  if (resendApiKey) return { proveedor: 'resend', from: from || process.env.RESEND_FROM };
+  if (sendgridApiKey) return { proveedor: 'sendgrid', from: from || process.env.SENDGRID_FROM };
+  if (smtpHost && smtpUser && smtpPass) return { proveedor: 'smtp', from: from || smtpUser };
+  return null;
+}
+
 function crearTransportadorCorreo() {
   const host = process.env.SMTP_HOST;
   const user = process.env.SMTP_USER;
@@ -218,15 +231,56 @@ function crearTransportadorCorreo() {
   });
 }
 
+async function enviarPorResend({ from, to, subject, text }) {
+  const apiKey = process.env.RESEND_API_KEY;
+  const resp = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ from, to: to.split(',').map((c) => c.trim()).filter(Boolean), subject, text })
+  });
+  if (!resp.ok) {
+    let detalle = '';
+    try { detalle = JSON.stringify(await resp.json()); } catch {}
+    throw new Error(`Resend ${resp.status}${detalle ? ': ' + detalle : ''}`);
+  }
+}
+
+async function enviarPorSendGrid({ from, to, subject, text }) {
+  const apiKey = process.env.SENDGRID_API_KEY;
+  const personalizations = [{ to: to.split(',').map((email) => ({ email: email.trim() })).filter((d) => d.email) }];
+  const resp = await fetch('https://api.sendgrid.com/v3/mail/send', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      personalizations,
+      from: { email: from },
+      subject,
+      content: [{ type: 'text/plain', value: text }]
+    })
+  });
+  if (!resp.ok) {
+    let detalle = '';
+    try { detalle = await resp.text(); } catch {}
+    throw new Error(`SendGrid ${resp.status}${detalle ? ': ' + detalle : ''}`);
+  }
+}
+
 async function enviarAvisoServicio(servicio) {
   const destinatarios = normalizarCorreos(servicio.correos || servicio.aviso_correo);
   if (!destinatarios) return { enviado: false, motivo: 'sin_correos' };
-  const transportador = crearTransportadorCorreo();
-  if (!transportador) {
-    console.warn(`Aviso de servicio ${servicio.id} vencido, pero SMTP no está configurado.`);
-    return { enviado: false, motivo: 'smtp_no_configurado', destinatarios };
+  const config = obtenerConfigCorreo();
+  if (!config) {
+    console.warn(`Aviso de servicio ${servicio.id} vencido, pero no hay proveedor de correo configurado.`);
+    return { enviado: false, motivo: 'correo_no_configurado', destinatarios };
   }
-  const from = process.env.SMTP_FROM || process.env.SMTP_USER;
+  const from = config.from || process.env.SMTP_USER;
+  if (!from) return { enviado: false, motivo: 'falta_remitente', destinatarios };
   const asunto = `Aviso vencido - Servicio ${servicio.numero_pedido || servicio.id}`;
   const texto = [
     'El contador de aviso llegó a 0 días.',
@@ -236,9 +290,19 @@ async function enviarAvisoServicio(servicio) {
     `Fecha 1ª hoja: ${servicio.fecha_primera_hoja || ''}`,
     `Fecha aviso: ${servicio.aviso_fecha || ''}`,
   ].join('\n');
-  await transportador.sendMail({ from, to: destinatarios, subject: asunto, text: texto });
+
+  if (config.proveedor === 'resend') {
+    await enviarPorResend({ from, to: destinatarios, subject: asunto, text: texto });
+  } else if (config.proveedor === 'sendgrid') {
+    await enviarPorSendGrid({ from, to: destinatarios, subject: asunto, text: texto });
+  } else {
+    const transportador = crearTransportadorCorreo();
+    if (!transportador) return { enviado: false, motivo: 'smtp_no_configurado', destinatarios };
+    await transportador.sendMail({ from, to: destinatarios, subject: asunto, text: texto });
+  }
+
   await pool.query('UPDATE servicios SET aviso_enviado_en = NOW() WHERE id = $1 AND aviso_enviado_en IS NULL', [servicio.id]);
-  return { enviado: true, destinatarios };
+  return { enviado: true, destinatarios, proveedor: config.proveedor };
 }
 
 async function revisarAvisosVencidos() {

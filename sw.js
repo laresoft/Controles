@@ -1,5 +1,5 @@
-// v42: timeout SMTP para evitar que el endpoint de aviso se cuelgue.
-const NOMBRE_CACHE = 'controles-v42';
+// v43: soporte de correo por Resend/SendGrid además de SMTP.
+const NOMBRE_CACHE = 'controles-v43';
 const ARCHIVOS = [
   '/',
   '/index.html',

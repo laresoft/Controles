@@ -1,5 +1,5 @@
-// v41: aviso muestra solo fecha y envío de correo al vencer contador.
-const NOMBRE_CACHE = 'controles-v41';
+// v42: timeout SMTP para evitar que el endpoint de aviso se cuelgue.
+const NOMBRE_CACHE = 'controles-v42';
 const ARCHIVOS = [
   '/',
   '/index.html',

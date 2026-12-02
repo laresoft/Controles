@@ -211,7 +211,10 @@ function crearTransportadorCorreo() {
     host,
     port,
     secure: String(process.env.SMTP_SECURE || '').toLowerCase() === 'true' || port === 465,
-    auth: { user, pass }
+    auth: { user, pass },
+    connectionTimeout: Number(process.env.SMTP_CONNECTION_TIMEOUT || 10000),
+    greetingTimeout: Number(process.env.SMTP_GREETING_TIMEOUT || 10000),
+    socketTimeout: Number(process.env.SMTP_SOCKET_TIMEOUT || 15000)
   });
 }
 
@@ -391,7 +394,11 @@ app.get('/api/servicios/:id/aviso/estado', async (req, res) => {
     const vencido = Boolean(fechaAviso && fechaAviso.getTime() <= hoyUTC);
     let envio = { enviado: false };
     if (vencido && !servicio.aviso_enviado_en) {
-      envio = await enviarAvisoServicio(servicio);
+      try {
+        envio = await enviarAvisoServicio(servicio);
+      } catch (error) {
+        envio = { enviado: false, motivo: 'error_envio', error: error.message };
+      }
     }
     res.json({
       estado: vencido ? 'aviso_vencido' : 'activo',

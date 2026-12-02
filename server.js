@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const { Pool, types } = require('pg');
 const nodemailer = require('nodemailer');
+const PDFDocument = require('pdfkit');
 require('dotenv').config();
 
 const DATABASE_URL = process.env.DATABASE_URL || '';
@@ -206,15 +207,17 @@ function normalizarCorreos(valor) {
 }
 
 function obtenerConfigCorreo() {
-  const resendApiKey = process.env.RESEND_API_KEY;
-  const sendgridApiKey = process.env.SENDGRID_API_KEY;
+  const brevoApiKey = process.env.BREVO_API_KEY;
   const smtpHost = process.env.SMTP_HOST;
   const smtpUser = process.env.SMTP_USER;
   const smtpPass = process.env.SMTP_PASS;
-  const from = process.env.SMTP_FROM || process.env.MAIL_FROM || smtpUser || process.env.RESEND_FROM || process.env.SENDGRID_FROM;
+  const resendApiKey = process.env.RESEND_API_KEY;
+  const sendgridApiKey = process.env.SENDGRID_API_KEY;
+  const from = process.env.SMTP_FROM || process.env.MAIL_FROM || process.env.BREVO_FROM_EMAIL || process.env.RESEND_FROM || process.env.SENDGRID_FROM || smtpUser;
+  if (brevoApiKey) return { proveedor: 'brevo', from: from || process.env.BREVO_FROM_EMAIL };
+  if (smtpHost && smtpUser && smtpPass) return { proveedor: 'smtp', from: from || smtpUser };
   if (resendApiKey) return { proveedor: 'resend', from: from || process.env.RESEND_FROM };
   if (sendgridApiKey) return { proveedor: 'sendgrid', from: from || process.env.SENDGRID_FROM };
-  if (smtpHost && smtpUser && smtpPass) return { proveedor: 'smtp', from: from || smtpUser };
   return null;
 }
 
@@ -235,7 +238,65 @@ function crearTransportadorCorreo() {
   });
 }
 
-async function enviarPorResend({ from, to, subject, text }) {
+function generarPdfAvisoRenovacion(servicio) {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: 'A4', margin: 50 });
+    const chunks = [];
+    doc.on('data', (chunk) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+
+    doc.fontSize(20).text('Aviso: Renovación de Servicio', { align: 'left' });
+    doc.moveDown(1.5);
+    doc.fontSize(12);
+    const filas = [
+      ['N° Pedido', servicio.numero_pedido || ''],
+      ['Proveedor', servicio.proveedor || ''],
+      ['Tipo Servicio', servicio.tipo_servicio || ''],
+      ['Fecha 1 Hoja', servicio.fecha_primera_hoja || '']
+    ];
+    for (const [etiqueta, valor] of filas) {
+      doc.font('Helvetica-Bold').text(`${etiqueta}: `, { continued: true });
+      doc.font('Helvetica').text(String(valor));
+      doc.moveDown(0.5);
+    }
+    doc.end();
+  });
+}
+
+function nombrePdfAviso(servicio) {
+  const base = String(servicio.numero_pedido || servicio.id || 'servicio').replace(/[^a-zA-Z0-9_-]+/g, '_');
+  return `Aviso-Renovacion-Servicio-${base}.pdf`;
+}
+
+async function enviarPorBrevo({ from, to, subject, text, attachment }) {
+  const apiKey = process.env.BREVO_API_KEY;
+  const fromEmail = process.env.BREVO_FROM_EMAIL || from;
+  const fromName = process.env.BREVO_FROM_NAME;
+  const sender = fromName ? { email: fromEmail, name: fromName } : { email: fromEmail };
+  const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': apiKey,
+      'Content-Type': 'application/json',
+      accept: 'application/json'
+    },
+    body: JSON.stringify({
+      sender,
+      to: to.split(',').map((email) => ({ email: email.trim() })).filter((d) => d.email),
+      subject,
+      textContent: text,
+      attachment: [{ content: attachment.content.toString('base64'), name: attachment.filename }]
+    })
+  });
+  if (!resp.ok) {
+    let detalle = '';
+    try { detalle = await resp.text(); } catch {}
+    throw new Error(`Brevo ${resp.status}${detalle ? ': ' + detalle : ''}`);
+  }
+}
+
+async function enviarPorResend({ from, to, subject, text, attachment }) {
   const apiKey = process.env.RESEND_API_KEY;
   const resp = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -243,7 +304,13 @@ async function enviarPorResend({ from, to, subject, text }) {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ from, to: to.split(',').map((c) => c.trim()).filter(Boolean), subject, text })
+    body: JSON.stringify({
+      from,
+      to: to.split(',').map((c) => c.trim()).filter(Boolean),
+      subject,
+      text,
+      attachments: [{ filename: attachment.filename, content: attachment.content.toString('base64') }]
+    })
   });
   if (!resp.ok) {
     let detalle = '';
@@ -252,7 +319,7 @@ async function enviarPorResend({ from, to, subject, text }) {
   }
 }
 
-async function enviarPorSendGrid({ from, to, subject, text }) {
+async function enviarPorSendGrid({ from, to, subject, text, attachment }) {
   const apiKey = process.env.SENDGRID_API_KEY;
   const personalizations = [{ to: to.split(',').map((email) => ({ email: email.trim() })).filter((d) => d.email) }];
   const resp = await fetch('https://api.sendgrid.com/v3/mail/send', {
@@ -265,7 +332,8 @@ async function enviarPorSendGrid({ from, to, subject, text }) {
       personalizations,
       from: { email: from },
       subject,
-      content: [{ type: 'text/plain', value: text }]
+      content: [{ type: 'text/plain', value: text }],
+      attachments: [{ content: attachment.content.toString('base64'), filename: attachment.filename, type: 'application/pdf', disposition: 'attachment' }]
     })
   });
   if (!resp.ok) {
@@ -276,33 +344,40 @@ async function enviarPorSendGrid({ from, to, subject, text }) {
 }
 
 async function enviarAvisoServicio(servicio) {
-  const destinatarios = normalizarCorreos(servicio.correos || servicio.aviso_correo);
+  const destinatarios = normalizarCorreos(servicio.correos);
   if (!destinatarios) return { enviado: false, motivo: 'sin_correos' };
   const config = obtenerConfigCorreo();
   if (!config) {
     console.warn(`Aviso de servicio ${servicio.id} vencido, pero no hay proveedor de correo configurado.`);
     return { enviado: false, motivo: 'correo_no_configurado', destinatarios };
   }
-  const from = config.from || process.env.SMTP_USER;
+  const from = config.from;
   if (!from) return { enviado: false, motivo: 'falta_remitente', destinatarios };
-  const asunto = `Aviso vencido - Servicio ${servicio.numero_pedido || servicio.id}`;
+  const asunto = 'Aviso: Renovación de Servicio';
   const texto = [
-    'El contador de aviso llegó a 0 días.',
+    'Se adjunta el aviso de renovación del servicio.',
     `Número de pedido: ${servicio.numero_pedido || ''}`,
     `Proveedor: ${servicio.proveedor || ''}`,
     `Tipo de servicio: ${servicio.tipo_servicio || ''}`,
     `Fecha 1ª hoja: ${servicio.fecha_primera_hoja || ''}`,
-    `Fecha aviso: ${servicio.aviso_fecha || ''}`,
   ].join('\n');
+  const attachment = {
+    filename: nombrePdfAviso(servicio),
+    content: await generarPdfAvisoRenovacion(servicio)
+  };
 
-  if (config.proveedor === 'resend') {
-    await enviarPorResend({ from, to: destinatarios, subject: asunto, text: texto });
-  } else if (config.proveedor === 'sendgrid') {
-    await enviarPorSendGrid({ from, to: destinatarios, subject: asunto, text: texto });
-  } else {
+  if (config.proveedor === 'brevo') {
+    await enviarPorBrevo({ from, to: destinatarios, subject: asunto, text: texto, attachment });
+  } else if (config.proveedor === 'smtp') {
     const transportador = crearTransportadorCorreo();
     if (!transportador) return { enviado: false, motivo: 'smtp_no_configurado', destinatarios };
-    await transportador.sendMail({ from, to: destinatarios, subject: asunto, text: texto });
+    await transportador.sendMail({ from, to: destinatarios, subject: asunto, text: texto, attachments: [{ filename: attachment.filename, content: attachment.content, contentType: 'application/pdf' }] });
+  } else if (config.proveedor === 'resend') {
+    await enviarPorResend({ from, to: destinatarios, subject: asunto, text: texto, attachment });
+  } else if (config.proveedor === 'sendgrid') {
+    await enviarPorSendGrid({ from, to: destinatarios, subject: asunto, text: texto, attachment });
+  } else {
+    return { enviado: false, motivo: 'correo_no_configurado', destinatarios };
   }
 
   await pool.query('UPDATE servicios SET aviso_enviado_en = NOW() WHERE id = $1 AND aviso_enviado_en IS NULL', [servicio.id]);
@@ -316,13 +391,13 @@ async function revisarAvisosVencidos() {
       FROM servicios
       WHERE aviso_fecha IS NOT NULL
         AND aviso_enviado_en IS NULL
-        AND aviso_fecha <= CURRENT_DATE
-        AND COALESCE(NULLIF(correos, ''), NULLIF(aviso_correo, '')) IS NOT NULL
+        AND contador_dias <= 0
+        AND COALESCE(NULLIF(correos, ''), '') <> ''
       ORDER BY id DESC
     `);
     for (const servicio of rows) {
       try {
-        await enviarAvisoServicio(servicio);
+        await enviarAvisoServicio(conContadorActual(servicio));
       } catch (error) {
         console.error(`No se pudo enviar aviso del servicio ${servicio.id}:`, error.message);
       }
@@ -390,7 +465,7 @@ app.put('/api/servicios/:id', async (req, res) => {
   }
   try {
     const { rows: actuales } = await pool.query(
-      `SELECT aviso_fecha, aviso_cantidad, aviso_unidad, aviso_correo FROM servicios WHERE id=$1`, [id]
+      `SELECT TO_CHAR(aviso_fecha,'YYYY-MM-DD') AS aviso_fecha, aviso_cantidad, aviso_unidad, aviso_correo, aviso_enviado_en FROM servicios WHERE id=$1`, [id]
     );
     if (!actuales.length) return res.status(404).json({ error: 'Servicio no encontrado' });
     const actual = actuales[0];
@@ -398,11 +473,12 @@ app.put('/api/servicios/:id', async (req, res) => {
       ? calcularFechaAviso(fecha_primera_hoja, actual.aviso_cantidad, actual.aviso_unidad)
       : actual.aviso_fecha;
     const contadorDias = calcularContadorDias(avisoFecha);
+    const avisoEnviadoEn = avisoFecha && actual.aviso_fecha && String(avisoFecha) !== String(actual.aviso_fecha).slice(0, 10) ? null : actual.aviso_enviado_en;
     const { rows } = await pool.query(
-      `UPDATE servicios SET numero_pedido=$1, proveedor=$2, tipo_servicio=$3, fecha_primera_hoja=$4, aviso_fecha=$5, aviso_correo=$6, correos=$7, contador_dias=$8
-       WHERE id=$9
+      `UPDATE servicios SET numero_pedido=$1, proveedor=$2, tipo_servicio=$3, fecha_primera_hoja=$4, aviso_fecha=$5, aviso_correo=$6, correos=$7, contador_dias=$8, aviso_enviado_en=$9
+       WHERE id=$10
        RETURNING ${SELECT_SERVICIO}`,
-      [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, avisoFecha, actual.aviso_correo, correos || null, contadorDias, id]
+      [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, avisoFecha, actual.aviso_correo, correos || null, contadorDias, avisoEnviadoEn, id]
     );
     res.json(conContadorActual(rows[0]));
   } catch (error) { manejarError(res, error); }
@@ -421,7 +497,7 @@ app.put('/api/servicios/:id/aviso', async (req, res) => {
   }
   try {
     const { rows: actuales } = await pool.query(
-      `SELECT TO_CHAR(fecha_primera_hoja, 'DD/MM/YYYY') AS fecha_primera_hoja, aviso_correo FROM servicios WHERE id=$1`, [id]
+      `SELECT TO_CHAR(fecha_primera_hoja, 'DD/MM/YYYY') AS fecha_primera_hoja, TO_CHAR(aviso_fecha,'YYYY-MM-DD') AS aviso_fecha_actual, aviso_correo, aviso_enviado_en FROM servicios WHERE id=$1`, [id]
     );
     if (!actuales.length) return res.status(404).json({ error: 'Servicio no encontrado' });
     const avisoFecha = calcularFechaAviso(actuales[0].fecha_primera_hoja, cantidad, unidad);
@@ -429,11 +505,13 @@ app.put('/api/servicios/:id/aviso', async (req, res) => {
       return res.status(400).json({ error: 'El servicio no tiene una fecha de primera hoja válida' });
     }
     const contadorDias = calcularContadorDias(avisoFecha);
+    const actual = actuales[0];
+    const avisoEnviadoEn = actual.aviso_fecha_actual && String(avisoFecha) !== String(actual.aviso_fecha_actual).slice(0, 10) ? null : actual.aviso_enviado_en;
     const { rows } = await pool.query(
-      `UPDATE servicios SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad=$3, aviso_correo=$4, contador_dias=$5
-       WHERE id=$6
+      `UPDATE servicios SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad=$3, aviso_correo=$4, contador_dias=$5, aviso_enviado_en=$6
+       WHERE id=$7
        RETURNING ${SELECT_SERVICIO}`,
-      [avisoFecha, cantidad, unidad, actuales[0].aviso_correo, contadorDias, id]
+      [avisoFecha, cantidad, unidad, actual.aviso_correo, contadorDias, avisoEnviadoEn, id]
     );
     res.json(conContadorActual(rows[0]));
   } catch (error) { manejarError(res, error); }

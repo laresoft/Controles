@@ -506,7 +506,8 @@ app.put('/api/servicios/:id/aviso', async (req, res) => {
     }
     const contadorDias = calcularContadorDias(avisoFecha);
     const actual = actuales[0];
-    const avisoEnviadoEn = actual.aviso_fecha_actual && String(avisoFecha) !== String(actual.aviso_fecha_actual).slice(0, 10) ? null : actual.aviso_enviado_en;
+    let avisoEnviadoEn = actual.aviso_fecha_actual && String(avisoFecha) !== String(actual.aviso_fecha_actual).slice(0, 10) ? null : actual.aviso_enviado_en;
+    if (req.body.reset_envio === true) avisoEnviadoEn = null;
     const { rows } = await pool.query(
       `UPDATE servicios SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad=$3, aviso_correo=$4, contador_dias=$5, aviso_enviado_en=$6
        WHERE id=$7

@@ -98,8 +98,8 @@ const CATEGORIAS = {
     endpoint: '/api/servicios',
     tbody: 'tbody-servicios',
     form: 'form-servicios',
-    campos: ['numero_pedido', 'proveedor', 'tipo_servicio', 'fecha_primera_hoja', 'correos'],
-    columnas: ['numero_pedido', 'proveedor', 'tipo_servicio', 'fecha_primera_hoja', 'correos']
+    campos: ['numero_pedido', 'proveedor', 'tipo_servicio', 'fecha_primera_hoja', 'correos', 'contador_dias'],
+    columnas: ['numero_pedido', 'proveedor', 'tipo_servicio', 'fecha_primera_hoja', 'contador_dias', 'correos']
   },
   reservas: {
     endpoint: '/api/reservas',
@@ -161,13 +161,25 @@ async function api(ruta, opciones = {}) {
   return datos;
 }
 
+function etiquetaColumna(col) {
+  const etiquetas = {
+    numero_pedido: 'N° PEDIDO',
+    proveedor: 'PROVEEDOR',
+    tipo_servicio: 'TIPO SERVICIO',
+    fecha_primera_hoja: 'FECHA 1ª HOJA',
+    contador_dias: 'CONTADOR',
+    correos: 'CORREOS'
+  };
+  return etiquetas[col] || col;
+}
+
 function filaHTML(cat, item) {
   const celdas = CATEGORIAS[cat].columnas
-    .map((col) => `<td data-label="${escapar(col)}">${escapar(item[col] ?? '')}</td>`)
+    .map((col) => `<td data-label="${escapar(etiquetaColumna(col))}">${escapar(item[col] ?? '')}</td>`)
     .join('');
   const celdaAviso = cat === 'servicios'
-    ? `<td data-label="Aviso">${item.aviso_fecha
-        ? `${escapar(item.aviso_fecha)} · ${escapar(textoPlazo(item.aviso_cantidad, item.aviso_unidad, item.contador))}`
+    ? `<td data-label="AVISO">${item.aviso_fecha
+        ? `${escapar(item.aviso_fecha)} · ${escapar(textoPlazo(item.aviso_cantidad, item.aviso_unidad))}`
         : '—'}</td>`
     : '';
   const botonAviso = cat === 'servicios'

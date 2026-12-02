@@ -51,10 +51,11 @@
         </div>
         <form id="form-servicios" class="formulario">
           <input type="hidden" name="id">
-          <label>Número de Pedido<input name="numero_pedido" required></label>
+          <label>N° PEDIDO<input name="numero_pedido" required></label>
           <label>Proveedor<input name="proveedor" required></label>
-          <label>Tipo de Servicio<input name="tipo_servicio" required></label>
-          <label>Fecha 1° Hoja Servicio<input name="fecha_primera_hoja" type="date" required></label>
+          <label>TIPO SERVICIO<input name="tipo_servicio" required></label>
+          <label>FECHA 1ª HOJA<input name="fecha_primera_hoja" type="date" required></label>
+          <label>CONTADOR<input name="contador_dias" type="number" readonly aria-label="Contador en días"></label>
           <label>Correos avisos<textarea name="correos" rows="3" cols="40" aria-label="Correos electrónicos"></textarea></label>
           <div class="acciones-form">
             <button type="submit" class="btn-primario" id="btn-submit-servicios">Guardar</button>
@@ -65,7 +66,7 @@
       <div class="tarjeta">
         <div class="tabla-contenedor">
           <table>
-            <thead><tr><th>Nº Pedido</th><th>Proveedor</th><th>Tipo Servicio</th><th>Fecha 1ª hoja</th><th>Correos</th><th>Aviso</th><th>Acciones</th></tr></thead>
+            <thead><tr><th>N° PEDIDO</th><th>Proveedor</th><th>TIPO SERVICIO</th><th>FECHA 1ª HOJA</th><th>CONTADOR</th><th>Correos</th><th>Aviso</th><th>Acciones</th></tr></thead>
             <tbody id="tbody-servicios"></tbody>
           </table>
         </div>

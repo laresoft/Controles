@@ -1,5 +1,5 @@
-// v38: últimos correos de servicios se precargan desde la API para compartir entre navegador y APK.
-const NOMBRE_CACHE = 'controles-v38';
+// v39: labels de servicios actualizados y contador de días entre aviso y primera hoja.
+const NOMBRE_CACHE = 'controles-v39';
 const ARCHIVOS = [
   '/',
   '/index.html',

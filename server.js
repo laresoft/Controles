@@ -80,9 +80,9 @@ function normalizarFecha(valor) {
 const SELECT_SERVICIO = `id, numero_pedido, proveedor, tipo_servicio,
   TO_CHAR(fecha_primera_hoja, 'DD/MM/YYYY') AS fecha_primera_hoja,
   TO_CHAR(aviso_fecha, 'DD/MM/YYYY') AS aviso_fecha,
-  aviso_cantidad, aviso_unidad, aviso_correo, correos, creado_en`;
+  aviso_cantidad, aviso_unidad, aviso_correo, correos, contador_dias, creado_en`;
 
-function calcularFechaAviso(fecha, cantidad, unidad) {
+function parsearFechaISO(fecha) {
   if (!fecha) return null;
   let f = String(fecha).trim();
   if (/^\d{2}\/\d{2}\/\d{4}$/.test(f)) {
@@ -92,27 +92,45 @@ function calcularFechaAviso(fecha, cantidad, unidad) {
   }
   const [anio, mes, dia] = f.split('-').map(Number);
   if (!anio || !mes || !dia) return null;
-  const base = new Date(anio, mes - 1, dia);
-  if (Number.isNaN(base.getTime())) return null;
+  const d = new Date(Date.UTC(anio, mes - 1, dia));
+  if (Number.isNaN(d.getTime())) return null;
+  return d;
+}
+
+function calcularContadorDias(fechaPrimeraHoja, fechaAviso) {
+  const inicio = parsearFechaISO(fechaPrimeraHoja);
+  const fin = parsearFechaISO(fechaAviso);
+  if (!inicio || !fin) return null;
+  return Math.round((fin - inicio) / (1000 * 60 * 60 * 24));
+}
+
+function calcularFechaAviso(fecha, cantidad, unidad) {
+  if (!fecha) return null;
+  const base = parsearFechaISO(fecha);
+  if (!base) return null;
+  const anio = base.getUTCFullYear();
+  const mes = base.getUTCMonth() + 1;
+  const dia = base.getUTCDate();
+  const resultado = new Date(base.getTime());
 
   if (unidad === 'dias') {
-    base.setDate(base.getDate() + cantidad);
+    resultado.setUTCDate(resultado.getUTCDate() + cantidad);
   } else if (unidad === 'meses') {
     const totalMeses = (mes - 1) + cantidad;
     const anioFinal = anio + Math.floor(totalMeses / 12);
     const mesFinal = ((totalMeses % 12) + 12) % 12;
-    const ultimoDia = new Date(anioFinal, mesFinal + 1, 0).getDate();
-    base.setFullYear(anioFinal, mesFinal, Math.min(dia, ultimoDia));
+    const ultimoDia = new Date(Date.UTC(anioFinal, mesFinal + 1, 0)).getUTCDate();
+    resultado.setUTCFullYear(anioFinal, mesFinal, Math.min(dia, ultimoDia));
   } else if (unidad === 'anos') {
     const anioFinal = anio + cantidad;
-    const ultimoDia = new Date(anioFinal, mes, 0).getDate();
-    base.setFullYear(anioFinal, mes - 1, Math.min(dia, ultimoDia));
+    const ultimoDia = new Date(Date.UTC(anioFinal, mes, 0)).getUTCDate();
+    resultado.setUTCFullYear(anioFinal, mes - 1, Math.min(dia, ultimoDia));
   } else {
     return null;
   }
-  const y = base.getFullYear();
-  const m = String(base.getMonth() + 1).padStart(2, '0');
-  const d = String(base.getDate()).padStart(2, '0');
+  const y = resultado.getUTCFullYear();
+  const m = String(resultado.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(resultado.getUTCDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
 
@@ -129,6 +147,7 @@ async function inicializarDb() {
       aviso_unidad TEXT,
       aviso_correo TEXT,
       correos TEXT,
+      contador_dias INTEGER,
       creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS reservas (
@@ -157,6 +176,7 @@ async function inicializarDb() {
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_unidad TEXT;
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_correo TEXT;
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS correos TEXT;
+    ALTER TABLE servicios ADD COLUMN IF NOT EXISTS contador_dias INTEGER;
   `);
 }
 
@@ -230,11 +250,12 @@ app.put('/api/servicios/:id', async (req, res) => {
     const avisoFecha = actual.aviso_cantidad && actual.aviso_unidad
       ? calcularFechaAviso(fecha_primera_hoja, actual.aviso_cantidad, actual.aviso_unidad)
       : actual.aviso_fecha;
+    const contadorDias = calcularContadorDias(fecha_primera_hoja, avisoFecha);
     const { rows } = await pool.query(
-      `UPDATE servicios SET numero_pedido=$1, proveedor=$2, tipo_servicio=$3, fecha_primera_hoja=$4, aviso_fecha=$5, aviso_correo=$6, correos=$7
-       WHERE id=$8
+      `UPDATE servicios SET numero_pedido=$1, proveedor=$2, tipo_servicio=$3, fecha_primera_hoja=$4, aviso_fecha=$5, aviso_correo=$6, correos=$7, contador_dias=$8
+       WHERE id=$9
        RETURNING ${SELECT_SERVICIO}`,
-      [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, avisoFecha, actual.aviso_correo, correos || null, id]
+      [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, avisoFecha, actual.aviso_correo, correos || null, contadorDias, id]
     );
     res.json(rows[0]);
   } catch (error) { manejarError(res, error); }
@@ -260,11 +281,12 @@ app.put('/api/servicios/:id/aviso', async (req, res) => {
     if (!avisoFecha) {
       return res.status(400).json({ error: 'El servicio no tiene una fecha de primera hoja válida' });
     }
+    const contadorDias = calcularContadorDias(actuales[0].fecha_primera_hoja, avisoFecha);
     const { rows } = await pool.query(
-      `UPDATE servicios SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad=$3, aviso_correo=$4
-       WHERE id=$5
+      `UPDATE servicios SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad=$3, aviso_correo=$4, contador_dias=$5
+       WHERE id=$6
        RETURNING ${SELECT_SERVICIO}`,
-      [avisoFecha, cantidad, unidad, actuales[0].aviso_correo, id]
+      [avisoFecha, cantidad, unidad, actuales[0].aviso_correo, contadorDias, id]
     );
     res.json(rows[0]);
   } catch (error) { manejarError(res, error); }

@@ -1,5 +1,5 @@
-// v47: lupa de La Ternica muestra la foto completa correspondiente.
-const NOMBRE_CACHE = 'controles-v47';
+// v48: modal La Ternica con segunda columna de integrantes.
+const NOMBRE_CACHE = 'controles-v48';
 const ARCHIVOS = [
   '/',
   '/index.html',
@@ -27,7 +27,11 @@ const ARCHIVOS = [
   '/persona-diego-lutzen-foto.jpg',
   '/persona-luis-conde-foto.jpg',
   '/persona-fernando-saracho-foto.jpg',
-  '/persona-lester-regalado-foto.jpg'
+  '/persona-lester-regalado-foto.jpg',
+  '/persona-domingo-balbuena-foto.jpg',
+  '/persona-leonardo-menendez-foto.jpg',
+  '/persona-facundo-fernandez-foto.jpg',
+  '/persona-roberto-silva-foto.jpg'
 ];
 
 self.addEventListener('install', (evento) => {

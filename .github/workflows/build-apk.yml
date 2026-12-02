@@ -93,7 +93,9 @@ jobs:
              persona-diego-lutzen.jpg persona-luis-conde.jpg \
              persona-fernando-saracho.jpg persona-lester-regalado.jpg \
             persona-diego-lutzen-foto.jpg persona-luis-conde-foto.jpg \
-            persona-fernando-saracho-foto.jpg persona-lester-regalado-foto.jpg www/
+            persona-fernando-saracho-foto.jpg persona-lester-regalado-foto.jpg \
+            persona-domingo-balbuena-foto.jpg persona-leonardo-menendez-foto.jpg \
+            persona-facundo-fernandez-foto.jpg persona-roberto-silva-foto.jpg www/
 
       - name: Sincronizar Capacitor
         run: node node_modules/@capacitor/cli/bin/capacitor sync android

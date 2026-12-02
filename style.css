@@ -244,13 +244,13 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 .modal-descripcion { margin: 0; color: var(--muted); font-size: .92rem; }
 .modal-titulo-con-icono { display: flex; align-items: center; gap: 10px; }
 .modal-icono { display: block; width: 44px; height: 44px; border-radius: 11px; flex-shrink: 0; }
-.modal-lista-nombres { display: grid; gap: 14px; }
+.modal-lista-nombres { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
 .nombre-item { display: flex; align-items: center; gap: 14px; }
 .nombre-imagen { display: block; width: 80px; height: 80px; border-radius: 20px; flex-shrink: 0; object-fit: cover; object-position: center 25%; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
 #btn-cerrar-modal-ternica { transition: transform .15s ease, background .15s ease; }
 #btn-cerrar-modal-ternica:hover { transform: scale(1.12); background: rgba(31, 75, 153, .14); }
 #modal-ternica { pointer-events: none; }
-#modal-ternica .modal-tarjeta { pointer-events: auto; width: min(560px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; }
+#modal-ternica .modal-tarjeta { pointer-events: auto; width: min(920px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; }
 .lupa-lente {
   position: fixed; z-index: 1100; width: 320px; height: 320px;
   border-radius: 50%; overflow: hidden; pointer-events: none;
@@ -262,9 +262,9 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 .lupa-lente img { position: absolute; max-width: none; object-fit: cover; object-position: center 25%; }
 
 /* La APK muestra el modal anterior: icono a la izquierda del título, sin texto extra, sin lupa y con fotos pequeñas. */
-.apk-legado #modal-ternica .modal-tarjeta { width: min(420px, 100%); max-height: none; overflow: visible; }
+.apk-legado #modal-ternica .modal-tarjeta { width: min(420px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; }
 .apk-legado #modal-ternica .modal-titulo-con-icono > .modal-icono { display: block; width: 48px; height: 48px; border-radius: 12px; }
-.apk-legado #modal-ternica .modal-lista-nombres { gap: 10px; }
+.apk-legado #modal-ternica .modal-lista-nombres { grid-template-columns: 1fr; gap: 10px; }
 .apk-legado #modal-ternica .nombre-item { gap: 10px; }
 .apk-legado #modal-ternica .nombre-imagen { width: 40px; height: 40px; border-radius: 10px; }
 .apk-legado .lupa-lente { display: none !important; }

@@ -35,6 +35,10 @@ on:
       - 'persona-luis-conde-foto.jpg'
       - 'persona-fernando-saracho-foto.jpg'
       - 'persona-lester-regalado-foto.jpg'
+      - 'persona-domingo-balbuena-foto.jpg'
+      - 'persona-leonardo-menendez-foto.jpg'
+      - 'persona-facundo-fernandez-foto.jpg'
+      - 'persona-roberto-silva-foto.jpg'
 
 permissions:
   contents: write

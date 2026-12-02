@@ -177,6 +177,11 @@ async function inicializarDb() {
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_correo TEXT;
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS correos TEXT;
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS contador_dias INTEGER;
+    UPDATE servicios
+    SET contador_dias = (aviso_fecha - fecha_primera_hoja)
+    WHERE contador_dias IS NULL
+      AND aviso_fecha IS NOT NULL
+      AND fecha_primera_hoja IS NOT NULL;
   `);
 }
 

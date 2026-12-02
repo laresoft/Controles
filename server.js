@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const { Pool, types } = require('pg');
+const nodemailer = require('nodemailer');
 require('dotenv').config();
 
 const DATABASE_URL = process.env.DATABASE_URL || '';
@@ -80,7 +81,7 @@ function normalizarFecha(valor) {
 const SELECT_SERVICIO = `id, numero_pedido, proveedor, tipo_servicio,
   TO_CHAR(fecha_primera_hoja, 'DD/MM/YYYY') AS fecha_primera_hoja,
   TO_CHAR(aviso_fecha, 'DD/MM/YYYY') AS aviso_fecha,
-  aviso_cantidad, aviso_unidad, aviso_correo, correos, contador_dias, creado_en`;
+  aviso_cantidad, aviso_unidad, aviso_correo, correos, contador_dias, aviso_enviado_en, creado_en`;
 
 function parsearFechaISO(fecha) {
   if (!fecha) return null;
@@ -148,6 +149,7 @@ async function inicializarDb() {
       aviso_correo TEXT,
       correos TEXT,
       contador_dias INTEGER,
+      aviso_enviado_en TIMESTAMPTZ,
       creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS reservas (
@@ -177,6 +179,7 @@ async function inicializarDb() {
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_correo TEXT;
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS correos TEXT;
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS contador_dias INTEGER;
+    ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_enviado_en TIMESTAMPTZ;
     UPDATE servicios
     SET contador_dias = (aviso_fecha - fecha_primera_hoja)
     WHERE contador_dias IS NULL
@@ -188,6 +191,74 @@ async function inicializarDb() {
 function manejarError(res, error, mensaje = 'Error interno del servidor') {
   console.error(error);
   res.status(500).json({ error: mensaje });
+}
+
+function normalizarCorreos(valor) {
+  return String(valor || '')
+    .split(',')
+    .map((c) => c.trim())
+    .filter(Boolean)
+    .join(', ');
+}
+
+function crearTransportadorCorreo() {
+  const host = process.env.SMTP_HOST;
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  const port = Number(process.env.SMTP_PORT || 587);
+  if (!host || !user || !pass) return null;
+  return nodemailer.createTransport({
+    host,
+    port,
+    secure: String(process.env.SMTP_SECURE || '').toLowerCase() === 'true' || port === 465,
+    auth: { user, pass }
+  });
+}
+
+async function enviarAvisoServicio(servicio) {
+  const destinatarios = normalizarCorreos(servicio.correos || servicio.aviso_correo);
+  if (!destinatarios) return { enviado: false, motivo: 'sin_correos' };
+  const transportador = crearTransportadorCorreo();
+  if (!transportador) {
+    console.warn(`Aviso de servicio ${servicio.id} vencido, pero SMTP no está configurado.`);
+    return { enviado: false, motivo: 'smtp_no_configurado', destinatarios };
+  }
+  const from = process.env.SMTP_FROM || process.env.SMTP_USER;
+  const asunto = `Aviso vencido - Servicio ${servicio.numero_pedido || servicio.id}`;
+  const texto = [
+    'El contador de aviso llegó a 0 días.',
+    `Número de pedido: ${servicio.numero_pedido || ''}`,
+    `Proveedor: ${servicio.proveedor || ''}`,
+    `Tipo de servicio: ${servicio.tipo_servicio || ''}`,
+    `Fecha 1ª hoja: ${servicio.fecha_primera_hoja || ''}`,
+    `Fecha aviso: ${servicio.aviso_fecha || ''}`,
+  ].join('\n');
+  await transportador.sendMail({ from, to: destinatarios, subject: asunto, text: texto });
+  await pool.query('UPDATE servicios SET aviso_enviado_en = NOW() WHERE id = $1 AND aviso_enviado_en IS NULL', [servicio.id]);
+  return { enviado: true, destinatarios };
+}
+
+async function revisarAvisosVencidos() {
+  try {
+    const { rows } = await pool.query(`
+      SELECT ${SELECT_SERVICIO}
+      FROM servicios
+      WHERE aviso_fecha IS NOT NULL
+        AND aviso_enviado_en IS NULL
+        AND aviso_fecha <= CURRENT_DATE
+        AND COALESCE(NULLIF(correos, ''), NULLIF(aviso_correo, '')) IS NOT NULL
+      ORDER BY id DESC
+    `);
+    for (const servicio of rows) {
+      try {
+        await enviarAvisoServicio(servicio);
+      } catch (error) {
+        console.error(`No se pudo enviar aviso del servicio ${servicio.id}:`, error.message);
+      }
+    }
+  } catch (error) {
+    console.error('Error revisando avisos vencidos:', error.message);
+  }
 }
 
 app.get('/api/salud', async (_req, res) => {
@@ -311,30 +382,24 @@ app.get('/api/servicios/:id/aviso/estado', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
   try {
-    const { rows } = await pool.query(
-      `SELECT aviso_fecha, aviso_cantidad, aviso_unidad, aviso_correo FROM servicios WHERE id=$1`, [id]
-    );
+    const { rows } = await pool.query(`SELECT ${SELECT_SERVICIO} FROM servicios WHERE id=$1`, [id]);
     if (!rows.length) return res.status(404).json({ error: 'Servicio no encontrado' });
-    const row = rows[0];
+    const servicio = rows[0];
     const hoy = new Date();
-    let diasRestantes = 0;
-    if (row.aviso_unidad === 'dias') {
-      diasRestantes = Math.max(0, row.aviso_cantidad - (hoy - new Date(row.aviso_fecha)) / (1000 * 60 * 60 * 24));
-    } else if (row.aviso_unidad === 'meses') {
-      const diffMs = hoy - new Date(row.aviso_fecha);
-      diasRestantes = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24) / 30) - row.aviso_cantidad);
-    } else if (row.aviso_unidad === 'anos') {
-      const diffMs = hoy - new Date(row.aviso_fecha);
-      diasRestantes = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24) / 365) - row.aviso_cantidad);
+    const hoyUTC = Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), hoy.getUTCDate());
+    const fechaAviso = parsearFechaISO(servicio.aviso_fecha);
+    const vencido = Boolean(fechaAviso && fechaAviso.getTime() <= hoyUTC);
+    let envio = { enviado: false };
+    if (vencido && !servicio.aviso_enviado_en) {
+      envio = await enviarAvisoServicio(servicio);
     }
-    const contadorCero = diasRestantes <= 0 && row.aviso_correo;
-    if (contadorCero && row.aviso_correo) {
-      // Simulación: en un entorno real se usaría un servicio de envío de emails
-      res.json({ estado: 'aviso_vencido', correo: row.aviso_correo, mensaje: 'El aviso ha vencido, se procederá al envío de correo' });
-    } else {
-      const porcentaje = Math.round((1 - diasRestantes / row.aviso_cantidad) * 100);
-      res.json({ estado: 'activo', porcentaje_restante: Math.max(0, porcentaje), correo: row.aviso_correo });
-    }
+    res.json({
+      estado: vencido ? 'aviso_vencido' : 'activo',
+      vencido,
+      correo: normalizarCorreos(servicio.correos || servicio.aviso_correo),
+      aviso_enviado_en: servicio.aviso_enviado_en,
+      envio
+    });
   } catch (error) { manejarError(res, error); }
 });
 
@@ -486,6 +551,8 @@ inicializarDb()
     app.listen(port, '0.0.0.0', () => {
       console.log(`Controles escuchando en ${urlPublica}`);
     });
+    revisarAvisosVencidos();
+    setInterval(revisarAvisosVencidos, 15 * 60 * 1000);
   })
   .catch((error) => {
     console.error('No se pudo inicializar la base de datos:', error.message);

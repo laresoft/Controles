@@ -1,5 +1,5 @@
-// v40: contador fuera del formulario y columnas de servicios reordenadas.
-const NOMBRE_CACHE = 'controles-v40';
+// v41: aviso muestra solo fecha y envío de correo al vencer contador.
+const NOMBRE_CACHE = 'controles-v41';
 const ARCHIVOS = [
   '/',
   '/index.html',

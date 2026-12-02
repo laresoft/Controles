@@ -176,9 +176,7 @@ function etiquetaColumna(col) {
 
 function valorColumna(cat, item, col) {
   if (cat === 'servicios' && col === 'aviso') {
-    return item.aviso_fecha
-      ? `${item.aviso_fecha} · ${textoPlazo(item.aviso_cantidad, item.aviso_unidad)}`
-      : '—';
+    return item.aviso_fecha || '—';
   }
   return item[col] ?? '';
 }

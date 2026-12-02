@@ -1,5 +1,5 @@
-// v37: modal de aviso sin textarea y cálculo de meses corregido.
-const NOMBRE_CACHE = 'controles-v37';
+// v38: últimos correos de servicios se precargan desde la API para compartir entre navegador y APK.
+const NOMBRE_CACHE = 'controles-v38';
 const ARCHIVOS = [
   '/',
   '/index.html',

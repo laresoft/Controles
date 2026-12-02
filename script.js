@@ -540,13 +540,13 @@ function prellenarCorreosServicios(form) {
   if (!form) return;
   const textarea = form.querySelector('[name="correos"]');
   if (!textarea || textarea.value.trim()) return;
-  const guardados = localStorage.getItem('ultimosCorreosServicios');
-  if (guardados) {
-    textarea.value = guardados;
-    return;
-  }
   const ultimo = (cache.servicios || []).find((s) => s && s.correos);
-  if (ultimo) textarea.value = ultimo.correos;
+  const guardados = localStorage.getItem('ultimosCorreosServicios');
+  const valor = (ultimo && ultimo.correos) || guardados || '';
+  if (valor) {
+    textarea.value = valor;
+    localStorage.setItem('ultimosCorreosServicios', valor);
+  }
 }
 
 function configurarCategoria(cat) {

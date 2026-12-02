@@ -1,5 +1,5 @@
-// v50: Ternica - fotos actualizadas Diego, Luis, Saracho y Lester.
-const NOMBRE_CACHE = 'controles-v50';
+// v51: Ternica APK - orden y separación de integrantes.
+const NOMBRE_CACHE = 'controles-v51';
 const ARCHIVOS = [
   '/',
   '/index.html',

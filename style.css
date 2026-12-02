@@ -266,6 +266,7 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 .apk-legado #modal-ternica .modal-titulo-con-icono > .modal-icono { display: block; width: 48px; height: 48px; border-radius: 12px; }
 .apk-legado #modal-ternica .modal-lista-nombres { grid-template-columns: 1fr; gap: 10px; }
 .apk-legado #modal-ternica .nombre-item { gap: 10px; }
+.apk-legado #modal-ternica .nombre-item.ternica-separar { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--linea); }
 .apk-legado #modal-ternica .nombre-imagen { width: 40px; height: 40px; border-radius: 10px; }
 .apk-legado .lupa-lente { display: none !important; }
 

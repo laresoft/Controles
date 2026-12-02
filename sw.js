@@ -1,5 +1,5 @@
-// v49: Ternica - Roberto actualizado y tamaños unificados.
-const NOMBRE_CACHE = 'controles-v49';
+// v50: Ternica - fotos actualizadas Diego, Luis, Saracho y Lester.
+const NOMBRE_CACHE = 'controles-v50';
 const ARCHIVOS = [
   '/',
   '/index.html',

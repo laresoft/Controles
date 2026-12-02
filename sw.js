@@ -1,5 +1,5 @@
-// v51: Ternica APK - orden y separación de integrantes.
-const NOMBRE_CACHE = 'controles-v51';
+// v52: Ternica web - lupa usa imágenes jpeg específicas.
+const NOMBRE_CACHE = 'controles-v52';
 const ARCHIVOS = [
   '/',
   '/index.html',
@@ -31,7 +31,15 @@ const ARCHIVOS = [
   '/persona-domingo-balbuena-foto.jpg',
   '/persona-leonardo-menendez-foto.jpg',
   '/persona-facundo-fernandez-foto.jpg',
-  '/persona-roberto-silva-foto.jpg'
+  '/persona-roberto-silva-foto.jpg',
+  '/persona-diego-lutzen-lupa-web.jpg',
+  '/persona-luis-conde-lupa-web.jpg',
+  '/persona-fernando-saracho-lupa-web.jpg',
+  '/persona-lester-regalado-lupa-web.jpg',
+  '/persona-domingo-balbuena-lupa-web.jpg',
+  '/persona-leonardo-menendez-lupa-web.jpg',
+  '/persona-facundo-fernandez-lupa-web.jpg',
+  '/persona-roberto-silva-lupa-web.jpg'
 ];
 
 self.addEventListener('install', (evento) => {

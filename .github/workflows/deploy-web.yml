@@ -39,6 +39,14 @@ on:
       - 'persona-leonardo-menendez-foto.jpg'
       - 'persona-facundo-fernandez-foto.jpg'
       - 'persona-roberto-silva-foto.jpg'
+      - 'persona-diego-lutzen-lupa-web.jpg'
+      - 'persona-luis-conde-lupa-web.jpg'
+      - 'persona-fernando-saracho-lupa-web.jpg'
+      - 'persona-lester-regalado-lupa-web.jpg'
+      - 'persona-domingo-balbuena-lupa-web.jpg'
+      - 'persona-leonardo-menendez-lupa-web.jpg'
+      - 'persona-facundo-fernandez-lupa-web.jpg'
+      - 'persona-roberto-silva-lupa-web.jpg'
 
 permissions:
   contents: write

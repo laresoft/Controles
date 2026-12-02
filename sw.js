@@ -1,5 +1,5 @@
-// v53: Ternica web - lupa Roberto actualizada.
-const NOMBRE_CACHE = 'controles-v53';
+// v54: Ternica web - lupa Roberto actualizada (redeploy).
+const NOMBRE_CACHE = 'controles-v54';
 const ARCHIVOS = [
   '/',
   '/index.html',

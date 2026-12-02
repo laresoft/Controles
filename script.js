@@ -487,7 +487,7 @@ function configurarLupaNombres() {
     };
     img.addEventListener('mouseenter', (e) => {
       const rect = img.getBoundingClientRect();
-      imagenLente.src = img.currentSrc || img.src;
+      imagenLente.src = img.dataset.lupa || img.currentSrc || img.src;
       imagenLente.style.width = `${rect.width * zoom}px`;
       imagenLente.style.height = `${rect.height * zoom}px`;
       mover(e);
@@ -527,8 +527,10 @@ function aplicarVistaTernicaAPK(modal) {
   modal.querySelectorAll('.nombre-item').forEach((item) => {
     const nombre = item.querySelector('span');
     const imagen = item.querySelector('.nombre-imagen');
-    if (nombre && imagen && fotos[nombre.textContent.trim()]) {
-      imagen.src = fotos[nombre.textContent.trim()];
+    const clave = nombre ? nombre.textContent.trim() : '';
+    if (nombre && imagen && fotos[clave]) {
+      imagen.src = fotos[clave];
+      imagen.dataset.lupa = fotos[clave].replace('.jpg', '-foto.jpg');
     }
   });
 }

@@ -31,6 +31,10 @@ on:
       - 'persona-luis-conde.jpg'
       - 'persona-fernando-saracho.jpg'
       - 'persona-lester-regalado.jpg'
+      - 'persona-diego-lutzen-foto.jpg'
+      - 'persona-luis-conde-foto.jpg'
+      - 'persona-fernando-saracho-foto.jpg'
+      - 'persona-lester-regalado-foto.jpg'
 
 permissions:
   contents: write

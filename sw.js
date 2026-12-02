@@ -1,5 +1,5 @@
-// v46: encabezado sticky en listado de servicios.
-const NOMBRE_CACHE = 'controles-v46';
+// v47: lupa de La Ternica muestra la foto completa correspondiente.
+const NOMBRE_CACHE = 'controles-v47';
 const ARCHIVOS = [
   '/',
   '/index.html',
@@ -23,7 +23,11 @@ const ARCHIVOS = [
   '/persona-diego-lutzen.jpg',
   '/persona-luis-conde.jpg',
   '/persona-fernando-saracho.jpg',
-  '/persona-lester-regalado.jpg'
+  '/persona-lester-regalado.jpg',
+  '/persona-diego-lutzen-foto.jpg',
+  '/persona-luis-conde-foto.jpg',
+  '/persona-fernando-saracho-foto.jpg',
+  '/persona-lester-regalado-foto.jpg'
 ];
 
 self.addEventListener('install', (evento) => {

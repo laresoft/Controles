@@ -35,6 +35,10 @@ on:
       - 'persona-luis-conde.jpg'
       - 'persona-fernando-saracho.jpg'
       - 'persona-lester-regalado.jpg'
+      - 'persona-diego-lutzen-foto.jpg'
+      - 'persona-luis-conde-foto.jpg'
+      - 'persona-fernando-saracho-foto.jpg'
+      - 'persona-lester-regalado-foto.jpg'
 
 permissions:
   contents: write
@@ -87,7 +91,9 @@ jobs:
              persona-diego-lutzen-rostro.jpg persona-luis-conde-rostro.jpg \
              persona-fernando-saracho-rostro.jpg persona-lester-regalado-rostro.jpg \
              persona-diego-lutzen.jpg persona-luis-conde.jpg \
-             persona-fernando-saracho.jpg persona-lester-regalado.jpg www/
+             persona-fernando-saracho.jpg persona-lester-regalado.jpg \
+            persona-diego-lutzen-foto.jpg persona-luis-conde-foto.jpg \
+            persona-fernando-saracho-foto.jpg persona-lester-regalado-foto.jpg www/
 
       - name: Sincronizar Capacitor
         run: node node_modules/@capacitor/cli/bin/capacitor sync android

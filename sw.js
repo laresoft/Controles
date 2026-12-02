@@ -1,5 +1,5 @@
-// v48: modal La Ternica con segunda columna de integrantes.
-const NOMBRE_CACHE = 'controles-v48';
+// v49: Ternica - Roberto actualizado y tamaños unificados.
+const NOMBRE_CACHE = 'controles-v49';
 const ARCHIVOS = [
   '/',
   '/index.html',

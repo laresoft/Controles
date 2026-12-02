@@ -1,5 +1,5 @@
-// v44: contador de servicios calculado como aviso_fecha menos fecha actual.
-const NOMBRE_CACHE = 'controles-v44';
+// v45: contador coloreado por umbral en listado de servicios.
+const NOMBRE_CACHE = 'controles-v45';
 const ARCHIVOS = [
   '/',
   '/index.html',

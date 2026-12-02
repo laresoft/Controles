@@ -210,6 +210,9 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 .btn-editar { background: rgba(31,75,153,.12); color: var(--primario); border: 1px solid transparent; }
 .btn-eliminar { background: rgba(176,42,55,.1); color: var(--peligro); border: 1px solid transparent; }
 .btn-aviso { background: rgba(31,143,95,.14); color: var(--ok); border: 1px solid transparent; }
+.contador-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+.contador-aviso { background: rgba(31,143,95,.14); color: var(--ok); }
+.contador-alerta { background: rgba(176,42,55,.1); color: var(--peligro); }
 
 .modal {
   position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;

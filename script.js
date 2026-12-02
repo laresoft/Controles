@@ -181,9 +181,19 @@ function valorColumna(cat, item, col) {
   return item[col] ?? '';
 }
 
+function celdaHTML(cat, item, col) {
+  const valor = valorColumna(cat, item, col);
+  if (cat === 'servicios' && col === 'contador_dias') {
+    const n = Number(valor);
+    const clase = Number.isFinite(n) ? (n <= 0 ? 'contador-alerta' : n < 10 ? 'contador-aviso' : '') : '';
+    return `<td data-label="${escapar(etiquetaColumna(col))}"><span class="contador-badge ${clase}">${escapar(valor)}</span></td>`;
+  }
+  return `<td data-label="${escapar(etiquetaColumna(col))}">${escapar(valor)}</td>`;
+}
+
 function filaHTML(cat, item) {
   const celdas = CATEGORIAS[cat].columnas
-    .map((col) => `<td data-label="${escapar(etiquetaColumna(col))}">${escapar(valorColumna(cat, item, col))}</td>`)
+    .map((col) => celdaHTML(cat, item, col))
     .join('');
   const botonAviso = cat === 'servicios'
     ? `<button type="button" class="btn-accion btn-icono btn-aviso" data-cat="servicios" data-id="${item.id}" title="Avisos" aria-label="Avisos">${ICONOS.aviso}</button>`

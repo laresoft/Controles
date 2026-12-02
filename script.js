@@ -98,8 +98,8 @@ const CATEGORIAS = {
     endpoint: '/api/servicios',
     tbody: 'tbody-servicios',
     form: 'form-servicios',
-    campos: ['numero_pedido', 'proveedor', 'tipo_servicio', 'fecha_primera_hoja', 'correos', 'contador_dias'],
-    columnas: ['numero_pedido', 'proveedor', 'tipo_servicio', 'fecha_primera_hoja', 'contador_dias', 'correos']
+    campos: ['numero_pedido', 'proveedor', 'tipo_servicio', 'fecha_primera_hoja', 'correos'],
+    columnas: ['numero_pedido', 'proveedor', 'tipo_servicio', 'fecha_primera_hoja', 'aviso', 'contador_dias', 'correos']
   },
   reservas: {
     endpoint: '/api/reservas',
@@ -167,27 +167,31 @@ function etiquetaColumna(col) {
     proveedor: 'PROVEEDOR',
     tipo_servicio: 'TIPO SERVICIO',
     fecha_primera_hoja: 'FECHA 1ª HOJA',
+    aviso: 'AVISO',
     contador_dias: 'CONTADOR',
     correos: 'CORREOS'
   };
   return etiquetas[col] || col;
 }
 
+function valorColumna(cat, item, col) {
+  if (cat === 'servicios' && col === 'aviso') {
+    return item.aviso_fecha
+      ? `${item.aviso_fecha} · ${textoPlazo(item.aviso_cantidad, item.aviso_unidad)}`
+      : '—';
+  }
+  return item[col] ?? '';
+}
+
 function filaHTML(cat, item) {
   const celdas = CATEGORIAS[cat].columnas
-    .map((col) => `<td data-label="${escapar(etiquetaColumna(col))}">${escapar(item[col] ?? '')}</td>`)
+    .map((col) => `<td data-label="${escapar(etiquetaColumna(col))}">${escapar(valorColumna(cat, item, col))}</td>`)
     .join('');
-  const celdaAviso = cat === 'servicios'
-    ? `<td data-label="AVISO">${item.aviso_fecha
-        ? `${escapar(item.aviso_fecha)} · ${escapar(textoPlazo(item.aviso_cantidad, item.aviso_unidad))}`
-        : '—'}</td>`
-    : '';
   const botonAviso = cat === 'servicios'
     ? `<button type="button" class="btn-accion btn-icono btn-aviso" data-cat="servicios" data-id="${item.id}" title="Avisos" aria-label="Avisos">${ICONOS.aviso}</button>`
     : '';
   return `<tr>
     ${celdas}
-    ${celdaAviso}
     <td class="acciones-tabla">
       <button type="button" class="btn-accion btn-icono btn-editar" data-cat="${cat}" data-id="${item.id}" title="Editar" aria-label="Editar">${ICONOS.editar}</button>
       <button type="button" class="btn-accion btn-icono btn-eliminar" data-cat="${cat}" data-id="${item.id}" title="Eliminar" aria-label="Eliminar">${ICONOS.eliminar}</button>

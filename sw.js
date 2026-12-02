@@ -1,5 +1,5 @@
-// v39: labels de servicios actualizados y contador de días entre aviso y primera hoja.
-const NOMBRE_CACHE = 'controles-v39';
+// v40: contador fuera del formulario y columnas de servicios reordenadas.
+const NOMBRE_CACHE = 'controles-v40';
 const ARCHIVOS = [
   '/',
   '/index.html',

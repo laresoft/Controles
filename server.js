@@ -17,7 +17,7 @@ const APP_URL = process.env.APP_URL || 'https://controles.example.com';
 const PAQUETE_ANDROID = 'com.controles.app';
 const HUELLA_APK = process.env.APK_SHA256 || '';
 
-types.setTypeParser(1700, (v) => (v === null ? null : Number));
+types.setTypeParser(1700, (v) => (v === null ? null : Number(v)));
 
 const pool = new Pool({
   connectionString: DATABASE_URL,

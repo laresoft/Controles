@@ -1,5 +1,5 @@
-// v55: Ternica web - columnas izquierda/derecha por grupo.
-const NOMBRE_CACHE = 'controles-v55';
+// v56: Ternica web - lupa sin imagen anterior al cambiar de foto.
+const NOMBRE_CACHE = 'controles-v56';
 const ARCHIVOS = [
   '/',
   '/index.html',

@@ -474,6 +474,18 @@ function configurarLupaNombres() {
   document.body.appendChild(lente);
 
   const zoom = 4;
+  let tokenLupa = 0;
+
+  // Precarga las imágenes de la lupa para que al pasar de una foto a otra
+  // no se alcance a mostrar la imagen anterior mientras carga la nueva.
+  modal.querySelectorAll('.nombre-imagen').forEach((img) => {
+    const src = img.dataset.lupa || img.currentSrc || img.src;
+    if (!src) return;
+    const precarga = new Image();
+    precarga.src = src;
+    if (precarga.decode) precarga.decode().catch(() => {});
+  });
+
   modal.querySelectorAll('.nombre-imagen').forEach((img) => {
     const mover = (e) => {
       const rect = img.getBoundingClientRect();
@@ -485,16 +497,37 @@ function configurarLupaNombres() {
       imagenLente.style.left = `${diametro / 2 - x * rect.width * zoom}px`;
       imagenLente.style.top = `${diametro / 2 - y * rect.height * zoom}px`;
     };
+
     img.addEventListener('mouseenter', (e) => {
+      const src = img.dataset.lupa || img.currentSrc || img.src;
       const rect = img.getBoundingClientRect();
-      imagenLente.src = img.dataset.lupa || img.currentSrc || img.src;
+      const token = ++tokenLupa;
+
+      // Oculta la lupa mientras carga la imagen correspondiente a esta foto.
+      lente.classList.remove('visible');
+      lente.style.visibility = 'hidden';
+      imagenLente.src = src;
       imagenLente.style.width = `${rect.width * zoom}px`;
       imagenLente.style.height = `${rect.height * zoom}px`;
-      mover(e);
-      lente.classList.add('visible');
+
+      const listo = imagenLente.decode
+        ? imagenLente.decode().catch(() => {})
+        : Promise.resolve();
+
+      listo.then(() => {
+        if (token !== tokenLupa) return;
+        mover(e);
+        lente.style.visibility = '';
+        lente.classList.add('visible');
+      });
     });
+
     img.addEventListener('mousemove', mover);
-    img.addEventListener('mouseleave', () => lente.classList.remove('visible'));
+    img.addEventListener('mouseleave', () => {
+      tokenLupa += 1;
+      lente.classList.remove('visible');
+      lente.style.visibility = 'hidden';
+    });
   });
 }
 

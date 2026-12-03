@@ -52,8 +52,16 @@
         <form id="form-reservas" class="formulario">
           <input type="hidden" name="id">
           <label>Fecha<input name="fecha" type="date" required></label>
-          <label>Número de Reserva<input name="numero_reserva" required></label>
-          <label>Centro de Coste<input name="centro_coste" required></label>
+          <label>Número de Reserva<input name="numero_reserva" inputmode="numeric" pattern="[0-9]+" required></label>
+          <label>Centro de Coste
+            <select name="centro_coste" required>
+              <option value="">Seleccione</option>
+              <option value="533505">533505 Alcantarillado</option>
+              <option value="533501">533501 Regional</option>
+              <option value="533502">533502 Usina</option>
+              <option value="533606">533606 Electromecánicos</option>
+            </select>
+          </label>
           <label>Destino<input name="destino" required></label>
           <label>Descripción Material<input name="descripcion_material" required></label>
           <label>Código<input name="codigo" required></label>

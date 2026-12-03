@@ -1,5 +1,5 @@
-// v57: Servicios - textarea de correos con altura de input.
-const NOMBRE_CACHE = 'controles-v57';
+// v58: Reservas - labels, número, centro de coste y destino validados.
+const NOMBRE_CACHE = 'controles-v58';
 const ARCHIVOS = [
   '/',
   '/index.html',

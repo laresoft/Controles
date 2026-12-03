@@ -556,6 +556,25 @@ app.get('/api/servicios/:id/aviso/estado', async (req, res) => {
 });
 
 // Reservas
+const CENTROS_COSTE_RESERVA = new Set(['533505', '533501', '533502', '533606']);
+const REGEX_DESTINO_RESERVA = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\s]+$/;
+
+function validarReserva(numero_reserva, centro_coste, destino, res) {
+  if (!/^\d+$/.test(numero_reserva)) {
+    res.status(400).json({ error: 'Número de Reserva: solo se permiten números' });
+    return false;
+  }
+  if (!CENTROS_COSTE_RESERVA.has(centro_coste)) {
+    res.status(400).json({ error: 'Centro de Coste inválido' });
+    return false;
+  }
+  if (!REGEX_DESTINO_RESERVA.test(destino)) {
+    res.status(400).json({ error: 'Destino: solo letras, números y espacios' });
+    return false;
+  }
+  return true;
+}
+
 app.get('/api/reservas', async (_req, res) => {
   try {
     const { rows } = await pool.query(
@@ -577,6 +596,7 @@ app.post('/api/reservas', async (req, res) => {
   if (!numero_reserva || !centro_coste || !destino || !descripcion_material || !codigo) {
     return res.status(400).json({ error: 'Número de Reserva, Centro de Coste, Destino, Descripción Material y Código son obligatorios' });
   }
+  if (!validarReserva(numero_reserva, centro_coste, destino, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
   try {
     const { rows } = await pool.query(
@@ -602,6 +622,7 @@ app.put('/api/reservas/:id', async (req, res) => {
   if (!numero_reserva || !centro_coste || !destino || !descripcion_material || !codigo) {
     return res.status(400).json({ error: 'Número de Reserva, Centro de Coste, Destino, Descripción Material y Código son obligatorios' });
   }
+  if (!validarReserva(numero_reserva, centro_coste, destino, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
   try {
     const { rows } = await pool.query(

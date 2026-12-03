@@ -19,7 +19,7 @@ function soloLetrasNumeros(valor) {
 
 // Validar que un input acepte letras, números y espacios
 function letrasNumerosYEspacios(valor) {
-  return /^[a-zA-Z0-9\s]+$/.test(String(valor));
+  return /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\s]+$/.test(String(valor));
 }
 
 function textoPlazo(cantidad, unidad, esContador = false) {
@@ -320,6 +320,32 @@ async function guardar(cat, event) {
     }
   }
 
+  if (cat === 'reservas') {
+    const numero_reserva = form.querySelector('input[name="numero_reserva"]').value.trim();
+    const centro_coste = form.querySelector('select[name="centro_coste"]').value.trim();
+    const destino = form.querySelector('input[name="destino"]').value.trim();
+
+    // Número de Reserva: solo números
+    if (!numero_reserva || !/^\d+$/.test(numero_reserva)) {
+      mostrarMensaje('Número de Reserva: solo se permiten números', 'error');
+      form.querySelector('input[name="numero_reserva"]').focus();
+      return;
+    }
+
+    if (!centro_coste) {
+      mostrarMensaje('Seleccione un Centro de Coste', 'error');
+      form.querySelector('select[name="centro_coste"]').focus();
+      return;
+    }
+
+    // Destino: letras, números y espacios
+    if (!destino || !letrasNumerosYEspacios(destino)) {
+      mostrarMensaje('Destino: solo letras, números y espacios', 'error');
+      form.querySelector('input[name="destino"]').focus();
+      return;
+    }
+  }
+
   const fd = new FormData(form);
   const id = fd.get('id');
   const body = {};
@@ -608,11 +634,31 @@ function prellenarCorreosServicios(form) {
   }
 }
 
+function configurarCamposReservas(form) {
+  const numeroReserva = form.querySelector('input[name="numero_reserva"]');
+  const destino = form.querySelector('input[name="destino"]');
+
+  if (numeroReserva) {
+    numeroReserva.addEventListener('input', () => {
+      const limpio = numeroReserva.value.replace(/\D/g, '');
+      if (limpio !== numeroReserva.value) numeroReserva.value = limpio;
+    });
+  }
+
+  if (destino) {
+    destino.addEventListener('input', () => {
+      const limpio = destino.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\s]/g, '');
+      if (limpio !== destino.value) destino.value = limpio;
+    });
+  }
+}
+
 function configurarCategoria(cat) {
   const cfg = CATEGORIAS[cat];
   const form = document.getElementById(cfg.form);
   if (!form) return;
   limitarFechas(form);
+  if (cat === 'reservas') configurarCamposReservas(form);
   form.addEventListener('submit', (e) => guardar(cat, e));
   const cancelar = document.getElementById(`btn-cancelar-${cat}`);
   if (cancelar) cancelar.addEventListener('click', () => limpiarForm(cat));

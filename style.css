@@ -157,7 +157,9 @@ body[data-page="pedidos"] .enlace-pie[data-pagina="pedidos"] { opacity: 1; backg
   gap: 12px;
 }
 .formulario label { display: grid; gap: 4px; font-size: .9rem; font-weight: 600; color: var(--muted); }
+body[data-page="reservas"] .formulario label { text-transform: uppercase; }
 .formulario input,
+.formulario select,
 .formulario textarea {
   width: 100%;
   padding: 10px 12px;

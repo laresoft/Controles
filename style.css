@@ -171,6 +171,11 @@ body[data-page="pedidos"] .enlace-pie[data-pagina="pedidos"] { opacity: 1; backg
   resize: vertical;
   min-height: 60px;
 }
+#form-servicios textarea {
+  height: calc(1.5em + 22px);
+  min-height: calc(1.5em + 22px);
+  overflow-y: auto;
+}
 .acciones-form { display: flex; gap: 8px; align-items: end; }
 button {
   border: 0;

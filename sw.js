@@ -1,5 +1,5 @@
-// v59: Reservas - materiales múltiples con cantidad, unidad, descripción y código.
-const NOMBRE_CACHE = 'controles-v59';
+// v60: Reservas - materiales con formato detallado por bloques.
+const NOMBRE_CACHE = 'controles-v60';
 const ARCHIVOS = [
   '/',
   '/index.html',

@@ -207,9 +207,18 @@ function celdaHTML(cat, item, col) {
   if (cat === 'reservas' && col === 'materiales') {
     const lista = Array.isArray(item.materiales) ? item.materiales : [];
     const html = lista.length
-      ? lista.map((m) => `<div class="material-linea">${escapar(formatearCantidad(m.cantidad))} ${escapar(m.unidad)} × ${escapar(m.descripcion)} (${escapar(m.codigo)})</div>`).join('')
+      ? lista.map((m) =>
+          `<div class="material-item">` +
+            `<div class="material-item-desc">${escapar(m.descripcion)}</div>` +
+            `<div class="material-item-detalle">` +
+              `<span><span class="material-etiqueta">Cantidad:</span> ${escapar(formatearCantidad(m.cantidad))} ${escapar(m.unidad)}</span>` +
+              `<span class="material-separador">·</span>` +
+              `<span><span class="material-etiqueta">Código:</span> ${escapar(m.codigo)}</span>` +
+            `</div>` +
+          `</div>`
+        ).join('')
       : '—';
-    return `<td data-label="${escapar(etiquetaColumna(col))}">${html}</td>`;
+    return `<td data-label="${escapar(etiquetaColumna(col))}"><div class="materiales-lista">${html}</div></td>`;
   }
   if (cat === 'servicios' && col === 'contador_dias') {
     const n = Number(valor);

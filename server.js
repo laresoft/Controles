@@ -165,10 +165,22 @@ async function inicializarDb() {
       numero_reserva TEXT NOT NULL,
       centro_coste TEXT NOT NULL,
       destino TEXT NOT NULL,
-      descripcion_material TEXT NOT NULL,
-      codigo TEXT NOT NULL,
+      descripcion_material TEXT,
+      codigo TEXT,
       creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS reserva_materiales (
+      id BIGSERIAL PRIMARY KEY,
+      reserva_id BIGINT NOT NULL REFERENCES reservas(id) ON DELETE CASCADE,
+      cantidad NUMERIC(12,3) NOT NULL,
+      unidad TEXT NOT NULL,
+      descripcion TEXT NOT NULL,
+      codigo TEXT NOT NULL,
+      orden INTEGER NOT NULL DEFAULT 0,
+      creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_reserva_materiales_reserva
+      ON reserva_materiales (reserva_id, orden, id);
     CREATE TABLE IF NOT EXISTS pedidos (
       id BIGSERIAL PRIMARY KEY,
       fecha DATE,
@@ -190,6 +202,22 @@ async function inicializarDb() {
     UPDATE servicios
     SET contador_dias = (aviso_fecha - CURRENT_DATE)
     WHERE aviso_fecha IS NOT NULL;
+
+    ALTER TABLE reservas ALTER COLUMN descripcion_material DROP NOT NULL;
+    ALTER TABLE reservas ALTER COLUMN codigo DROP NOT NULL;
+    INSERT INTO reserva_materiales (reserva_id, cantidad, unidad, descripcion, codigo, orden)
+    SELECT r.id, 1, 'u',
+           COALESCE(NULLIF(TRIM(r.descripcion_material), ''), 'Sin descripción'),
+           COALESCE(NULLIF(TRIM(r.codigo), ''), 'S/C'),
+           0
+    FROM reservas r
+    WHERE (
+      (r.descripcion_material IS NOT NULL AND TRIM(r.descripcion_material) <> '')
+      OR (r.codigo IS NOT NULL AND TRIM(r.codigo) <> '')
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM reserva_materiales m WHERE m.reserva_id = r.id
+    );
   `);
 }
 
@@ -575,6 +603,88 @@ function validarReserva(numero_reserva, centro_coste, destino, res) {
   return true;
 }
 
+function parsearMateriales(body) {
+  let crudos = body && Array.isArray(body.materiales) ? body.materiales : null;
+  if (!crudos) {
+    const descripcion = normalizarTexto(body && body.descripcion_material);
+    const codigo = normalizarTexto(body && body.codigo);
+    crudos = (descripcion || codigo)
+      ? [{ cantidad: 1, unidad: 'u', descripcion, codigo }]
+      : [];
+  }
+  if (!crudos.length) return { error: 'Agregue al menos un material' };
+
+  const materiales = [];
+  for (let i = 0; i < crudos.length; i += 1) {
+    const item = crudos[i] || {};
+    const cantidad = Number(String(item.cantidad ?? '').replace(',', '.'));
+    const unidad = normalizarTexto(item.unidad);
+    const descripcion = normalizarTexto(item.descripcion);
+    const codigo = normalizarTexto(item.codigo);
+    if (!Number.isFinite(cantidad) || cantidad <= 0) {
+      return { error: `Material ${i + 1}: la cantidad debe ser mayor que cero` };
+    }
+    if (!unidad) return { error: `Material ${i + 1}: la unidad es obligatoria` };
+    if (unidad.length > 30) return { error: `Material ${i + 1}: la unidad no puede superar 30 caracteres` };
+    if (!descripcion) return { error: `Material ${i + 1}: la descripción es obligatoria` };
+    if (!codigo) return { error: `Material ${i + 1}: el código es obligatorio` };
+    materiales.push({ cantidad: Math.round(cantidad * 1000) / 1000, unidad, descripcion, codigo });
+  }
+  return { materiales };
+}
+
+async function guardarMateriales(client, reservaId, materiales) {
+  await client.query('DELETE FROM reserva_materiales WHERE reserva_id=$1', [reservaId]);
+  if (!materiales.length) return;
+
+  const valores = [];
+  const params = [];
+  materiales.forEach((material, i) => {
+    const base = i * 5;
+    params.push(reservaId, material.cantidad, material.unidad, material.descripcion, material.codigo);
+    valores.push(`($${base + 1},$${base + 2},$${base + 3},$${base + 4},$${base + 5},${i})`);
+  });
+  await client.query(
+    `INSERT INTO reserva_materiales (reserva_id, cantidad, unidad, descripcion, codigo, orden)
+     VALUES ${valores.join(', ')}`,
+    params
+  );
+}
+
+function reservaConMateriales(reserva, materiales) {
+  const lista = materiales || [];
+  const primero = lista[0] || null;
+  return {
+    ...reserva,
+    materiales: lista,
+    descripcion_material: primero ? primero.descripcion : (reserva.descripcion_material || ''),
+    codigo: primero ? primero.codigo : (reserva.codigo || '')
+  };
+}
+
+async function cargarMaterialesReservas(ids) {
+  const mapa = new Map();
+  if (!ids.length) return mapa;
+  const { rows } = await pool.query(
+    `SELECT reserva_id, cantidad, unidad, descripcion, codigo
+     FROM reserva_materiales
+     WHERE reserva_id = ANY($1::bigint[])
+     ORDER BY reserva_id, orden, id`,
+    [ids]
+  );
+  rows.forEach((m) => {
+    const id = String(m.reserva_id);
+    if (!mapa.has(id)) mapa.set(id, []);
+    mapa.get(id).push({
+      cantidad: Number(m.cantidad),
+      unidad: m.unidad,
+      descripcion: m.descripcion,
+      codigo: m.codigo
+    });
+  });
+  return mapa;
+}
+
 app.get('/api/reservas', async (_req, res) => {
   try {
     const { rows } = await pool.query(
@@ -582,7 +692,8 @@ app.get('/api/reservas', async (_req, res) => {
               descripcion_material, codigo, creado_en
        FROM reservas ORDER BY id DESC`
     );
-    res.json(rows);
+    const mapa = await cargarMaterialesReservas(rows.map((r) => r.id));
+    res.json(rows.map((r) => reservaConMateriales(r, mapa.get(String(r.id)) || [])));
   } catch (error) { manejarError(res, error); }
 });
 
@@ -591,23 +702,34 @@ app.post('/api/reservas', async (req, res) => {
   const numero_reserva = normalizarTexto(req.body.numero_reserva);
   const centro_coste = normalizarTexto(req.body.centro_coste);
   const destino = normalizarTexto(req.body.destino);
-  const descripcion_material = normalizarTexto(req.body.descripcion_material);
-  const codigo = normalizarTexto(req.body.codigo);
-  if (!numero_reserva || !centro_coste || !destino || !descripcion_material || !codigo) {
-    return res.status(400).json({ error: 'Número de Reserva, Centro de Coste, Destino, Descripción Material y Código son obligatorios' });
+  if (!numero_reserva || !centro_coste || !destino) {
+    return res.status(400).json({ error: 'Número de Reserva, Centro de Coste y Destino son obligatorios' });
   }
   if (!validarReserva(numero_reserva, centro_coste, destino, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
+  const parseo = parsearMateriales(req.body);
+  if (parseo.error) return res.status(400).json({ error: parseo.error });
+
+  const client = await pool.connect();
   try {
-    const { rows } = await pool.query(
-      `INSERT INTO reservas (fecha, numero_reserva, centro_coste, destino, descripcion_material, codigo)
-       VALUES ($1,$2,$3,$4,$5,$6)
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      `INSERT INTO reservas (fecha, numero_reserva, centro_coste, destino)
+       VALUES ($1,$2,$3,$4)
        RETURNING id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_reserva, centro_coste, destino,
                  descripcion_material, codigo, creado_en`,
-      [fecha, numero_reserva, centro_coste, destino, descripcion_material, codigo]
+      [fecha, numero_reserva, centro_coste, destino]
     );
-    res.status(201).json(conContadorActual(rows[0]));
-  } catch (error) { manejarError(res, error); }
+    const reserva = rows[0];
+    await guardarMateriales(client, reserva.id, parseo.materiales);
+    await client.query('COMMIT');
+    res.status(201).json(reservaConMateriales(reserva, parseo.materiales));
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    manejarError(res, error);
+  } finally {
+    client.release();
+  }
 });
 
 app.put('/api/reservas/:id', async (req, res) => {
@@ -617,24 +739,37 @@ app.put('/api/reservas/:id', async (req, res) => {
   const numero_reserva = normalizarTexto(req.body.numero_reserva);
   const centro_coste = normalizarTexto(req.body.centro_coste);
   const destino = normalizarTexto(req.body.destino);
-  const descripcion_material = normalizarTexto(req.body.descripcion_material);
-  const codigo = normalizarTexto(req.body.codigo);
-  if (!numero_reserva || !centro_coste || !destino || !descripcion_material || !codigo) {
-    return res.status(400).json({ error: 'Número de Reserva, Centro de Coste, Destino, Descripción Material y Código son obligatorios' });
+  if (!numero_reserva || !centro_coste || !destino) {
+    return res.status(400).json({ error: 'Número de Reserva, Centro de Coste y Destino son obligatorios' });
   }
   if (!validarReserva(numero_reserva, centro_coste, destino, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
+  const parseo = parsearMateriales(req.body);
+  if (parseo.error) return res.status(400).json({ error: parseo.error });
+
+  const client = await pool.connect();
   try {
-    const { rows } = await pool.query(
-      `UPDATE reservas SET fecha=$1, numero_reserva=$2, centro_coste=$3, destino=$4, descripcion_material=$5, codigo=$6
-       WHERE id=$7
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      `UPDATE reservas SET fecha=$1, numero_reserva=$2, centro_coste=$3, destino=$4
+       WHERE id=$5
        RETURNING id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_reserva, centro_coste, destino,
                  descripcion_material, codigo, creado_en`,
-      [fecha, numero_reserva, centro_coste, destino, descripcion_material, codigo, id]
+      [fecha, numero_reserva, centro_coste, destino, id]
     );
-    if (!rows[0]) return res.status(404).json({ error: 'Reserva no encontrada' });
-    res.json(rows[0]);
-  } catch (error) { manejarError(res, error); }
+    if (!rows[0]) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Reserva no encontrada' });
+    }
+    await guardarMateriales(client, id, parseo.materiales);
+    await client.query('COMMIT');
+    res.json(reservaConMateriales(rows[0], parseo.materiales));
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    manejarError(res, error);
+  } finally {
+    client.release();
+  }
 });
 
 app.delete('/api/reservas/:id', async (req, res) => {

@@ -178,6 +178,25 @@ body[data-page="reservas"] .formulario label { text-transform: uppercase; }
   min-height: calc(1.5em + 22px);
   overflow-y: auto;
 }
+.materiales-bloque { grid-column: 1 / -1; display: grid; gap: 8px; }
+.materiales-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.materiales-cabecera span { font-size: .9rem; font-weight: 600; color: var(--muted); }
+body[data-page="reservas"] .materiales-cabecera span { text-transform: uppercase; }
+.lista-materiales { display: grid; gap: 10px; }
+.material-fila {
+  display: grid;
+  grid-template-columns: minmax(80px, .7fr) minmax(90px, .9fr) minmax(140px, 1.6fr) minmax(90px, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+.material-fila .btn-quitar-material { margin-bottom: 1px; }
+.material-fila .btn-quitar-material:disabled { opacity: .35; cursor: not-allowed; }
+.material-linea + .material-linea { margin-top: 2px; }
+@media (max-width: 760px) {
+  .material-fila { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .material-fila .material-descripcion { grid-column: 1 / -1; }
+  .material-fila .btn-quitar-material { grid-column: 2 / 3; justify-self: end; }
+}
 .acciones-form { display: flex; gap: 8px; align-items: end; }
 button {
   border: 0;

@@ -105,8 +105,8 @@ const CATEGORIAS = {
     endpoint: '/api/reservas',
     tbody: 'tbody-reservas',
     form: 'form-reservas',
-    campos: ['fecha', 'numero_reserva', 'centro_coste', 'destino', 'descripcion_material', 'codigo'],
-    columnas: ['fecha', 'numero_reserva', 'centro_coste', 'destino', 'descripcion_material', 'codigo']
+    campos: ['fecha', 'numero_reserva', 'centro_coste', 'destino'],
+    columnas: ['fecha', 'numero_reserva', 'centro_coste', 'destino', 'materiales']
   },
   pedidos: {
     endpoint: '/api/pedidos',
@@ -169,9 +169,30 @@ function etiquetaColumna(col) {
     fecha_primera_hoja: 'FECHA 1ª HOJA',
     aviso: 'AVISO',
     contador_dias: 'CONTADOR',
-    correos: 'CORREOS'
+    correos: 'CORREOS',
+    fecha: 'FECHA',
+    numero_reserva: 'N° RESERVA',
+    centro_coste: 'CENTRO COSTE',
+    destino: 'DESTINO',
+    materiales: 'MATERIALES'
   };
   return etiquetas[col] || col;
+}
+
+function formatearCantidad(valor) {
+  const n = Number(valor);
+  if (!Number.isFinite(n)) return String(valor ?? '');
+  return n.toLocaleString('es-ES', { maximumFractionDigits: 3 });
+}
+
+function textoBusqueda(item) {
+  return Object.values(item || {}).map((valor) => {
+    if (Array.isArray(valor)) {
+      return valor.map((x) => (x && typeof x === 'object' ? Object.values(x).join(' ') : String(x ?? ''))).join(' ');
+    }
+    if (valor && typeof valor === 'object') return Object.values(valor).join(' ');
+    return String(valor ?? '');
+  }).join(' ');
 }
 
 function valorColumna(cat, item, col) {
@@ -183,6 +204,13 @@ function valorColumna(cat, item, col) {
 
 function celdaHTML(cat, item, col) {
   const valor = valorColumna(cat, item, col);
+  if (cat === 'reservas' && col === 'materiales') {
+    const lista = Array.isArray(item.materiales) ? item.materiales : [];
+    const html = lista.length
+      ? lista.map((m) => `<div class="material-linea">${escapar(formatearCantidad(m.cantidad))} ${escapar(m.unidad)} × ${escapar(m.descripcion)} (${escapar(m.codigo)})</div>`).join('')
+      : '—';
+    return `<td data-label="${escapar(etiquetaColumna(col))}">${html}</td>`;
+  }
   if (cat === 'servicios' && col === 'contador_dias') {
     const n = Number(valor);
     const clase = Number.isFinite(n) ? (n <= 0 ? 'contador-alerta' : n < 10 ? 'contador-aviso' : '') : '';
@@ -216,7 +244,7 @@ function renderizar(cat) {
   const input = document.getElementById(`buscar-${cat}`);
   const termino = normalizarBusqueda(input ? input.value : '');
   const filas = cache[cat].filter((item) =>
-    !termino || normalizarBusqueda(Object.values(item).join(' ')).includes(termino)
+    !termino || normalizarBusqueda(textoBusqueda(item)).includes(termino)
   );
   if (!filas.length) {
     const texto = cache[cat].length ? 'Sin resultados' : 'Sin registros';
@@ -262,6 +290,7 @@ function limpiarForm(cat) {
   form.reset();
   form.querySelector('[name="id"]').value = '';
   if (cat === 'servicios') prellenarCorreosServicios(form);
+  if (cat === 'reservas') limpiarMateriales();
   estadoBotonSubmit(cat, false);
   document.getElementById(`btn-cancelar-${cat}`).classList.add('oculto');
 }
@@ -282,6 +311,7 @@ function llenarForm(cat, item) {
       input.value = valor;
     }
   }
+  if (cat === 'reservas') cargarMaterialesReserva(item);
   estadoBotonSubmit(cat, true);
   document.getElementById(`btn-cancelar-${cat}`).classList.remove('oculto');
   form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -350,6 +380,14 @@ async function guardar(cat, event) {
   const id = fd.get('id');
   const body = {};
   for (const campo of cfg.campos) body[campo] = fd.get(campo);
+  if (cat === 'reservas') {
+    const lectura = leerMateriales(form);
+    if (lectura.error) {
+      mostrarMensaje(lectura.error, 'error');
+      return;
+    }
+    body.materiales = lectura.materiales;
+  }
   const editando = Boolean(id);
   const ruta = editando ? `${cfg.endpoint}/${id}` : cfg.endpoint;
   const metodo = editando ? 'PUT' : 'POST';
@@ -634,6 +672,135 @@ function prellenarCorreosServicios(form) {
   }
 }
 
+const UNIDADES_MEDIDA = [
+  ['Unidad', ['u', 'docena']],
+  ['Longitud', ['mm', 'cm', 'm', 'km']],
+  ['Peso', ['g', 'kg', 'tonelada']],
+  ['Volumen', ['mL', 'L', 'm³', 'galón']],
+  ['Superficie', ['cm²', 'm²']],
+  ['Empaque', ['caja', 'paquete', 'bolsa', 'rollo']]
+];
+
+function opcionesUnidadHTML() {
+  const grupos = UNIDADES_MEDIDA.map(([grupo, unidades]) =>
+    `<optgroup label="${escapar(grupo)}">${unidades.map((u) => `<option value="${escapar(u)}">${escapar(u)}</option>`).join('')}</optgroup>`
+  ).join('');
+  return `${grupos}<option value="__otra__">Otra…</option>`;
+}
+
+function unidadEnCatalogo(unidad) {
+  return UNIDADES_MEDIDA.some(([, unidades]) => unidades.includes(unidad));
+}
+
+function crearFilaMaterial(datos = {}) {
+  const fila = document.createElement('div');
+  fila.className = 'material-fila';
+  fila.innerHTML = `
+    <label class="material-cantidad">Cantidad
+      <input type="number" name="material_cantidad" step="0.001" min="0" inputmode="decimal" required>
+    </label>
+    <label class="material-unidad">Unidad
+      <select name="material_unidad" required>${opcionesUnidadHTML()}</select>
+      <input type="text" name="material_unidad_otra" class="entrada-otra-unidad oculto" maxlength="30" placeholder="Otra unidad">
+    </label>
+    <label class="material-descripcion">Descripción
+      <input type="text" name="material_descripcion" required>
+    </label>
+    <label class="material-codigo">Código
+      <input type="text" name="material_codigo" required>
+    </label>
+    <button type="button" class="btn-accion btn-icono btn-quitar-material" title="Eliminar material" aria-label="Eliminar material">${ICONOS.eliminar}</button>
+  `;
+
+  const cantidad = fila.querySelector('[name="material_cantidad"]');
+  const select = fila.querySelector('[name="material_unidad"]');
+  const otra = fila.querySelector('[name="material_unidad_otra"]');
+  const descripcion = fila.querySelector('[name="material_descripcion"]');
+  const codigo = fila.querySelector('[name="material_codigo"]');
+
+  const unidad = datos.unidad || 'u';
+  const esOtra = !unidadEnCatalogo(unidad);
+  cantidad.value = datos.cantidad != null ? datos.cantidad : '';
+  select.value = esOtra ? '__otra__' : unidad;
+  if (esOtra) {
+    otra.value = unidad;
+    otra.classList.remove('oculto');
+  }
+  descripcion.value = datos.descripcion || '';
+  codigo.value = datos.codigo || '';
+
+  select.addEventListener('change', () => {
+    const mostrar = select.value === '__otra__';
+    otra.classList.toggle('oculto', !mostrar);
+    if (mostrar) otra.focus();
+    else otra.value = '';
+  });
+
+  return fila;
+}
+
+function actualizarBotonesQuitarMaterial() {
+  const filas = document.querySelectorAll('#lista-materiales .material-fila');
+  filas.forEach((fila) => {
+    const boton = fila.querySelector('.btn-quitar-material');
+    if (boton) boton.disabled = filas.length <= 1;
+  });
+}
+
+function agregarMaterial(datos) {
+  const lista = document.getElementById('lista-materiales');
+  if (!lista) return;
+  lista.appendChild(crearFilaMaterial(datos));
+  actualizarBotonesQuitarMaterial();
+}
+
+function limpiarMateriales() {
+  const lista = document.getElementById('lista-materiales');
+  if (!lista) return;
+  lista.innerHTML = '';
+  agregarMaterial();
+}
+
+function cargarMaterialesReserva(item) {
+  const lista = document.getElementById('lista-materiales');
+  if (!lista) return;
+  lista.innerHTML = '';
+  const materiales = Array.isArray(item.materiales) && item.materiales.length
+    ? item.materiales
+    : [{}];
+  materiales.forEach((material) => agregarMaterial(material));
+  actualizarBotonesQuitarMaterial();
+}
+
+function leerMateriales(form) {
+  const filas = form.querySelectorAll('#lista-materiales .material-fila');
+  const materiales = [];
+  for (const fila of filas) {
+    const cantidadTexto = fila.querySelector('[name="material_cantidad"]').value.trim().replace(',', '.');
+    const selectUnidad = fila.querySelector('[name="material_unidad"]');
+    let unidad = selectUnidad.value;
+    if (unidad === '__otra__') {
+      unidad = fila.querySelector('[name="material_unidad_otra"]').value.trim();
+    }
+    const descripcion = fila.querySelector('[name="material_descripcion"]').value.trim();
+    const codigo = fila.querySelector('[name="material_codigo"]').value.trim();
+
+    if (!cantidadTexto && !descripcion && !codigo && !unidad) continue;
+
+    const cantidad = Number(cantidadTexto);
+    if (!Number.isFinite(cantidad) || cantidad <= 0) {
+      return { error: 'Cada material debe tener una cantidad mayor que cero' };
+    }
+    if (!unidad) return { error: 'Seleccione o escriba la unidad de cada material' };
+    if (unidad.length > 30) return { error: 'La unidad no puede superar 30 caracteres' };
+    if (!descripcion) return { error: 'La descripción de cada material es obligatoria' };
+    if (!codigo) return { error: 'El código de cada material es obligatorio' };
+    materiales.push({ cantidad, unidad, descripcion, codigo });
+  }
+  if (!materiales.length) return { error: 'Agregue al menos un material' };
+  return { materiales };
+}
+
 function configurarCamposReservas(form) {
   const numeroReserva = form.querySelector('input[name="numero_reserva"]');
   const destino = form.querySelector('input[name="destino"]');
@@ -651,6 +818,23 @@ function configurarCamposReservas(form) {
       if (limpio !== destino.value) destino.value = limpio;
     });
   }
+
+  const btnAgregar = document.getElementById('btn-agregar-material');
+  if (btnAgregar) btnAgregar.addEventListener('click', () => agregarMaterial());
+
+  const lista = document.getElementById('lista-materiales');
+  if (lista) {
+    lista.addEventListener('click', (e) => {
+      const boton = e.target.closest('.btn-quitar-material');
+      if (!boton) return;
+      const filas = lista.querySelectorAll('.material-fila');
+      if (filas.length <= 1) return;
+      boton.closest('.material-fila').remove();
+      actualizarBotonesQuitarMaterial();
+    });
+  }
+
+  limpiarMateriales();
 }
 
 function configurarCategoria(cat) {

@@ -1,5 +1,5 @@
-// v58: Reservas - labels, número, centro de coste y destino validados.
-const NOMBRE_CACHE = 'controles-v58';
+// v59: Reservas - materiales múltiples con cantidad, unidad, descripción y código.
+const NOMBRE_CACHE = 'controles-v59';
 const ARCHIVOS = [
   '/',
   '/index.html',

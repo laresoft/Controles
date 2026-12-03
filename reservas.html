@@ -63,8 +63,13 @@
             </select>
           </label>
           <label>Destino<input name="destino" required></label>
-          <label>Descripción Material<input name="descripcion_material" required></label>
-          <label>Código<input name="codigo" required></label>
+          <div class="materiales-bloque">
+            <div class="materiales-cabecera">
+              <span>Materiales</span>
+              <button type="button" class="btn-secundario" id="btn-agregar-material">+ Agregar material</button>
+            </div>
+            <div id="lista-materiales" class="lista-materiales"></div>
+          </div>
           <div class="acciones-form">
             <button type="submit" class="btn-primario" id="btn-submit-reservas">Guardar</button>
             <button type="button" class="btn-secundario oculto" id="btn-cancelar-reservas">Cancelar</button>
@@ -74,7 +79,7 @@
       <div class="tarjeta">
         <div class="tabla-contenedor">
           <table>
-            <thead><tr><th>Fecha</th><th>Nº Reserva</th><th>Centro Coste</th><th>Destino</th><th>Descripción Material</th><th>Código</th><th>Acciones</th></tr></thead>
+            <thead><tr><th>Fecha</th><th>Nº Reserva</th><th>Centro Coste</th><th>Destino</th><th>Materiales</th><th>Acciones</th></tr></thead>
             <tbody id="tbody-reservas"></tbody>
           </table>
         </div>

@@ -783,6 +783,20 @@ app.delete('/api/reservas/:id', async (req, res) => {
 });
 
 // Pedidos
+const TIPOS_SOLICITUD_PEDIDO = new Set(['CP', 'CD']);
+
+function validarPedido(numero_pedido, tipo_solicitud, res) {
+  if (!/^[A-Za-z0-9]+$/.test(numero_pedido)) {
+    res.status(400).json({ error: 'Número de Pedido: solo letras y números' });
+    return false;
+  }
+  if (!TIPOS_SOLICITUD_PEDIDO.has(tipo_solicitud)) {
+    res.status(400).json({ error: 'Tipo de Solicitud inválido (CP o CD)' });
+    return false;
+  }
+  return true;
+}
+
 app.get('/api/pedidos', async (_req, res) => {
   try {
     const { rows } = await pool.query(
@@ -804,6 +818,7 @@ app.post('/api/pedidos', async (req, res) => {
   if (!numero_pedido || !solicitante || !tipo_solicitud || !descripcion || !estado) {
     return res.status(400).json({ error: 'Número de Pedido, Solicitante, Tipo de Solicitud, Descripción y Estado son obligatorios' });
   }
+  if (!validarPedido(numero_pedido, tipo_solicitud, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
   try {
     const { rows } = await pool.query(
@@ -829,6 +844,7 @@ app.put('/api/pedidos/:id', async (req, res) => {
   if (!numero_pedido || !solicitante || !tipo_solicitud || !descripcion || !estado) {
     return res.status(400).json({ error: 'Número de Pedido, Solicitante, Tipo de Solicitud, Descripción y Estado son obligatorios' });
   }
+  if (!validarPedido(numero_pedido, tipo_solicitud, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
   try {
     const { rows } = await pool.query(

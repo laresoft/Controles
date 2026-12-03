@@ -158,6 +158,7 @@ body[data-page="pedidos"] .enlace-pie[data-pagina="pedidos"] { opacity: 1; backg
 }
 .formulario label { display: grid; gap: 4px; font-size: .9rem; font-weight: 600; color: var(--muted); }
 body[data-page="reservas"] .formulario label { text-transform: uppercase; }
+body[data-page="pedidos"] .formulario label { text-transform: uppercase; }
 .formulario input,
 .formulario select,
 .formulario textarea {

@@ -300,6 +300,7 @@ function limpiarForm(cat) {
   form.querySelector('[name="id"]').value = '';
   if (cat === 'servicios') prellenarCorreosServicios(form);
   if (cat === 'reservas') limpiarMateriales();
+  if (cat === 'pedidos') limpiarCamposPedidos(form);
   estadoBotonSubmit(cat, false);
   document.getElementById(`btn-cancelar-${cat}`).classList.add('oculto');
 }
@@ -321,6 +322,7 @@ function llenarForm(cat, item) {
     }
   }
   if (cat === 'reservas') cargarMaterialesReserva(item);
+  if (cat === 'pedidos') cargarCamposPedidos(form, item);
   estadoBotonSubmit(cat, true);
   document.getElementById(`btn-cancelar-${cat}`).classList.remove('oculto');
   form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -385,6 +387,30 @@ async function guardar(cat, event) {
     }
   }
 
+  if (cat === 'pedidos') {
+    const numero_pedido = form.querySelector('input[name="numero_pedido"]').value.trim();
+    const solicitante = obtenerSolicitantePedidos(form);
+    const tipo_solicitud = form.querySelector('select[name="tipo_solicitud"]').value.trim();
+
+    if (!numero_pedido || !soloLetrasNumeros(numero_pedido)) {
+      mostrarMensaje('Número de Pedido: solo letras y números', 'error');
+      form.querySelector('input[name="numero_pedido"]').focus();
+      return;
+    }
+    if (!solicitante) {
+      mostrarMensaje('Seleccione o ingrese el solicitante', 'error');
+      const select = form.querySelector('select[name="solicitante_select"]');
+      if (select && select.value === '__otro__') form.querySelector('input[name="solicitante_otro"]').focus();
+      else select.focus();
+      return;
+    }
+    if (!['CP', 'CD'].includes(tipo_solicitud)) {
+      mostrarMensaje('Tipo de Solicitud: seleccione CP o CD', 'error');
+      form.querySelector('select[name="tipo_solicitud"]').focus();
+      return;
+    }
+  }
+
   const fd = new FormData(form);
   const id = fd.get('id');
   const body = {};
@@ -396,6 +422,9 @@ async function guardar(cat, event) {
       return;
     }
     body.materiales = lectura.materiales;
+  }
+  if (cat === 'pedidos') {
+    body.solicitante = obtenerSolicitantePedidos(form);
   }
   const editando = Boolean(id);
   const ruta = editando ? `${cfg.endpoint}/${id}` : cfg.endpoint;
@@ -681,6 +710,82 @@ function prellenarCorreosServicios(form) {
   }
 }
 
+const SOLICITANTES_PEDIDOS = ['Fernando Saracho', 'Lester Regalado'];
+
+function obtenerSolicitantePedidos(form) {
+  const select = form.querySelector('select[name="solicitante_select"]');
+  const otro = form.querySelector('input[name="solicitante_otro"]');
+  const hidden = form.querySelector('input[name="solicitante"]');
+  if (!select) return (hidden ? hidden.value : '').trim();
+  let valor = select.value;
+  if (valor === '__otro__') valor = (otro ? otro.value : '').trim();
+  valor = (valor || '').trim();
+  if (hidden) hidden.value = valor;
+  return valor;
+}
+
+function sincronizarSolicitantePedidos(form) {
+  const select = form.querySelector('select[name="solicitante_select"]');
+  const otro = form.querySelector('input[name="solicitante_otro"]');
+  const hidden = form.querySelector('input[name="solicitante"]');
+  if (!select) return;
+  const esOtro = select.value === '__otro__';
+  if (otro) {
+    otro.classList.toggle('oculto', !esOtro);
+    otro.required = esOtro;
+    if (!esOtro) otro.value = '';
+  }
+  if (hidden) hidden.value = obtenerSolicitantePedidos(form);
+}
+
+function cargarCamposPedidos(form, item) {
+  const select = form.querySelector('select[name="solicitante_select"]');
+  const otro = form.querySelector('input[name="solicitante_otro"]');
+  const hidden = form.querySelector('input[name="solicitante"]');
+  const valor = (item && item.solicitante) ? String(item.solicitante).trim() : '';
+  if (hidden) hidden.value = valor;
+  if (!select) return;
+  if (!valor) {
+    select.value = '';
+    if (otro) { otro.value = ''; otro.classList.add('oculto'); otro.required = false; }
+    return;
+  }
+  if (SOLICITANTES_PEDIDOS.includes(valor)) {
+    select.value = valor;
+    if (otro) { otro.value = ''; otro.classList.add('oculto'); otro.required = false; }
+  } else {
+    select.value = '__otro__';
+    if (otro) { otro.value = valor; otro.classList.remove('oculto'); otro.required = true; }
+  }
+}
+
+function limpiarCamposPedidos(form) {
+  const select = form.querySelector('select[name="solicitante_select"]');
+  const otro = form.querySelector('input[name="solicitante_otro"]');
+  const hidden = form.querySelector('input[name="solicitante"]');
+  if (select) select.value = '';
+  if (otro) { otro.value = ''; otro.classList.add('oculto'); otro.required = false; }
+  if (hidden) hidden.value = '';
+}
+
+function configurarCamposPedidos(form) {
+  const numeroPedido = form.querySelector('input[name="numero_pedido"]');
+  const selectSolicitante = form.querySelector('select[name="solicitante_select"]');
+
+  if (numeroPedido) {
+    numeroPedido.addEventListener('input', () => {
+      const limpio = numeroPedido.value.replace(/[^A-Za-z0-9]/g, '');
+      if (limpio !== numeroPedido.value) numeroPedido.value = limpio;
+    });
+  }
+
+  if (selectSolicitante) {
+    selectSolicitante.addEventListener('change', () => sincronizarSolicitantePedidos(form));
+  }
+
+  limpiarCamposPedidos(form);
+}
+
 const UNIDADES_MEDIDA = [
   ['Unidad', ['u', 'docena']],
   ['Longitud', ['mm', 'cm', 'm', 'km']],
@@ -852,6 +957,7 @@ function configurarCategoria(cat) {
   if (!form) return;
   limitarFechas(form);
   if (cat === 'reservas') configurarCamposReservas(form);
+  if (cat === 'pedidos') configurarCamposPedidos(form);
   form.addEventListener('submit', (e) => guardar(cat, e));
   const cancelar = document.getElementById(`btn-cancelar-${cat}`);
   if (cancelar) cancelar.addEventListener('click', () => limpiarForm(cat));

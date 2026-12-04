@@ -115,6 +115,28 @@ function conContadorActual(servicio) {
   return { ...servicio, contador_dias: calcularContadorDias(servicio.aviso_fecha) };
 }
 
+function sumarMesesFecha(fecha, cantidadMeses) {
+  if (!fecha) return null;
+  const base = parsearFechaISO(fecha);
+  if (!base) return null;
+  const anio = base.getUTCFullYear();
+  const mes = base.getUTCMonth() + 1;
+  const dia = base.getUTCDate();
+  const totalMeses = (mes - 1) + cantidadMeses;
+  const anioFinal = anio + Math.floor(totalMeses / 12);
+  const mesFinal = ((totalMeses % 12) + 12) % 12;
+  const ultimoDia = new Date(Date.UTC(anioFinal, mesFinal + 1, 0)).getUTCDate();
+  const resultado = new Date(Date.UTC(anioFinal, mesFinal, Math.min(dia, ultimoDia)));
+  return resultado.toISOString().slice(0, 10);
+}
+
+function formatearFechaDDMMYYYY(fecha) {
+  const iso = normalizarFecha(fecha);
+  if (!iso) return String(fecha || '');
+  const [anio, mes, dia] = iso.split('-');
+  return `${dia}/${mes}/${anio}`;
+}
+
 function calcularFechaAviso(fecha, cantidad, unidad) {
   if (!fecha) return null;
   const base = parsearFechaISO(fecha);
@@ -127,11 +149,7 @@ function calcularFechaAviso(fecha, cantidad, unidad) {
   if (unidad === 'dias') {
     resultado.setUTCDate(resultado.getUTCDate() + cantidad);
   } else if (unidad === 'meses') {
-    const totalMeses = (mes - 1) + cantidad;
-    const anioFinal = anio + Math.floor(totalMeses / 12);
-    const mesFinal = ((totalMeses % 12) + 12) % 12;
-    const ultimoDia = new Date(Date.UTC(anioFinal, mesFinal + 1, 0)).getUTCDate();
-    resultado.setUTCFullYear(anioFinal, mesFinal, Math.min(dia, ultimoDia));
+    return sumarMesesFecha(fecha, cantidad);
   } else if (unidad === 'anos') {
     const anioFinal = anio + cantidad;
     const ultimoDia = new Date(Date.UTC(anioFinal, mes, 0)).getUTCDate();
@@ -406,20 +424,18 @@ async function enviarAvisoServicio(servicio) {
   const destinatarios = normalizarCorreos(servicio.correos);
   if (!destinatarios) return { enviado: false, motivo: 'sin_correos' };
   const asunto = 'Aviso: Renovación de Servicio';
+  const fechaRef = servicio.fecha_referencia || servicio.fecha_primera_hoja || '';
+  const fechaInicio = formatearFechaDDMMYYYY(sumarMesesFecha(fechaRef, -1) || fechaRef);
   const texto = [
-    'Se adjunta el aviso de renovación del servicio.',
+    'Aviso de renovación de servicio.',
     `Número de solicitud: ${servicio.numero_solicitud || ''}`,
     `Número de pedido: ${servicio.numero_pedido || ''}`,
     `Proveedor: ${servicio.proveedor || ''}`,
     `Tipo de servicio: ${servicio.tipo_servicio || ''}`,
-    `Fecha referencia: ${servicio.fecha_referencia || servicio.fecha_primera_hoja || ''}`,
+    `Inicio: ${fechaInicio}`,
   ].join('\n');
-  const attachment = {
-    filename: nombrePdfAviso(servicio),
-    content: await generarPdfAvisoRenovacion(servicio)
-  };
 
-  const resultado = await enviarCorreoGenerico({ to: destinatarios, subject: asunto, text: texto, attachment });
+  const resultado = await enviarCorreoGenerico({ to: destinatarios, subject: asunto, text: texto, attachment: null });
   if (!resultado.enviado) {
     if (resultado.motivo === 'correo_no_configurado') {
       console.warn(`Aviso de servicio ${servicio.id} vencido, pero no hay proveedor de correo configurado.`);

@@ -1,5 +1,5 @@
-// v68: Reservas - normalizar fecha DD/MM/YYYY para disparar correo.
-const NOMBRE_CACHE = 'controles-v68';
+// v69: Servicios - correo de aviso en texto plano con fecha inicio.
+const NOMBRE_CACHE = 'controles-v69';
 const ARCHIVOS = [
   '/',
   '/index.html',

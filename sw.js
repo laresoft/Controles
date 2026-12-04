@@ -1,5 +1,5 @@
-// v69: Servicios - correo de aviso en texto plano con fecha inicio.
-const NOMBRE_CACHE = 'controles-v69';
+// v70: Reservas - permite varios correos de liberación.
+const NOMBRE_CACHE = 'controles-v70';
 const ARCHIVOS = [
   '/',
   '/index.html',

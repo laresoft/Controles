@@ -262,12 +262,25 @@ function esCorreoValido(valor) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(valor || '').trim());
 }
 
-function normalizarCorreoUnico(valor) {
-  const texto = normalizarTexto(valor);
+function normalizarListaCorreos(valor) {
+  const texto = String(valor || '').trim();
   if (!texto) return '';
-  if (texto.includes(',') || texto.includes(';') || /\s/.test(texto)) return null;
-  if (!esCorreoValido(texto)) return null;
-  return texto;
+  const partes = texto.split(/[,;\s]+/).map((c) => c.trim()).filter(Boolean);
+  if (!partes.length) return '';
+  const unicos = [];
+  for (const correo of partes) {
+    if (!esCorreoValido(correo)) return null;
+    if (!unicos.includes(correo)) unicos.push(correo);
+  }
+  return unicos.join(', ');
+}
+
+function normalizarCorreoUnico(valor) {
+  const lista = normalizarListaCorreos(valor);
+  if (lista === null) return null;
+  if (!lista) return '';
+  if (lista.includes(',')) return null;
+  return lista;
 }
 
 function fechaHoyAsuncion() {
@@ -770,12 +783,12 @@ async function enviarCorreoLiberacionReserva(reserva, correo) {
 }
 
 async function dispararCorreoLiberacionReserva(reserva, correo) {
-  const destino = normalizarCorreoUnico(correo);
+  const destino = normalizarListaCorreos(correo);
   const fechaReserva = String(normalizarFecha(reserva.fecha) || '');
   const hoy = fechaHoyAsuncion();
   console.log(`Reserva ${reserva.id}: evaluar correo liberación (fecha=${fechaReserva}, hoy=${hoy}, correo=${destino ? 'sí' : 'no'})`);
   if (!destino) {
-    const motivo = correo ? 'correo_invalido' : 'sin_correo';
+    const motivo = String(correo || '').trim() ? 'correo_invalido' : 'sin_correo';
     console.warn(`Correo de liberación no enviado para reserva ${reserva.id}: ${motivo}`);
     return { enviado: false, motivo };
   }
@@ -838,14 +851,14 @@ app.post('/api/reservas', async (req, res) => {
   const centro_coste = normalizarTexto(req.body.centro_coste);
   const destino = normalizarTexto(req.body.destino);
   const correoRaw = normalizarTexto(req.body.correo_liberacion);
-  const correo_liberacion = normalizarCorreoUnico(correoRaw);
+  const correo_liberacion = normalizarListaCorreos(correoRaw);
   if (!numero_reserva || !centro_coste || !destino) {
     return res.status(400).json({ error: 'Número de Reserva, Centro de Coste y Destino son obligatorios' });
   }
   if (!validarReserva(numero_reserva, centro_coste, destino, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
   if (correoRaw && !correo_liberacion) {
-    return res.status(400).json({ error: 'Correo: ingrese un solo correo válido' });
+    return res.status(400).json({ error: 'Correo: ingrese uno o más correos válidos (separados por coma)' });
   }
   const parseo = parsearMateriales(req.body);
   if (parseo.error) return res.status(400).json({ error: parseo.error });
@@ -882,14 +895,14 @@ app.put('/api/reservas/:id', async (req, res) => {
   const centro_coste = normalizarTexto(req.body.centro_coste);
   const destino = normalizarTexto(req.body.destino);
   const correoRaw = normalizarTexto(req.body.correo_liberacion);
-  const correo_liberacion = normalizarCorreoUnico(correoRaw);
+  const correo_liberacion = normalizarListaCorreos(correoRaw);
   if (!numero_reserva || !centro_coste || !destino) {
     return res.status(400).json({ error: 'Número de Reserva, Centro de Coste y Destino son obligatorios' });
   }
   if (!validarReserva(numero_reserva, centro_coste, destino, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
   if (correoRaw && !correo_liberacion) {
-    return res.status(400).json({ error: 'Correo: ingrese un solo correo válido' });
+    return res.status(400).json({ error: 'Correo: ingrese uno o más correos válidos (separados por coma)' });
   }
   const parseo = parsearMateriales(req.body);
   if (parseo.error) return res.status(400).json({ error: parseo.error });

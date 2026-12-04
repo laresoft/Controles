@@ -51,10 +51,11 @@
         </div>
         <form id="form-servicios" class="formulario">
           <input type="hidden" name="id">
+          <label>N° SOLICITUD<input name="numero_solicitud" required></label>
           <label>N° PEDIDO<input name="numero_pedido" required></label>
           <label>PROVEEDOR<input name="proveedor" required></label>
           <label>TIPO SERVICIO<input name="tipo_servicio" required></label>
-          <label>FECHA 1ª HOJA<input name="fecha_primera_hoja" type="date" required></label>
+          <label>FECHA REFERENCIA<input name="fecha_referencia" type="date" required></label>
           <label>Correos avisos<textarea name="correos" rows="3" cols="40" aria-label="Correos electrónicos"></textarea></label>
           <div class="acciones-form">
             <button type="submit" class="btn-primario" id="btn-submit-servicios">Guardar</button>
@@ -65,7 +66,7 @@
       <div class="tarjeta">
         <div class="tabla-contenedor">
           <table>
-            <thead><tr><th>N° PEDIDO</th><th>PROVEEDOR</th><th>TIPO SERVICIO</th><th>FECHA 1ª HOJA</th><th>AVISO</th><th>CONTADOR</th><th>CORREOS</th><th>Acciones</th></tr></thead>
+            <thead><tr><th>N° SOLICITUD</th><th>N° PEDIDO</th><th>PROVEEDOR</th><th>TIPO SERVICIO</th><th>FECHA REFERENCIA</th><th>AVISO</th><th>CONTADOR</th><th>CORREOS</th><th>Acciones</th></tr></thead>
             <tbody id="tbody-servicios"></tbody>
           </table>
         </div>

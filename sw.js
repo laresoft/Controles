@@ -1,5 +1,5 @@
-// v62: Pedidos - guardar como nuevo desde edición con validación de cambios.
-const NOMBRE_CACHE = 'controles-v62';
+// v63: Servicios - N° Solicitud, fecha referencia y validación alfanumérica.
+const NOMBRE_CACHE = 'controles-v63';
 const ARCHIVOS = [
   '/',
   '/index.html',

@@ -79,7 +79,8 @@ function normalizarFecha(valor) {
   return texto;
 }
 
-const SELECT_SERVICIO = `id, numero_pedido, proveedor, tipo_servicio,
+const SELECT_SERVICIO = `id, numero_solicitud, numero_pedido, proveedor, tipo_servicio,
+  TO_CHAR(fecha_primera_hoja, 'DD/MM/YYYY') AS fecha_referencia,
   TO_CHAR(fecha_primera_hoja, 'DD/MM/YYYY') AS fecha_primera_hoja,
   TO_CHAR(aviso_fecha, 'DD/MM/YYYY') AS aviso_fecha,
   aviso_cantidad, aviso_unidad, aviso_correo, correos, contador_dias, aviso_enviado_en, creado_en`;
@@ -146,6 +147,7 @@ async function inicializarDb() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS servicios (
       id BIGSERIAL PRIMARY KEY,
+      numero_solicitud TEXT,
       numero_pedido TEXT NOT NULL,
       proveedor TEXT NOT NULL,
       tipo_servicio TEXT NOT NULL,
@@ -192,6 +194,7 @@ async function inicializarDb() {
       creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
+    ALTER TABLE servicios ADD COLUMN IF NOT EXISTS numero_solicitud TEXT;
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_fecha DATE;
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_cantidad INTEGER;
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_unidad TEXT;
@@ -278,10 +281,11 @@ function generarPdfAvisoRenovacion(servicio) {
     doc.moveDown(1.5);
     doc.fontSize(12);
     const filas = [
+      ['N° Solicitud', servicio.numero_solicitud || ''],
       ['N° Pedido', servicio.numero_pedido || ''],
       ['Proveedor', servicio.proveedor || ''],
       ['Tipo Servicio', servicio.tipo_servicio || ''],
-      ['Fecha 1 Hoja', servicio.fecha_primera_hoja || '']
+      ['Fecha Referencia', servicio.fecha_referencia || servicio.fecha_primera_hoja || '']
     ];
     for (const [etiqueta, valor] of filas) {
       doc.font('Helvetica-Bold').text(`${etiqueta}: `, { continued: true });
@@ -384,10 +388,11 @@ async function enviarAvisoServicio(servicio) {
   const asunto = 'Aviso: Renovación de Servicio';
   const texto = [
     'Se adjunta el aviso de renovación del servicio.',
+    `Número de solicitud: ${servicio.numero_solicitud || ''}`,
     `Número de pedido: ${servicio.numero_pedido || ''}`,
     `Proveedor: ${servicio.proveedor || ''}`,
     `Tipo de servicio: ${servicio.tipo_servicio || ''}`,
-    `Fecha 1ª hoja: ${servicio.fecha_primera_hoja || ''}`,
+    `Fecha referencia: ${servicio.fecha_referencia || servicio.fecha_primera_hoja || ''}`,
   ].join('\n');
   const attachment = {
     filename: nombrePdfAviso(servicio),
@@ -454,24 +459,38 @@ app.get('/api/servicios', async (_req, res) => {
   } catch (error) { manejarError(res, error); }
 });
 
+function validarServicio(numero_solicitud, numero_pedido, res) {
+  if (!/^[A-Za-z0-9]+$/.test(numero_solicitud)) {
+    res.status(400).json({ error: 'Número de Solicitud: solo letras y números' });
+    return false;
+  }
+  if (!/^[A-Za-z0-9]+$/.test(numero_pedido)) {
+    res.status(400).json({ error: 'Número de Pedido: solo letras y números' });
+    return false;
+  }
+  return true;
+}
+
 app.post('/api/servicios', async (req, res) => {
+  const numero_solicitud = normalizarTexto(req.body.numero_solicitud);
   const numero_pedido = normalizarTexto(req.body.numero_pedido);
   const proveedor = normalizarTexto(req.body.proveedor);
   const tipo_servicio = normalizarTexto(req.body.tipo_servicio);
-  const fecha_primera_hoja = normalizarFecha(req.body.fecha_primera_hoja);
+  const fecha_referencia = normalizarFecha(req.body.fecha_referencia || req.body.fecha_primera_hoja);
   const correos = normalizarTexto(req.body.correos || '').split(',').map(c => c.trim()).filter(c => c).join(', ');
-  if (!numero_pedido || !proveedor || !tipo_servicio) {
-    return res.status(400).json({ error: 'Número de Pedido, Proveedor y Tipo de Servicio son obligatorios' });
+  if (!numero_solicitud || !numero_pedido || !proveedor || !tipo_servicio) {
+    return res.status(400).json({ error: 'N° Solicitud, N° Pedido, Proveedor y Tipo de Servicio son obligatorios' });
   }
-  if (!fecha_primera_hoja) {
-    return res.status(400).json({ error: 'Fecha primera hoja de servicio obligatoria o inválida' });
+  if (!validarServicio(numero_solicitud, numero_pedido, res)) return;
+  if (!fecha_referencia) {
+    return res.status(400).json({ error: 'Fecha referencia obligatoria o inválida' });
   }
   try {
     const { rows } = await pool.query(
-      `INSERT INTO servicios (numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, correos)
-       VALUES ($1,$2,$3,$4,$5)
+      `INSERT INTO servicios (numero_solicitud, numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, correos)
+       VALUES ($1,$2,$3,$4,$5,$6)
        RETURNING ${SELECT_SERVICIO}`,
-      [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, correos || null]
+      [numero_solicitud, numero_pedido, proveedor, tipo_servicio, fecha_referencia, correos || null]
     );
     res.status(201).json(conContadorActual(rows[0]));
   } catch (error) { manejarError(res, error); }
@@ -480,16 +499,18 @@ app.post('/api/servicios', async (req, res) => {
 app.put('/api/servicios/:id', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
+  const numero_solicitud = normalizarTexto(req.body.numero_solicitud);
   const numero_pedido = normalizarTexto(req.body.numero_pedido);
   const proveedor = normalizarTexto(req.body.proveedor);
   const tipo_servicio = normalizarTexto(req.body.tipo_servicio);
-  const fecha_primera_hoja = normalizarFecha(req.body.fecha_primera_hoja);
+  const fecha_referencia = normalizarFecha(req.body.fecha_referencia || req.body.fecha_primera_hoja);
   const correos = normalizarTexto(req.body.correos || '').split(',').map(c => c.trim()).filter(c => c).join(', ');
-  if (!numero_pedido || !proveedor || !tipo_servicio) {
-    return res.status(400).json({ error: 'Número de Pedido, Proveedor y Tipo de Servicio son obligatorios' });
+  if (!numero_solicitud || !numero_pedido || !proveedor || !tipo_servicio) {
+    return res.status(400).json({ error: 'N° Solicitud, N° Pedido, Proveedor y Tipo de Servicio son obligatorios' });
   }
-  if (!fecha_primera_hoja) {
-    return res.status(400).json({ error: 'Fecha primera hoja de servicio obligatoria o inválida' });
+  if (!validarServicio(numero_solicitud, numero_pedido, res)) return;
+  if (!fecha_referencia) {
+    return res.status(400).json({ error: 'Fecha referencia obligatoria o inválida' });
   }
   try {
     const { rows: actuales } = await pool.query(
@@ -498,15 +519,15 @@ app.put('/api/servicios/:id', async (req, res) => {
     if (!actuales.length) return res.status(404).json({ error: 'Servicio no encontrado' });
     const actual = actuales[0];
     const avisoFecha = actual.aviso_cantidad && actual.aviso_unidad
-      ? calcularFechaAviso(fecha_primera_hoja, actual.aviso_cantidad, actual.aviso_unidad)
+      ? calcularFechaAviso(fecha_referencia, actual.aviso_cantidad, actual.aviso_unidad)
       : actual.aviso_fecha;
     const contadorDias = calcularContadorDias(avisoFecha);
     const avisoEnviadoEn = avisoFecha && actual.aviso_fecha && String(avisoFecha) !== String(actual.aviso_fecha).slice(0, 10) ? null : actual.aviso_enviado_en;
     const { rows } = await pool.query(
-      `UPDATE servicios SET numero_pedido=$1, proveedor=$2, tipo_servicio=$3, fecha_primera_hoja=$4, aviso_fecha=$5, aviso_correo=$6, correos=$7, contador_dias=$8, aviso_enviado_en=$9
-       WHERE id=$10
+      `UPDATE servicios SET numero_solicitud=$1, numero_pedido=$2, proveedor=$3, tipo_servicio=$4, fecha_primera_hoja=$5, aviso_fecha=$6, aviso_correo=$7, correos=$8, contador_dias=$9, aviso_enviado_en=$10
+       WHERE id=$11
        RETURNING ${SELECT_SERVICIO}`,
-      [numero_pedido, proveedor, tipo_servicio, fecha_primera_hoja, avisoFecha, actual.aviso_correo, correos || null, contadorDias, avisoEnviadoEn, id]
+      [numero_solicitud, numero_pedido, proveedor, tipo_servicio, fecha_referencia, avisoFecha, actual.aviso_correo, correos || null, contadorDias, avisoEnviadoEn, id]
     );
     res.json(conContadorActual(rows[0]));
   } catch (error) { manejarError(res, error); }
@@ -530,7 +551,7 @@ app.put('/api/servicios/:id/aviso', async (req, res) => {
     if (!actuales.length) return res.status(404).json({ error: 'Servicio no encontrado' });
     const avisoFecha = calcularFechaAviso(actuales[0].fecha_primera_hoja, cantidad, unidad);
     if (!avisoFecha) {
-      return res.status(400).json({ error: 'El servicio no tiene una fecha de primera hoja válida' });
+      return res.status(400).json({ error: 'El servicio no tiene una fecha de referencia válida' });
     }
     const contadorDias = calcularContadorDias(avisoFecha);
     const actual = actuales[0];

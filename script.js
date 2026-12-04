@@ -99,8 +99,8 @@ const CATEGORIAS = {
     endpoint: '/api/servicios',
     tbody: 'tbody-servicios',
     form: 'form-servicios',
-    campos: ['numero_pedido', 'proveedor', 'tipo_servicio', 'fecha_primera_hoja', 'correos'],
-    columnas: ['numero_pedido', 'proveedor', 'tipo_servicio', 'fecha_primera_hoja', 'aviso', 'contador_dias', 'correos']
+    campos: ['numero_solicitud', 'numero_pedido', 'proveedor', 'tipo_servicio', 'fecha_referencia', 'correos'],
+    columnas: ['numero_solicitud', 'numero_pedido', 'proveedor', 'tipo_servicio', 'fecha_referencia', 'aviso', 'contador_dias', 'correos']
   },
   reservas: {
     endpoint: '/api/reservas',
@@ -164,10 +164,12 @@ async function api(ruta, opciones = {}) {
 
 function etiquetaColumna(col) {
   const etiquetas = {
+    numero_solicitud: 'N° SOLICITUD',
     numero_pedido: 'N° PEDIDO',
     proveedor: 'PROVEEDOR',
     tipo_servicio: 'TIPO SERVICIO',
-    fecha_primera_hoja: 'FECHA 1ª HOJA',
+    fecha_referencia: 'FECHA REFERENCIA',
+    fecha_primera_hoja: 'FECHA REFERENCIA',
     aviso: 'AVISO',
     contador_dias: 'CONTADOR',
     correos: 'CORREOS',
@@ -344,13 +346,20 @@ async function guardar(cat, event) {
 
   // Validaciones específicas por categoría
   if (cat === 'servicios') {
+    const numero_solicitud = form.querySelector('input[name="numero_solicitud"]').value.trim();
     const numero_pedido = form.querySelector('input[name="numero_pedido"]').value.trim();
     const proveedor = form.querySelector('input[name="proveedor"]').value.trim();
     const tipo_servicio = form.querySelector('input[name="tipo_servicio"]').value.trim();
 
+    if (!numero_solicitud || !soloLetrasNumeros(numero_solicitud)) {
+      mostrarMensaje('Número de Solicitud: solo letras y números', 'error');
+      form.querySelector('input[name="numero_solicitud"]').focus();
+      return;
+    }
+
     // Número de Pedido: solo letras y números, sin espacios
     if (!numero_pedido || !soloLetrasNumeros(numero_pedido)) {
-      mostrarMensaje('Número de Pedido: solo letras y números, sin espacios', 'error');
+      mostrarMensaje('Número de Pedido: solo letras y números', 'error');
       form.querySelector('input[name="numero_pedido"]').focus();
       return;
     }
@@ -719,6 +728,18 @@ function prellenarCorreosServicios(form) {
   }
 }
 
+function configurarCamposServicios(form) {
+  const numeroSolicitud = form.querySelector('input[name="numero_solicitud"]');
+  const numeroPedido = form.querySelector('input[name="numero_pedido"]');
+  [numeroSolicitud, numeroPedido].forEach((input) => {
+    if (!input) return;
+    input.addEventListener('input', () => {
+      const limpio = input.value.replace(/[^A-Za-z0-9]/g, '');
+      if (limpio !== input.value) input.value = limpio;
+    });
+  });
+}
+
 const SOLICITANTES_PEDIDOS = ['Fernando Saracho', 'Lester Regalado'];
 let pedidoEdicionOriginal = null;
 
@@ -1043,6 +1064,7 @@ function configurarCategoria(cat) {
   const form = document.getElementById(cfg.form);
   if (!form) return;
   limitarFechas(form);
+  if (cat === 'servicios') configurarCamposServicios(form);
   if (cat === 'reservas') configurarCamposReservas(form);
   if (cat === 'pedidos') configurarCamposPedidos(form);
   form.addEventListener('submit', (e) => guardar(cat, e));

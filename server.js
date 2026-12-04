@@ -403,13 +403,6 @@ async function enviarPorSendGrid({ from, to, subject, text, attachment }) {
 async function enviarAvisoServicio(servicio) {
   const destinatarios = normalizarCorreos(servicio.correos);
   if (!destinatarios) return { enviado: false, motivo: 'sin_correos' };
-  const config = obtenerConfigCorreo();
-  if (!config) {
-    console.warn(`Aviso de servicio ${servicio.id} vencido, pero no hay proveedor de correo configurado.`);
-    return { enviado: false, motivo: 'correo_no_configurado', destinatarios };
-  }
-  const from = config.from;
-  if (!from) return { enviado: false, motivo: 'falta_remitente', destinatarios };
   const asunto = 'Aviso: Renovación de Servicio';
   const texto = [
     'Se adjunta el aviso de renovación del servicio.',
@@ -424,22 +417,16 @@ async function enviarAvisoServicio(servicio) {
     content: await generarPdfAvisoRenovacion(servicio)
   };
 
-  if (config.proveedor === 'brevo') {
-    await enviarPorBrevo({ from, to: destinatarios, subject: asunto, text: texto, attachment });
-  } else if (config.proveedor === 'smtp') {
-    const transportador = crearTransportadorCorreo();
-    if (!transportador) return { enviado: false, motivo: 'smtp_no_configurado', destinatarios };
-    await transportador.sendMail({ from, to: destinatarios, subject: asunto, text: texto, attachments: [{ filename: attachment.filename, content: attachment.content, contentType: 'application/pdf' }] });
-  } else if (config.proveedor === 'resend') {
-    await enviarPorResend({ from, to: destinatarios, subject: asunto, text: texto, attachment });
-  } else if (config.proveedor === 'sendgrid') {
-    await enviarPorSendGrid({ from, to: destinatarios, subject: asunto, text: texto, attachment });
-  } else {
-    return { enviado: false, motivo: 'correo_no_configurado', destinatarios };
+  const resultado = await enviarCorreoGenerico({ to: destinatarios, subject: asunto, text: texto, attachment });
+  if (!resultado.enviado) {
+    if (resultado.motivo === 'correo_no_configurado') {
+      console.warn(`Aviso de servicio ${servicio.id} vencido, pero no hay proveedor de correo configurado.`);
+    }
+    return { ...resultado, destinatarios };
   }
 
   await pool.query('UPDATE servicios SET aviso_enviado_en = NOW() WHERE id = $1 AND aviso_enviado_en IS NULL', [servicio.id]);
-  return { enviado: true, destinatarios, proveedor: config.proveedor };
+  return { ...resultado, destinatarios };
 }
 
 async function revisarAvisosVencidos() {
@@ -722,14 +709,33 @@ function formatearCantidadServidor(valor) {
   return n.toFixed(3).replace(/\.?0+$/, '').replace('.', ',');
 }
 
-async function enviarCorreoLiberacionReserva(reserva, correo) {
+async function enviarCorreoGenerico({ to, subject, text, attachment }) {
+  const destinatarios = normalizarCorreos(to);
+  if (!destinatarios) return { enviado: false, motivo: 'sin_correos' };
   const config = obtenerConfigCorreo();
-  if (!config) {
-    console.warn(`Reserva ${reserva.id}: correo de liberación no enviado (correo no configurado).`);
-    return { enviado: false, motivo: 'correo_no_configurado' };
-  }
+  if (!config) return { enviado: false, motivo: 'correo_no_configurado', destinatarios };
   const from = config.from;
-  if (!from) return { enviado: false, motivo: 'falta_remitente' };
+  if (!from) return { enviado: false, motivo: 'falta_remitente', destinatarios };
+
+  if (config.proveedor === 'brevo') {
+    await enviarPorBrevo({ from, to: destinatarios, subject, text, attachment });
+  } else if (config.proveedor === 'smtp') {
+    const transportador = crearTransportadorCorreo();
+    if (!transportador) return { enviado: false, motivo: 'smtp_no_configurado', destinatarios };
+    const mail = { from, to: destinatarios, subject, text };
+    if (attachment) mail.attachments = [{ filename: attachment.filename, content: attachment.content, contentType: 'application/pdf' }];
+    await transportador.sendMail(mail);
+  } else if (config.proveedor === 'resend') {
+    await enviarPorResend({ from, to: destinatarios, subject, text, attachment });
+  } else if (config.proveedor === 'sendgrid') {
+    await enviarPorSendGrid({ from, to: destinatarios, subject, text, attachment });
+  } else {
+    return { enviado: false, motivo: 'correo_no_configurado', destinatarios };
+  }
+  return { enviado: true, destinatarios, proveedor: config.proveedor };
+}
+
+async function enviarCorreoLiberacionReserva(reserva, correo) {
   const asunto = 'Liberación de Reserva';
   const texto = [
     'Se registró una reserva con fecha actual.',
@@ -742,21 +748,7 @@ async function enviarCorreoLiberacionReserva(reserva, correo) {
     'Materiales:',
     textoMaterialesReserva(reserva.materiales || [])
   ].join('\n');
-
-  if (config.proveedor === 'brevo') {
-    await enviarPorBrevo({ from, to: correo, subject: asunto, text: texto, attachment: null });
-  } else if (config.proveedor === 'smtp') {
-    const transportador = crearTransportadorCorreo();
-    if (!transportador) return { enviado: false, motivo: 'smtp_no_configurado' };
-    await transportador.sendMail({ from, to: correo, subject: asunto, text: texto });
-  } else if (config.proveedor === 'resend') {
-    await enviarPorResend({ from, to: correo, subject: asunto, text: texto, attachment: null });
-  } else if (config.proveedor === 'sendgrid') {
-    await enviarPorSendGrid({ from, to: correo, subject: asunto, text: texto, attachment: null });
-  } else {
-    return { enviado: false, motivo: 'correo_no_configurado' };
-  }
-  return { enviado: true, proveedor: config.proveedor };
+  return enviarCorreoGenerico({ to: correo, subject: asunto, text: texto, attachment: null });
 }
 
 async function dispararCorreoLiberacionReserva(reserva, correo) {

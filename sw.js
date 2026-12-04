@@ -1,5 +1,5 @@
-// v66: Reservas - logs explícitos de disparo de correo de liberación.
-const NOMBRE_CACHE = 'controles-v66';
+// v67: Reservas - envío de correo usa misma config que Servicios.
+const NOMBRE_CACHE = 'controles-v67';
 const ARCHIVOS = [
   '/',
   '/index.html',

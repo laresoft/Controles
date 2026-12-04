@@ -761,8 +761,16 @@ async function enviarCorreoLiberacionReserva(reserva, correo) {
 
 async function dispararCorreoLiberacionReserva(reserva, correo) {
   const destino = normalizarCorreoUnico(correo);
-  if (!destino) return { enviado: false, motivo: 'sin_correo' };
-  if (String(normalizarFecha(reserva.fecha) || '') !== fechaHoyAsuncion()) {
+  const fechaReserva = String(normalizarFecha(reserva.fecha) || '');
+  const hoy = fechaHoyAsuncion();
+  console.log(`Reserva ${reserva.id}: evaluar correo liberación (fecha=${fechaReserva}, hoy=${hoy}, correo=${destino ? 'sí' : 'no'})`);
+  if (!destino) {
+    const motivo = correo ? 'correo_invalido' : 'sin_correo';
+    console.warn(`Correo de liberación no enviado para reserva ${reserva.id}: ${motivo}`);
+    return { enviado: false, motivo };
+  }
+  if (fechaReserva !== hoy) {
+    console.warn(`Correo de liberación no enviado para reserva ${reserva.id}: fecha_no_actual`);
     return { enviado: false, motivo: 'fecha_no_actual' };
   }
   try {

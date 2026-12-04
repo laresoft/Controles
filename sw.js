@@ -1,5 +1,5 @@
-// v65: Reservas - recordar último correo de liberación y log de envío.
-const NOMBRE_CACHE = 'controles-v65';
+// v66: Reservas - logs explícitos de disparo de correo de liberación.
+const NOMBRE_CACHE = 'controles-v66';
 const ARCHIVOS = [
   '/',
   '/index.html',

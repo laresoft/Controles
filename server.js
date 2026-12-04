@@ -208,6 +208,7 @@ async function inicializarDb() {
 
     ALTER TABLE reservas ALTER COLUMN descripcion_material DROP NOT NULL;
     ALTER TABLE reservas ALTER COLUMN codigo DROP NOT NULL;
+    ALTER TABLE reservas ADD COLUMN IF NOT EXISTS correo_liberacion TEXT;
     INSERT INTO reserva_materiales (reserva_id, cantidad, unidad, descripcion, codigo, orden)
     SELECT r.id, 1, 'u',
            COALESCE(NULLIF(TRIM(r.descripcion_material), ''), 'Sin descripción'),
@@ -235,6 +236,27 @@ function normalizarCorreos(valor) {
     .map((c) => c.trim())
     .filter(Boolean)
     .join(', ');
+}
+
+function esCorreoValido(valor) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(valor || '').trim());
+}
+
+function normalizarCorreoUnico(valor) {
+  const texto = normalizarTexto(valor);
+  if (!texto) return '';
+  if (texto.includes(',') || texto.includes(';') || /\s/.test(texto)) return null;
+  if (!esCorreoValido(texto)) return null;
+  return texto;
+}
+
+function fechaHoyAsuncion() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Asuncion',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date());
 }
 
 function obtenerConfigCorreo() {
@@ -306,6 +328,13 @@ async function enviarPorBrevo({ from, to, subject, text, attachment }) {
   const fromEmail = process.env.BREVO_FROM_EMAIL || from;
   const fromName = process.env.BREVO_FROM_NAME;
   const sender = fromName ? { email: fromEmail, name: fromName } : { email: fromEmail };
+  const body = {
+    sender,
+    to: to.split(',').map((email) => ({ email: email.trim() })).filter((d) => d.email),
+    subject,
+    textContent: text
+  };
+  if (attachment) body.attachment = [{ content: attachment.content.toString('base64'), name: attachment.filename }];
   const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: {
@@ -313,13 +342,7 @@ async function enviarPorBrevo({ from, to, subject, text, attachment }) {
       'Content-Type': 'application/json',
       accept: 'application/json'
     },
-    body: JSON.stringify({
-      sender,
-      to: to.split(',').map((email) => ({ email: email.trim() })).filter((d) => d.email),
-      subject,
-      textContent: text,
-      attachment: [{ content: attachment.content.toString('base64'), name: attachment.filename }]
-    })
+    body: JSON.stringify(body)
   });
   if (!resp.ok) {
     let detalle = '';
@@ -330,19 +353,20 @@ async function enviarPorBrevo({ from, to, subject, text, attachment }) {
 
 async function enviarPorResend({ from, to, subject, text, attachment }) {
   const apiKey = process.env.RESEND_API_KEY;
+  const body = {
+    from,
+    to: to.split(',').map((c) => c.trim()).filter(Boolean),
+    subject,
+    text
+  };
+  if (attachment) body.attachments = [{ filename: attachment.filename, content: attachment.content.toString('base64') }];
   const resp = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({
-      from,
-      to: to.split(',').map((c) => c.trim()).filter(Boolean),
-      subject,
-      text,
-      attachments: [{ filename: attachment.filename, content: attachment.content.toString('base64') }]
-    })
+    body: JSON.stringify(body)
   });
   if (!resp.ok) {
     let detalle = '';
@@ -354,19 +378,20 @@ async function enviarPorResend({ from, to, subject, text, attachment }) {
 async function enviarPorSendGrid({ from, to, subject, text, attachment }) {
   const apiKey = process.env.SENDGRID_API_KEY;
   const personalizations = [{ to: to.split(',').map((email) => ({ email: email.trim() })).filter((d) => d.email) }];
+  const body = {
+    personalizations,
+    from: { email: from },
+    subject,
+    content: [{ type: 'text/plain', value: text }]
+  };
+  if (attachment) body.attachments = [{ content: attachment.content.toString('base64'), filename: attachment.filename, type: 'application/pdf', disposition: 'attachment' }];
   const resp = await fetch('https://api.sendgrid.com/v3/mail/send', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({
-      personalizations,
-      from: { email: from },
-      subject,
-      content: [{ type: 'text/plain', value: text }],
-      attachments: [{ content: attachment.content.toString('base64'), filename: attachment.filename, type: 'application/pdf', disposition: 'attachment' }]
-    })
+    body: JSON.stringify(body)
   });
   if (!resp.ok) {
     let detalle = '';
@@ -683,6 +708,71 @@ function reservaConMateriales(reserva, materiales) {
   };
 }
 
+function textoMaterialesReserva(materiales) {
+  return (materiales || []).map((m, i) => {
+    const cantidad = formatearCantidadServidor(m.cantidad);
+    return `${i + 1}. Cantidad: ${cantidad}\n   Unidad: ${m.unidad || ''}\n   Descripción: ${m.descripcion || ''}\n   Código: ${m.codigo || ''}`;
+  }).join('\n\n');
+}
+
+function formatearCantidadServidor(valor) {
+  const n = Number(valor);
+  if (!Number.isFinite(n)) return String(valor ?? '');
+  if (Number.isInteger(n)) return String(n);
+  return n.toFixed(3).replace(/\.?0+$/, '').replace('.', ',');
+}
+
+async function enviarCorreoLiberacionReserva(reserva, correo) {
+  const config = obtenerConfigCorreo();
+  if (!config) {
+    console.warn(`Reserva ${reserva.id}: correo de liberación no enviado (correo no configurado).`);
+    return { enviado: false, motivo: 'correo_no_configurado' };
+  }
+  const from = config.from;
+  if (!from) return { enviado: false, motivo: 'falta_remitente' };
+  const asunto = 'Liberación de Reserva';
+  const texto = [
+    'Se registró una reserva con fecha actual.',
+    '',
+    `Fecha: ${reserva.fecha || ''}`,
+    `Número de reserva: ${reserva.numero_reserva || ''}`,
+    `Centro de coste: ${reserva.centro_coste || ''}`,
+    `Destino: ${reserva.destino || ''}`,
+    '',
+    'Materiales:',
+    textoMaterialesReserva(reserva.materiales || [])
+  ].join('\n');
+
+  if (config.proveedor === 'brevo') {
+    await enviarPorBrevo({ from, to: correo, subject: asunto, text: texto, attachment: null });
+  } else if (config.proveedor === 'smtp') {
+    const transportador = crearTransportadorCorreo();
+    if (!transportador) return { enviado: false, motivo: 'smtp_no_configurado' };
+    await transportador.sendMail({ from, to: correo, subject: asunto, text: texto });
+  } else if (config.proveedor === 'resend') {
+    await enviarPorResend({ from, to: correo, subject: asunto, text: texto, attachment: null });
+  } else if (config.proveedor === 'sendgrid') {
+    await enviarPorSendGrid({ from, to: correo, subject: asunto, text: texto, attachment: null });
+  } else {
+    return { enviado: false, motivo: 'correo_no_configurado' };
+  }
+  return { enviado: true, proveedor: config.proveedor };
+}
+
+async function dispararCorreoLiberacionReserva(reserva, correo) {
+  const destino = normalizarCorreoUnico(correo);
+  if (!destino) return { enviado: false, motivo: 'sin_correo' };
+  if (String(normalizarFecha(reserva.fecha) || '') !== fechaHoyAsuncion()) {
+    return { enviado: false, motivo: 'fecha_no_actual' };
+  }
+  try {
+    return await enviarCorreoLiberacionReserva(reserva, destino);
+  } catch (error) {
+    console.error(`No se pudo enviar correo de liberación de reserva ${reserva.id}:`, error.message);
+    return { enviado: false, motivo: 'error_envio' };
+  }
+}
+
 async function cargarMaterialesReservas(ids) {
   const mapa = new Map();
   if (!ids.length) return mapa;
@@ -710,7 +800,7 @@ app.get('/api/reservas', async (_req, res) => {
   try {
     const { rows } = await pool.query(
       `SELECT id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_reserva, centro_coste, destino,
-              descripcion_material, codigo, creado_en
+              correo_liberacion, descripcion_material, codigo, creado_en
        FROM reservas ORDER BY id DESC`
     );
     const mapa = await cargarMaterialesReservas(rows.map((r) => r.id));
@@ -723,11 +813,16 @@ app.post('/api/reservas', async (req, res) => {
   const numero_reserva = normalizarTexto(req.body.numero_reserva);
   const centro_coste = normalizarTexto(req.body.centro_coste);
   const destino = normalizarTexto(req.body.destino);
+  const correoRaw = normalizarTexto(req.body.correo_liberacion);
+  const correo_liberacion = normalizarCorreoUnico(correoRaw);
   if (!numero_reserva || !centro_coste || !destino) {
     return res.status(400).json({ error: 'Número de Reserva, Centro de Coste y Destino son obligatorios' });
   }
   if (!validarReserva(numero_reserva, centro_coste, destino, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
+  if (correoRaw && !correo_liberacion) {
+    return res.status(400).json({ error: 'Correo: ingrese un solo correo válido' });
+  }
   const parseo = parsearMateriales(req.body);
   if (parseo.error) return res.status(400).json({ error: parseo.error });
 
@@ -735,16 +830,18 @@ app.post('/api/reservas', async (req, res) => {
   try {
     await client.query('BEGIN');
     const { rows } = await client.query(
-      `INSERT INTO reservas (fecha, numero_reserva, centro_coste, destino)
-       VALUES ($1,$2,$3,$4)
+      `INSERT INTO reservas (fecha, numero_reserva, centro_coste, destino, correo_liberacion)
+       VALUES ($1,$2,$3,$4,$5)
        RETURNING id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_reserva, centro_coste, destino,
-                 descripcion_material, codigo, creado_en`,
-      [fecha, numero_reserva, centro_coste, destino]
+                 correo_liberacion, descripcion_material, codigo, creado_en`,
+      [fecha, numero_reserva, centro_coste, destino, correo_liberacion || null]
     );
     const reserva = rows[0];
     await guardarMateriales(client, reserva.id, parseo.materiales);
     await client.query('COMMIT');
-    res.status(201).json(reservaConMateriales(reserva, parseo.materiales));
+    const respuesta = reservaConMateriales(reserva, parseo.materiales);
+    await dispararCorreoLiberacionReserva(respuesta, correo_liberacion);
+    res.status(201).json(respuesta);
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     manejarError(res, error);
@@ -760,11 +857,16 @@ app.put('/api/reservas/:id', async (req, res) => {
   const numero_reserva = normalizarTexto(req.body.numero_reserva);
   const centro_coste = normalizarTexto(req.body.centro_coste);
   const destino = normalizarTexto(req.body.destino);
+  const correoRaw = normalizarTexto(req.body.correo_liberacion);
+  const correo_liberacion = normalizarCorreoUnico(correoRaw);
   if (!numero_reserva || !centro_coste || !destino) {
     return res.status(400).json({ error: 'Número de Reserva, Centro de Coste y Destino son obligatorios' });
   }
   if (!validarReserva(numero_reserva, centro_coste, destino, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
+  if (correoRaw && !correo_liberacion) {
+    return res.status(400).json({ error: 'Correo: ingrese un solo correo válido' });
+  }
   const parseo = parsearMateriales(req.body);
   if (parseo.error) return res.status(400).json({ error: parseo.error });
 
@@ -772,11 +874,11 @@ app.put('/api/reservas/:id', async (req, res) => {
   try {
     await client.query('BEGIN');
     const { rows } = await client.query(
-      `UPDATE reservas SET fecha=$1, numero_reserva=$2, centro_coste=$3, destino=$4
-       WHERE id=$5
+      `UPDATE reservas SET fecha=$1, numero_reserva=$2, centro_coste=$3, destino=$4, correo_liberacion=$5
+       WHERE id=$6
        RETURNING id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_reserva, centro_coste, destino,
-                 descripcion_material, codigo, creado_en`,
-      [fecha, numero_reserva, centro_coste, destino, id]
+                 correo_liberacion, descripcion_material, codigo, creado_en`,
+      [fecha, numero_reserva, centro_coste, destino, correo_liberacion || null, id]
     );
     if (!rows[0]) {
       await client.query('ROLLBACK');
@@ -784,7 +886,9 @@ app.put('/api/reservas/:id', async (req, res) => {
     }
     await guardarMateriales(client, id, parseo.materiales);
     await client.query('COMMIT');
-    res.json(reservaConMateriales(rows[0], parseo.materiales));
+    const respuesta = reservaConMateriales(rows[0], parseo.materiales);
+    await dispararCorreoLiberacionReserva(respuesta, correo_liberacion);
+    res.json(respuesta);
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     manejarError(res, error);

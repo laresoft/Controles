@@ -106,7 +106,7 @@ const CATEGORIAS = {
     endpoint: '/api/reservas',
     tbody: 'tbody-reservas',
     form: 'form-reservas',
-    campos: ['fecha', 'numero_reserva', 'centro_coste', 'destino'],
+    campos: ['fecha', 'numero_reserva', 'centro_coste', 'destino', 'correo_liberacion'],
     columnas: ['fecha', 'numero_reserva', 'centro_coste', 'destino', 'materiales']
   },
   pedidos: {

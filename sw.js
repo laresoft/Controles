@@ -1,5 +1,5 @@
-// v63: Servicios - N° Solicitud, fecha referencia y validación alfanumérica.
-const NOMBRE_CACHE = 'controles-v63';
+// v64: Reservas - correo de liberación al guardar con fecha actual.
+const NOMBRE_CACHE = 'controles-v64';
 const ARCHIVOS = [
   '/',
   '/index.html',

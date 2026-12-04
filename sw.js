@@ -1,5 +1,5 @@
-// v61: Pedidos - labels mayúscula, número alfanumérico, solicitante y tipo solicitud.
-const NOMBRE_CACHE = 'controles-v61';
+// v62: Pedidos - guardar como nuevo desde edición con validación de cambios.
+const NOMBRE_CACHE = 'controles-v62';
 const ARCHIVOS = [
   '/',
   '/index.html',

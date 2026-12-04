@@ -302,7 +302,10 @@ function limpiarForm(cat) {
   form.reset();
   form.querySelector('[name="id"]').value = '';
   if (cat === 'servicios') prellenarCorreosServicios(form);
-  if (cat === 'reservas') limpiarMateriales();
+  if (cat === 'reservas') {
+    limpiarMateriales();
+    prellenarCorreoReserva(form);
+  }
   if (cat === 'pedidos') {
     limpiarCamposPedidos(form);
     pedidoEdicionOriginal = null;
@@ -451,6 +454,9 @@ async function guardar(cat, event) {
     await api(ruta, { method: metodo, body: JSON.stringify(body) });
     if (cat === 'servicios' && body.correos) {
       localStorage.setItem('ultimosCorreosServicios', body.correos);
+    }
+    if (cat === 'reservas' && body.correo_liberacion) {
+      localStorage.setItem('ultimoCorreoLiberacionReserva', String(body.correo_liberacion).trim());
     }
     limpiarForm(cat);
     mostrarMensaje(editando ? 'Registro actualizado' : 'Registro creado', 'ok');
@@ -726,6 +732,16 @@ function prellenarCorreosServicios(form) {
     textarea.value = valor;
     localStorage.setItem('ultimosCorreosServicios', valor);
   }
+}
+
+function prellenarCorreoReserva(form) {
+  if (!form) return;
+  const input = form.querySelector('[name="correo_liberacion"]');
+  if (!input || input.value.trim()) return;
+  const ultimo = (cache.reservas || []).find((r) => r && r.correo_liberacion);
+  const guardado = localStorage.getItem('ultimoCorreoLiberacionReserva');
+  const valor = (ultimo && ultimo.correo_liberacion) || guardado || '';
+  if (valor) input.value = valor;
 }
 
 function configurarCamposServicios(form) {
@@ -1072,6 +1088,7 @@ function configurarCategoria(cat) {
   if (cancelar) cancelar.addEventListener('click', () => limpiarForm(cat));
   configurarBusqueda(cat);
   if (cat === 'servicios') prellenarCorreosServicios(form);
+  if (cat === 'reservas') prellenarCorreoReserva(form);
 
   document.addEventListener('click', (e) => {
     const editar = e.target.closest(`.btn-editar[data-cat="${cat}"]`);

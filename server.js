@@ -766,7 +766,13 @@ async function dispararCorreoLiberacionReserva(reserva, correo) {
     return { enviado: false, motivo: 'fecha_no_actual' };
   }
   try {
-    return await enviarCorreoLiberacionReserva(reserva, destino);
+    const resultado = await enviarCorreoLiberacionReserva(reserva, destino);
+    if (resultado.enviado) {
+      console.log(`Correo de liberación enviado para reserva ${reserva.id} a ${destino}`);
+    } else {
+      console.warn(`Correo de liberación no enviado para reserva ${reserva.id}: ${resultado.motivo || 'desconocido'}`);
+    }
+    return resultado;
   } catch (error) {
     console.error(`No se pudo enviar correo de liberación de reserva ${reserva.id}:`, error.message);
     return { enviado: false, motivo: 'error_envio' };

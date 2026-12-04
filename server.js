@@ -75,8 +75,10 @@ function normalizarTexto(valor) {
 function normalizarFecha(valor) {
   const texto = normalizarTexto(valor);
   if (!texto) return null;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return null;
-  return texto;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) return texto;
+  const m = texto.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return null;
 }
 
 const SELECT_SERVICIO = `id, numero_solicitud, numero_pedido, proveedor, tipo_servicio,

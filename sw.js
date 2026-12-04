@@ -1,5 +1,5 @@
-// v67: Reservas - envío de correo usa misma config que Servicios.
-const NOMBRE_CACHE = 'controles-v67';
+// v68: Reservas - normalizar fecha DD/MM/YYYY para disparar correo.
+const NOMBRE_CACHE = 'controles-v68';
 const ARCHIVOS = [
   '/',
   '/index.html',

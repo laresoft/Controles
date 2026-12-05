@@ -1,5 +1,5 @@
-// v74: PDF Servicios con contador y materiales de Reservas con estilo listado.
-const NOMBRE_CACHE = 'controles-v74';
+// v75: Fix PDF Servicios (contador).
+const NOMBRE_CACHE = 'controles-v75';
 const ARCHIVOS = [
   '/',
   '/index.html',

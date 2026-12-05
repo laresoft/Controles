@@ -1186,18 +1186,14 @@ app.post('/api/servicios/pdf', async (req, res) => {
       params
     );
     const filas = rows.map((r) => {
-      let contador = r.contador_dias;
-      if (r.fecha_referencia) {
-        const calc = calcularAviso({ ...r, fecha_primera_hoja: r.fecha_referencia });
-        if (Number.isFinite(calc.contador_dias)) contador = calc.contador_dias;
-      }
+      const contador = r.aviso_fecha ? calcularContadorDias(r.aviso_fecha) : null;
       return {
         fecha_referencia: r.fecha_referencia || '',
         numero_solicitud: r.numero_solicitud || '',
         numero_pedido: r.numero_pedido || '',
         proveedor: r.proveedor || '',
         tipo_servicio: r.tipo_servicio || '',
-        contador_dias: contador ?? ''
+        contador_dias: (contador ?? r.contador_dias ?? '')
       };
     });
     enviarPdfListado(res, {

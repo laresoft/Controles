@@ -1,5 +1,5 @@
-// v75: Fix PDF Servicios (contador).
-const NOMBRE_CACHE = 'controles-v75';
+// v76: Encabezado fijo en listados de Servicios y Reservas.
+const NOMBRE_CACHE = 'controles-v76';
 const ARCHIVOS = [
   '/',
   '/index.html',

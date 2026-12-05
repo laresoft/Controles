@@ -1082,14 +1082,55 @@ function enviarPdfListado(res, { titulo, subtitulo, columnas, filas, nombre }) {
     doc.moveTo(x0(), doc.y).lineTo(x0() + pageW(), doc.y).strokeColor('#cfd8e6').lineWidth(0.5).stroke();
   };
 
+  const altoMateriales = (materiales, w) => {
+    const lista = Array.isArray(materiales) ? materiales : [];
+    if (!lista.length) return 18;
+    let h = 8;
+    lista.forEach((m, idx) => {
+      const desc = `${idx + 1}. ${m.descripcion || ''}`;
+      const detalle = `Cantidad: ${formatearCantidadServidor(m.cantidad)}  Unidad: ${m.unidad || ''}  Código: ${m.codigo || ''}`;
+      doc.font('Helvetica-Bold').fontSize(7.5);
+      h += doc.heightOfString(desc, { width: w - 10 }) + 2;
+      doc.font('Helvetica').fontSize(7);
+      h += doc.heightOfString(detalle, { width: w - 10 }) + 6;
+    });
+    return Math.max(18, h);
+  };
+
+  const dibujarMateriales = (materiales, x, y, w, h) => {
+    const lista = Array.isArray(materiales) ? materiales : [];
+    if (!lista.length) {
+      doc.font('Helvetica').fontSize(8).fillColor('#182230').text('—', x + 3, y + 4, { width: w - 6, height: h - 6 });
+      return;
+    }
+    let yy = y + 4;
+    const limite = y + h - 4;
+    lista.forEach((m, idx) => {
+      if (yy > limite - 10) return;
+      const desc = `${idx + 1}. ${m.descripcion || ''}`;
+      const detalle = `Cantidad: ${formatearCantidadServidor(m.cantidad)}  Unidad: ${m.unidad || ''}  Código: ${m.codigo || ''}`;
+      doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#182230').text(desc, x + 3, yy, { width: w - 10 });
+      yy = doc.y + 1;
+      doc.font('Helvetica').fontSize(7).fillColor('#444').text(detalle, x + 3, yy, { width: w - 10 });
+      yy = doc.y + 4;
+      if (idx < lista.length - 1 && yy < limite - 2) {
+        doc.moveTo(x + 3, yy - 2).lineTo(x + w - 3, yy - 2).strokeColor('#e6ebf2').lineWidth(0.3).stroke();
+      }
+    });
+  };
+
   const altoFila = (fila) => {
     let h = 18;
     columnas.forEach((col, i) => {
-      const texto = String(fila[col.key] ?? '');
-      const alto = doc.heightOfString(texto, { width: widths[i] - 6, font: 'Helvetica', size: 8 });
-      h = Math.max(h, alto + 8);
+      if (col.tipo === 'materiales') {
+        h = Math.max(h, altoMateriales(fila[col.key], widths[i]));
+      } else {
+        const texto = String(fila[col.key] ?? '');
+        const alto = doc.heightOfString(texto, { width: widths[i] - 6, font: 'Helvetica', size: 8 });
+        h = Math.max(h, alto + 8);
+      }
     });
-    return Math.min(h, 120);
+    return Math.min(h, 220);
   };
 
   dibujarEncabezado();
@@ -1115,8 +1156,12 @@ function enviarPdfListado(res, { titulo, subtitulo, columnas, filas, nombre }) {
     }
     let x = x0();
     columnas.forEach((col, i) => {
-      const texto = String(fila[col.key] ?? '');
-      doc.font('Helvetica').fontSize(8).fillColor('#182230').text(texto, x + 3, y + 4, { width: widths[i] - 6, height: h - 6, ellipsis: true });
+      if (col.tipo === 'materiales') {
+        dibujarMateriales(fila[col.key], x, y, widths[i], h);
+      } else {
+        const texto = String(fila[col.key] ?? '');
+        doc.font('Helvetica').fontSize(8).fillColor('#182230').text(texto, x + 3, y + 4, { width: widths[i] - 6, height: h - 6, ellipsis: true });
+      }
       x += widths[i];
     });
     doc.y = y + h;
@@ -1140,22 +1185,31 @@ app.post('/api/servicios/pdf', async (req, res) => {
       `SELECT ${SELECT_SERVICIO} FROM servicios ${where} ORDER BY id DESC`,
       params
     );
-    const filas = rows.map((r) => ({
-      fecha_referencia: r.fecha_referencia || '',
-      numero_solicitud: r.numero_solicitud || '',
-      numero_pedido: r.numero_pedido || '',
-      proveedor: r.proveedor || '',
-      tipo_servicio: r.tipo_servicio || ''
-    }));
+    const filas = rows.map((r) => {
+      let contador = r.contador_dias;
+      if (r.fecha_referencia) {
+        const calc = calcularAviso({ ...r, fecha_primera_hoja: r.fecha_referencia });
+        if (Number.isFinite(calc.contador_dias)) contador = calc.contador_dias;
+      }
+      return {
+        fecha_referencia: r.fecha_referencia || '',
+        numero_solicitud: r.numero_solicitud || '',
+        numero_pedido: r.numero_pedido || '',
+        proveedor: r.proveedor || '',
+        tipo_servicio: r.tipo_servicio || '',
+        contador_dias: contador ?? ''
+      };
+    });
     enviarPdfListado(res, {
       titulo: 'Listado de Servicios',
       subtitulo: `Generado: ${new Date().toLocaleString('es-PY')} · ${ids.length ? 'Seleccionados' : 'Listado completo'}`,
       columnas: [
         { key: 'fecha_referencia', label: 'FECHA REFERENCIA', w: 0.14 },
         { key: 'numero_solicitud', label: 'N° SOLICITUD', w: 0.16 },
-        { key: 'numero_pedido', label: 'N° PEDIDO', w: 0.16 },
-        { key: 'proveedor', label: 'PROVEEDOR', w: 0.28 },
-        { key: 'tipo_servicio', label: 'TIPO SERVICIO', w: 0.26 }
+        { key: 'numero_pedido', label: 'N° PEDIDO', w: 0.14 },
+        { key: 'proveedor', label: 'PROVEEDOR', w: 0.24 },
+        { key: 'tipo_servicio', label: 'TIPO SERVICIO', w: 0.22 },
+        { key: 'contador_dias', label: 'CANT. DÍAS', w: 0.10 }
       ],
       filas,
       nombre: 'servicios.pdf'
@@ -1178,16 +1232,13 @@ app.post('/api/reservas/pdf', async (req, res) => {
     const mapa = await cargarMaterialesReservas(rows.map((r) => r.id));
     const filas = rows.map((r) => {
       const materiales = mapa.get(String(r.id)) || [];
-      const textoMat = materiales.length
-        ? materiales.map((m, i) => `${i + 1}. ${formatearCantidadServidor(m.cantidad)} ${m.unidad} - ${m.descripcion} (${m.codigo})`).join(' | ')
-        : '';
       return {
         fecha: r.fecha || '',
         solicitante: r.solicitante || '',
         numero_reserva: r.numero_reserva || '',
         centro_coste: r.centro_coste || '',
         destino: r.destino || '',
-        materiales: textoMat
+        materiales
       };
     });
     enviarPdfListado(res, {
@@ -1199,7 +1250,7 @@ app.post('/api/reservas/pdf', async (req, res) => {
         { key: 'numero_reserva', label: 'N° RESERVA', w: 0.10 },
         { key: 'centro_coste', label: 'CENTRO COSTE', w: 0.10 },
         { key: 'destino', label: 'DESTINO', w: 0.16 },
-        { key: 'materiales', label: 'MATERIALES', w: 0.40 }
+        { key: 'materiales', label: 'MATERIALES', w: 0.40, tipo: 'materiales' }
       ],
       filas,
       nombre: 'reservas.pdf'

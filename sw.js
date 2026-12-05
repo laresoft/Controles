@@ -1,5 +1,5 @@
-// v73: PDF por sección con selección de registros.
-const NOMBRE_CACHE = 'controles-v73';
+// v74: PDF Servicios con contador y materiales de Reservas con estilo listado.
+const NOMBRE_CACHE = 'controles-v74';
 const ARCHIVOS = [
   '/',
   '/index.html',

@@ -144,6 +144,7 @@ body[data-page="pedidos"] .enlace-pie[data-pagina="pedidos"] { opacity: 1; backg
 .panel { display: grid; gap: 16px; }
 .tarjeta-cabecera { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
 .tarjeta-cabecera h2 { margin: 0; }
+.acciones-cabecera { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .buscador { display: flex; align-items: center; gap: 6px; }
 .buscador input {
   width: min(220px, 45vw); padding: 8px 10px;
@@ -239,6 +240,8 @@ button:hover { filter: brightness(1.05); }
 table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .92rem; }
 th, td { padding: 10px 8px; border-bottom: 1px solid var(--borde); text-align: left; vertical-align: top; }
 th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; position: sticky; top: 0; z-index: 2; background: var(--superficie); box-shadow: inset 0 -1px 0 var(--borde); }
+.col-seleccion { width: 42px; text-align: center; }
+td.col-seleccion input[type="checkbox"], th.col-seleccion input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
 .vacio { text-align: center; color: var(--muted); padding: 24px 8px; }
 .vacio.error { color: var(--error); }
 .acciones-tabla { white-space: nowrap; }

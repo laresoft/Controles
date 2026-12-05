@@ -1036,6 +1036,214 @@ app.delete('/api/pedidos/:id', async (req, res) => {
   } catch (error) { manejarError(res, error); }
 });
 
+function normalizarIds(ids) {
+  if (!Array.isArray(ids)) return [];
+  return ids.map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0);
+}
+
+function enviarPdfListado(res, { titulo, subtitulo, columnas, filas, nombre }) {
+  const doc = new PDFDocument({ size: 'A4', margin: 36, layout: 'landscape' });
+  const chunks = [];
+  doc.on('data', (c) => chunks.push(c));
+  doc.on('end', () => {
+    const pdf = Buffer.concat(chunks);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombre}"`);
+    res.send(pdf);
+  });
+
+  const pageW = () => doc.page.width - doc.page.margins.left - doc.page.margins.right;
+  const x0 = () => doc.page.margins.left;
+  const bottom = () => doc.page.height - doc.page.margins.bottom;
+
+  const dibujarEncabezado = () => {
+    doc.font('Helvetica-Bold').fontSize(16).fillColor('#1f4b99').text(titulo, x0(), doc.y, { width: pageW() });
+    doc.moveDown(0.2);
+    doc.font('Helvetica').fontSize(9).fillColor('#555').text(subtitulo, x0(), doc.y, { width: pageW() });
+    doc.moveDown(0.8);
+  };
+
+  const widths = columnas.map((c) => Math.floor(pageW() * c.w));
+  const ajuste = pageW() - widths.reduce((a, b) => a + b, 0);
+  widths[widths.length - 1] += ajuste;
+
+  const dibujarCabeceraTabla = () => {
+    const y = doc.y;
+    let x = x0();
+    const h = 18;
+    doc.save();
+    doc.fillColor('#eef3fb').rect(x0(), y, pageW(), h).fill();
+    doc.restore();
+    columnas.forEach((col, i) => {
+      doc.font('Helvetica-Bold').fontSize(8).fillColor('#1f4b99').text(col.label, x + 3, y + 5, { width: widths[i] - 6, height: h - 6, ellipsis: true });
+      x += widths[i];
+    });
+    doc.y = y + h;
+    doc.moveTo(x0(), doc.y).lineTo(x0() + pageW(), doc.y).strokeColor('#cfd8e6').lineWidth(0.5).stroke();
+  };
+
+  const altoFila = (fila) => {
+    let h = 18;
+    columnas.forEach((col, i) => {
+      const texto = String(fila[col.key] ?? '');
+      const alto = doc.heightOfString(texto, { width: widths[i] - 6, font: 'Helvetica', size: 8 });
+      h = Math.max(h, alto + 8);
+    });
+    return Math.min(h, 120);
+  };
+
+  dibujarEncabezado();
+  dibujarCabeceraTabla();
+
+  if (!filas.length) {
+    doc.moveDown(1);
+    doc.font('Helvetica').fontSize(10).fillColor('#666').text('Sin registros para exportar.', x0(), doc.y, { width: pageW() });
+  }
+
+  filas.forEach((fila, idx) => {
+    const h = altoFila(fila);
+    if (doc.y + h > bottom()) {
+      doc.addPage();
+      dibujarEncabezado();
+      dibujarCabeceraTabla();
+    }
+    const y = doc.y;
+    if (idx % 2 === 0) {
+      doc.save();
+      doc.fillColor('#fafbfd').rect(x0(), y, pageW(), h).fill();
+      doc.restore();
+    }
+    let x = x0();
+    columnas.forEach((col, i) => {
+      const texto = String(fila[col.key] ?? '');
+      doc.font('Helvetica').fontSize(8).fillColor('#182230').text(texto, x + 3, y + 4, { width: widths[i] - 6, height: h - 6, ellipsis: true });
+      x += widths[i];
+    });
+    doc.y = y + h;
+    doc.moveTo(x0(), doc.y).lineTo(x0() + pageW(), doc.y).strokeColor('#e6ebf2').lineWidth(0.3).stroke();
+  });
+
+  const total = `Total: ${filas.length}`;
+  if (doc.y + 20 > bottom()) doc.addPage();
+  doc.moveDown(0.6);
+  doc.font('Helvetica-Bold').fontSize(9).fillColor('#333').text(total, x0(), doc.y, { width: pageW(), align: 'right' });
+  doc.end();
+}
+
+app.post('/api/servicios/pdf', async (req, res) => {
+  try {
+    const ids = normalizarIds(req.body && req.body.ids);
+    const params = [];
+    let where = '';
+    if (ids.length) { params.push(ids); where = 'WHERE id = ANY($1::bigint[])'; }
+    const { rows } = await pool.query(
+      `SELECT ${SELECT_SERVICIO} FROM servicios ${where} ORDER BY id DESC`,
+      params
+    );
+    const filas = rows.map((r) => ({
+      fecha_referencia: r.fecha_referencia || '',
+      numero_solicitud: r.numero_solicitud || '',
+      numero_pedido: r.numero_pedido || '',
+      proveedor: r.proveedor || '',
+      tipo_servicio: r.tipo_servicio || ''
+    }));
+    enviarPdfListado(res, {
+      titulo: 'Listado de Servicios',
+      subtitulo: `Generado: ${new Date().toLocaleString('es-PY')} · ${ids.length ? 'Seleccionados' : 'Listado completo'}`,
+      columnas: [
+        { key: 'fecha_referencia', label: 'FECHA REFERENCIA', w: 0.14 },
+        { key: 'numero_solicitud', label: 'N° SOLICITUD', w: 0.16 },
+        { key: 'numero_pedido', label: 'N° PEDIDO', w: 0.16 },
+        { key: 'proveedor', label: 'PROVEEDOR', w: 0.28 },
+        { key: 'tipo_servicio', label: 'TIPO SERVICIO', w: 0.26 }
+      ],
+      filas,
+      nombre: 'servicios.pdf'
+    });
+  } catch (error) { manejarError(res, error); }
+});
+
+app.post('/api/reservas/pdf', async (req, res) => {
+  try {
+    const ids = normalizarIds(req.body && req.body.ids);
+    const params = [];
+    let where = '';
+    if (ids.length) { params.push(ids); where = 'WHERE id = ANY($1::bigint[])'; }
+    const { rows } = await pool.query(
+      `SELECT id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, solicitante, numero_reserva, centro_coste, destino,
+              correo_liberacion, descripcion_material, codigo, creado_en
+       FROM reservas ${where} ORDER BY id DESC`,
+      params
+    );
+    const mapa = await cargarMaterialesReservas(rows.map((r) => r.id));
+    const filas = rows.map((r) => {
+      const materiales = mapa.get(String(r.id)) || [];
+      const textoMat = materiales.length
+        ? materiales.map((m, i) => `${i + 1}. ${formatearCantidadServidor(m.cantidad)} ${m.unidad} - ${m.descripcion} (${m.codigo})`).join(' | ')
+        : '';
+      return {
+        fecha: r.fecha || '',
+        solicitante: r.solicitante || '',
+        numero_reserva: r.numero_reserva || '',
+        centro_coste: r.centro_coste || '',
+        destino: r.destino || '',
+        materiales: textoMat
+      };
+    });
+    enviarPdfListado(res, {
+      titulo: 'Listado de Reservas',
+      subtitulo: `Generado: ${new Date().toLocaleString('es-PY')} · ${ids.length ? 'Seleccionados' : 'Listado completo'}`,
+      columnas: [
+        { key: 'fecha', label: 'FECHA', w: 0.10 },
+        { key: 'solicitante', label: 'SOLICITANTE', w: 0.14 },
+        { key: 'numero_reserva', label: 'N° RESERVA', w: 0.10 },
+        { key: 'centro_coste', label: 'CENTRO COSTE', w: 0.10 },
+        { key: 'destino', label: 'DESTINO', w: 0.16 },
+        { key: 'materiales', label: 'MATERIALES', w: 0.40 }
+      ],
+      filas,
+      nombre: 'reservas.pdf'
+    });
+  } catch (error) { manejarError(res, error); }
+});
+
+app.post('/api/pedidos/pdf', async (req, res) => {
+  try {
+    const ids = normalizarIds(req.body && req.body.ids);
+    const params = [];
+    let where = '';
+    if (ids.length) { params.push(ids); where = 'WHERE id = ANY($1::bigint[])'; }
+    const { rows } = await pool.query(
+      `SELECT id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_pedido, solicitante, tipo_solicitud,
+              descripcion, estado, creado_en
+       FROM pedidos ${where} ORDER BY id DESC`,
+      params
+    );
+    const filas = rows.map((r) => ({
+      fecha: r.fecha || '',
+      numero_pedido: r.numero_pedido || '',
+      solicitante: r.solicitante || '',
+      tipo_solicitud: r.tipo_solicitud || '',
+      descripcion: r.descripcion || '',
+      estado: r.estado || ''
+    }));
+    enviarPdfListado(res, {
+      titulo: 'Listado de Pedidos',
+      subtitulo: `Generado: ${new Date().toLocaleString('es-PY')} · ${ids.length ? 'Seleccionados' : 'Listado completo'}`,
+      columnas: [
+        { key: 'fecha', label: 'FECHA', w: 0.10 },
+        { key: 'numero_pedido', label: 'N° PEDIDO', w: 0.12 },
+        { key: 'solicitante', label: 'SOLICITANTE', w: 0.16 },
+        { key: 'tipo_solicitud', label: 'TIPO', w: 0.08 },
+        { key: 'descripcion', label: 'DESCRIPCIÓN', w: 0.38 },
+        { key: 'estado', label: 'ESTADO', w: 0.16 }
+      ],
+      filas,
+      nombre: 'pedidos.pdf'
+    });
+  } catch (error) { manejarError(res, error); }
+});
+
 inicializarDb()
   .then(() => {
     const urlPublica = process.env.RENDER_EXTERNAL_URL || `http://localhost:${port}`;

@@ -233,6 +233,7 @@ function celdaHTML(cat, item, col) {
 }
 
 function filaHTML(cat, item) {
+  const checked = seleccion[cat].has(String(item.id)) ? ' checked' : '';
   const celdas = CATEGORIAS[cat].columnas
     .map((col) => celdaHTML(cat, item, col))
     .join('');
@@ -240,6 +241,7 @@ function filaHTML(cat, item) {
     ? `<button type="button" class="btn-accion btn-icono btn-aviso" data-cat="servicios" data-id="${item.id}" title="Avisos" aria-label="Avisos">${ICONOS.aviso}</button>`
     : '';
   return `<tr>
+    <td class="col-seleccion" data-label="Seleccionar"><input type="checkbox" class="sel-fila" data-cat="${cat}" data-id="${item.id}" aria-label="Seleccionar registro"${checked}></td>
     ${celdas}
     <td class="acciones-tabla">
       <button type="button" class="btn-accion btn-icono btn-editar" data-cat="${cat}" data-id="${item.id}" title="Editar" aria-label="Editar">${ICONOS.editar}</button>
@@ -250,21 +252,60 @@ function filaHTML(cat, item) {
 }
 
 const cache = { servicios: [], reservas: [], pedidos: [] };
+const seleccion = { servicios: new Set(), reservas: new Set(), pedidos: new Set() };
+
+function filasVisibles(cat) {
+  const input = document.getElementById(`buscar-${cat}`);
+  const termino = normalizarBusqueda(input ? input.value : '');
+  return cache[cat].filter((item) =>
+    !termino || normalizarBusqueda(textoBusqueda(item)).includes(termino)
+  );
+}
+
+function actualizarSeleccionUI(cat) {
+  const master = document.getElementById(`seleccionar-todo-${cat}`);
+  if (!master) return;
+  const visibles = filasVisibles(cat);
+  const total = visibles.length;
+  const marcados = visibles.filter((item) => seleccion[cat].has(String(item.id))).length;
+  master.checked = total > 0 && marcados === total;
+  master.indeterminate = marcados > 0 && marcados < total;
+}
+
+function configurarSeleccion(cat) {
+  const master = document.getElementById(`seleccionar-todo-${cat}`);
+  const tbody = document.getElementById(CATEGORIAS[cat].tbody);
+  if (master) {
+    master.addEventListener('change', () => {
+      const visibles = filasVisibles(cat);
+      if (master.checked) visibles.forEach((item) => seleccion[cat].add(String(item.id)));
+      else visibles.forEach((item) => seleccion[cat].delete(String(item.id)));
+      renderizar(cat);
+    });
+  }
+  if (tbody) {
+    tbody.addEventListener('change', (e) => {
+      const cb = e.target.closest(`.sel-fila[data-cat="${cat}"]`);
+      if (!cb) return;
+      if (cb.checked) seleccion[cat].add(String(cb.dataset.id));
+      else seleccion[cat].delete(String(cb.dataset.id));
+      actualizarSeleccionUI(cat);
+    });
+  }
+}
 
 function renderizar(cat) {
   const tbody = document.getElementById(CATEGORIAS[cat].tbody);
   if (!tbody) return;
-  const input = document.getElementById(`buscar-${cat}`);
-  const termino = normalizarBusqueda(input ? input.value : '');
-  const filas = cache[cat].filter((item) =>
-    !termino || normalizarBusqueda(textoBusqueda(item)).includes(termino)
-  );
+  const filas = filasVisibles(cat);
   if (!filas.length) {
     const texto = cache[cat].length ? 'Sin resultados' : 'Sin registros';
     tbody.innerHTML = `<tr><td colspan="99" class="vacio">${texto}</td></tr>`;
+    actualizarSeleccionUI(cat);
     return;
   }
   tbody.innerHTML = filas.map((item) => filaHTML(cat, item)).join('');
+  actualizarSeleccionUI(cat);
 }
 
 function configurarBusqueda(cat) {
@@ -289,10 +330,55 @@ async function cargar(cat) {
   try {
     const datos = await api(cfg.endpoint);
     cache[cat] = Array.isArray(datos) ? datos : [];
+    const idsValidos = new Set(cache[cat].map((x) => String(x.id)));
+    for (const id of Array.from(seleccion[cat])) {
+      if (!idsValidos.has(id)) seleccion[cat].delete(id);
+    }
     renderizar(cat);
   } catch (error) {
     tbody.innerHTML = '<tr><td colspan="99" class="vacio error">No se pudo cargar</td></tr>';
     mostrarMensaje(error.message, 'error');
+  }
+}
+
+function nombreArchivoDescarga(contentDisposition, fallback) {
+  const m = /filename\*?=(?:UTF-8''|"?)([^";]+)/i.exec(contentDisposition || '');
+  if (m && m[1]) {
+    try { return decodeURIComponent(m[1].replace(/"/g, '').trim()); } catch { return m[1].replace(/"/g, '').trim(); }
+  }
+  return fallback;
+}
+
+async function descargarPDF(cat) {
+  const cfg = CATEGORIAS[cat];
+  const ids = Array.from(seleccion[cat]);
+  const btn = document.getElementById(`btn-pdf-${cat}`);
+  if (btn) btn.disabled = true;
+  try {
+    const resp = await fetch(`${API_BASE}${cfg.endpoint}/pdf`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids })
+    });
+    if (!resp.ok) {
+      let datos = null;
+      try { datos = await resp.json(); } catch {}
+      throw new Error((datos && datos.error) || 'No se pudo generar el PDF');
+    }
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nombreArchivoDescarga(resp.headers.get('content-disposition'), `${cat}.pdf`);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    mostrarMensaje(ids.length ? 'PDF descargado (seleccionados)' : 'PDF descargado (listado completo)', 'ok');
+  } catch (error) {
+    mostrarMensaje(error.message, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -1164,6 +1250,9 @@ function configurarCategoria(cat) {
   const cancelar = document.getElementById(`btn-cancelar-${cat}`);
   if (cancelar) cancelar.addEventListener('click', () => limpiarForm(cat));
   configurarBusqueda(cat);
+  configurarSeleccion(cat);
+  const btnPdf = document.getElementById(`btn-pdf-${cat}`);
+  if (btnPdf) btnPdf.addEventListener('click', () => descargarPDF(cat));
   if (cat === 'servicios') prellenarCorreosServicios(form);
   if (cat === 'reservas') prellenarCorreoReserva(form);
 

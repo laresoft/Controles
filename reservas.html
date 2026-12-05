@@ -44,9 +44,12 @@
       <div class="tarjeta">
         <div class="tarjeta-cabecera">
           <h2>Reservas</h2>
-          <div class="buscador">
-            <input id="buscar-reservas" type="search" placeholder="Buscar" aria-label="Buscar reservas">
-            <button type="button" id="btn-buscar-reservas" class="btn-secundario btn-icono" title="Buscar" aria-label="Buscar"></button>
+          <div class="acciones-cabecera">
+            <div class="buscador">
+              <input id="buscar-reservas" type="search" placeholder="Buscar" aria-label="Buscar reservas">
+              <button type="button" id="btn-buscar-reservas" class="btn-secundario btn-icono" title="Buscar" aria-label="Buscar"></button>
+            </div>
+            <button type="button" id="btn-pdf-reservas" class="btn-secundario">Descargar PDF</button>
           </div>
         </div>
         <form id="form-reservas" class="formulario">
@@ -90,7 +93,7 @@
       <div class="tarjeta">
         <div class="tabla-contenedor">
           <table>
-            <thead><tr><th>Fecha</th><th>Solicitante</th><th>Nº Reserva</th><th>Centro Coste</th><th>Destino</th><th>Materiales</th><th>Acciones</th></tr></thead>
+            <thead><tr><th class="col-seleccion"><input type="checkbox" id="seleccionar-todo-reservas" aria-label="Seleccionar todas las reservas"></th><th>Fecha</th><th>Solicitante</th><th>Nº Reserva</th><th>Centro Coste</th><th>Destino</th><th>Materiales</th><th>Acciones</th></tr></thead>
             <tbody id="tbody-reservas"></tbody>
           </table>
         </div>

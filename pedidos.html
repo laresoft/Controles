@@ -44,9 +44,12 @@
       <div class="tarjeta">
         <div class="tarjeta-cabecera">
           <h2>Pedidos</h2>
-          <div class="buscador">
-            <input id="buscar-pedidos" type="search" placeholder="Buscar" aria-label="Buscar pedidos">
-            <button type="button" id="btn-buscar-pedidos" class="btn-secundario btn-icono" title="Buscar" aria-label="Buscar"></button>
+          <div class="acciones-cabecera">
+            <div class="buscador">
+              <input id="buscar-pedidos" type="search" placeholder="Buscar" aria-label="Buscar pedidos">
+              <button type="button" id="btn-buscar-pedidos" class="btn-secundario btn-icono" title="Buscar" aria-label="Buscar"></button>
+            </div>
+            <button type="button" id="btn-pdf-pedidos" class="btn-secundario">Descargar PDF</button>
           </div>
         </div>
         <form id="form-pedidos" class="formulario">
@@ -82,7 +85,7 @@
       <div class="tarjeta">
         <div class="tabla-contenedor">
           <table>
-            <thead><tr><th>Fecha</th><th>Nº Pedido</th><th>Solicitante</th><th>Tipo Solicitud</th><th>Descripción</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <thead><tr><th class="col-seleccion"><input type="checkbox" id="seleccionar-todo-pedidos" aria-label="Seleccionar todos los pedidos"></th><th>Fecha</th><th>Nº Pedido</th><th>Solicitante</th><th>Tipo Solicitud</th><th>Descripción</th><th>Estado</th><th>Acciones</th></tr></thead>
             <tbody id="tbody-pedidos"></tbody>
           </table>
         </div>

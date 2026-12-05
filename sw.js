@@ -1,5 +1,5 @@
-// v72: Fecha a la izquierda y ancho compacto en todas las secciones.
-const NOMBRE_CACHE = 'controles-v72';
+// v73: PDF por sección con selección de registros.
+const NOMBRE_CACHE = 'controles-v73';
 const ARCHIVOS = [
   '/',
   '/index.html',

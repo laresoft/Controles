@@ -44,9 +44,12 @@
       <div class="tarjeta">
         <div class="tarjeta-cabecera">
           <h2>Servicios</h2>
-          <div class="buscador">
-            <input id="buscar-servicios" type="search" placeholder="Buscar" aria-label="Buscar servicios">
-            <button type="button" id="btn-buscar-servicios" class="btn-secundario btn-icono" title="Buscar" aria-label="Buscar"></button>
+          <div class="acciones-cabecera">
+            <div class="buscador">
+              <input id="buscar-servicios" type="search" placeholder="Buscar" aria-label="Buscar servicios">
+              <button type="button" id="btn-buscar-servicios" class="btn-secundario btn-icono" title="Buscar" aria-label="Buscar"></button>
+            </div>
+            <button type="button" id="btn-pdf-servicios" class="btn-secundario">Descargar PDF</button>
           </div>
         </div>
         <form id="form-servicios" class="formulario">
@@ -66,7 +69,7 @@
       <div class="tarjeta">
         <div class="tabla-contenedor">
           <table>
-            <thead><tr><th>FECHA REFERENCIA</th><th>N° SOLICITUD</th><th>N° PEDIDO</th><th>PROVEEDOR</th><th>TIPO SERVICIO</th><th>AVISO</th><th>CONTADOR</th><th>CORREOS</th><th>Acciones</th></tr></thead>
+            <thead><tr><th class="col-seleccion"><input type="checkbox" id="seleccionar-todo-servicios" aria-label="Seleccionar todos los servicios"></th><th>FECHA REFERENCIA</th><th>N° SOLICITUD</th><th>N° PEDIDO</th><th>PROVEEDOR</th><th>TIPO SERVICIO</th><th>AVISO</th><th>CONTADOR</th><th>CORREOS</th><th>Acciones</th></tr></thead>
             <tbody id="tbody-servicios"></tbody>
           </table>
         </div>

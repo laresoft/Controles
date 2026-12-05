@@ -99,8 +99,8 @@ const CATEGORIAS = {
     endpoint: '/api/servicios',
     tbody: 'tbody-servicios',
     form: 'form-servicios',
-    campos: ['numero_solicitud', 'numero_pedido', 'proveedor', 'tipo_servicio', 'fecha_referencia', 'correos'],
-    columnas: ['numero_solicitud', 'numero_pedido', 'proveedor', 'tipo_servicio', 'fecha_referencia', 'aviso', 'contador_dias', 'correos']
+    campos: ['fecha_referencia', 'numero_solicitud', 'numero_pedido', 'proveedor', 'tipo_servicio', 'correos'],
+    columnas: ['fecha_referencia', 'numero_solicitud', 'numero_pedido', 'proveedor', 'tipo_servicio', 'aviso', 'contador_dias', 'correos']
   },
   reservas: {
     endpoint: '/api/reservas',

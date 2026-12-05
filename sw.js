@@ -1,5 +1,5 @@
-// v71: Reservas - solicitante desplegable y fecha compacta.
-const NOMBRE_CACHE = 'controles-v71';
+// v72: Fecha a la izquierda y ancho compacto en todas las secciones.
+const NOMBRE_CACHE = 'controles-v72';
 const ARCHIVOS = [
   '/',
   '/index.html',

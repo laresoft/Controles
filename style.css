@@ -179,6 +179,9 @@ body[data-page="pedidos"] .formulario label { text-transform: uppercase; }
   min-height: calc(1.5em + 22px);
   overflow-y: auto;
 }
+#form-reservas .campo-fecha { width: fit-content; max-width: 100%; }
+#form-reservas .campo-fecha input[type="date"] { width: 11.5rem; max-width: 100%; }
+#form-reservas .entrada-otro-solicitante { margin-top: 6px; }
 .materiales-bloque { grid-column: 1 / -1; display: grid; gap: 8px; }
 .materiales-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .materiales-cabecera span { font-size: .9rem; font-weight: 600; color: var(--muted); }

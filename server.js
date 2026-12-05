@@ -184,6 +184,7 @@ async function inicializarDb() {
     CREATE TABLE IF NOT EXISTS reservas (
       id BIGSERIAL PRIMARY KEY,
       fecha DATE,
+      solicitante TEXT,
       numero_reserva TEXT NOT NULL,
       centro_coste TEXT NOT NULL,
       destino TEXT NOT NULL,
@@ -229,6 +230,7 @@ async function inicializarDb() {
     ALTER TABLE reservas ALTER COLUMN descripcion_material DROP NOT NULL;
     ALTER TABLE reservas ALTER COLUMN codigo DROP NOT NULL;
     ALTER TABLE reservas ADD COLUMN IF NOT EXISTS correo_liberacion TEXT;
+    ALTER TABLE reservas ADD COLUMN IF NOT EXISTS solicitante TEXT;
     INSERT INTO reserva_materiales (reserva_id, cantidad, unidad, descripcion, codigo, orden)
     SELECT r.id, 1, 'u',
            COALESCE(NULLIF(TRIM(r.descripcion_material), ''), 'Sin descripción'),
@@ -772,6 +774,7 @@ async function enviarCorreoLiberacionReserva(reserva, correo) {
     'Se registró una reserva con fecha actual.',
     '',
     `Fecha: ${reserva.fecha || ''}`,
+    `Solicitante: ${reserva.solicitante || ''}`,
     `Número de reserva: ${reserva.numero_reserva || ''}`,
     `Centro de coste: ${reserva.centro_coste || ''}`,
     `Destino: ${reserva.destino || ''}`,
@@ -836,7 +839,7 @@ async function cargarMaterialesReservas(ids) {
 app.get('/api/reservas', async (_req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_reserva, centro_coste, destino,
+      `SELECT id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, solicitante, numero_reserva, centro_coste, destino,
               correo_liberacion, descripcion_material, codigo, creado_en
        FROM reservas ORDER BY id DESC`
     );
@@ -847,13 +850,14 @@ app.get('/api/reservas', async (_req, res) => {
 
 app.post('/api/reservas', async (req, res) => {
   const fecha = normalizarFecha(req.body.fecha);
+  const solicitante = normalizarTexto(req.body.solicitante);
   const numero_reserva = normalizarTexto(req.body.numero_reserva);
   const centro_coste = normalizarTexto(req.body.centro_coste);
   const destino = normalizarTexto(req.body.destino);
   const correoRaw = normalizarTexto(req.body.correo_liberacion);
   const correo_liberacion = normalizarListaCorreos(correoRaw);
-  if (!numero_reserva || !centro_coste || !destino) {
-    return res.status(400).json({ error: 'Número de Reserva, Centro de Coste y Destino son obligatorios' });
+  if (!solicitante || !numero_reserva || !centro_coste || !destino) {
+    return res.status(400).json({ error: 'Solicitante, Número de Reserva, Centro de Coste y Destino son obligatorios' });
   }
   if (!validarReserva(numero_reserva, centro_coste, destino, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
@@ -867,11 +871,11 @@ app.post('/api/reservas', async (req, res) => {
   try {
     await client.query('BEGIN');
     const { rows } = await client.query(
-      `INSERT INTO reservas (fecha, numero_reserva, centro_coste, destino, correo_liberacion)
-       VALUES ($1,$2,$3,$4,$5)
-       RETURNING id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_reserva, centro_coste, destino,
+      `INSERT INTO reservas (fecha, solicitante, numero_reserva, centro_coste, destino, correo_liberacion)
+       VALUES ($1,$2,$3,$4,$5,$6)
+       RETURNING id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, solicitante, numero_reserva, centro_coste, destino,
                  correo_liberacion, descripcion_material, codigo, creado_en`,
-      [fecha, numero_reserva, centro_coste, destino, correo_liberacion || null]
+      [fecha, solicitante, numero_reserva, centro_coste, destino, correo_liberacion || null]
     );
     const reserva = rows[0];
     await guardarMateriales(client, reserva.id, parseo.materiales);
@@ -891,13 +895,14 @@ app.put('/api/reservas/:id', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
   const fecha = normalizarFecha(req.body.fecha);
+  const solicitante = normalizarTexto(req.body.solicitante);
   const numero_reserva = normalizarTexto(req.body.numero_reserva);
   const centro_coste = normalizarTexto(req.body.centro_coste);
   const destino = normalizarTexto(req.body.destino);
   const correoRaw = normalizarTexto(req.body.correo_liberacion);
   const correo_liberacion = normalizarListaCorreos(correoRaw);
-  if (!numero_reserva || !centro_coste || !destino) {
-    return res.status(400).json({ error: 'Número de Reserva, Centro de Coste y Destino son obligatorios' });
+  if (!solicitante || !numero_reserva || !centro_coste || !destino) {
+    return res.status(400).json({ error: 'Solicitante, Número de Reserva, Centro de Coste y Destino son obligatorios' });
   }
   if (!validarReserva(numero_reserva, centro_coste, destino, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
@@ -911,11 +916,11 @@ app.put('/api/reservas/:id', async (req, res) => {
   try {
     await client.query('BEGIN');
     const { rows } = await client.query(
-      `UPDATE reservas SET fecha=$1, numero_reserva=$2, centro_coste=$3, destino=$4, correo_liberacion=$5
-       WHERE id=$6
-       RETURNING id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_reserva, centro_coste, destino,
+      `UPDATE reservas SET fecha=$1, solicitante=$2, numero_reserva=$3, centro_coste=$4, destino=$5, correo_liberacion=$6
+       WHERE id=$7
+       RETURNING id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, solicitante, numero_reserva, centro_coste, destino,
                  correo_liberacion, descripcion_material, codigo, creado_en`,
-      [fecha, numero_reserva, centro_coste, destino, correo_liberacion || null, id]
+      [fecha, solicitante, numero_reserva, centro_coste, destino, correo_liberacion || null, id]
     );
     if (!rows[0]) {
       await client.query('ROLLBACK');

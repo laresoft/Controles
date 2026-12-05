@@ -106,8 +106,8 @@ const CATEGORIAS = {
     endpoint: '/api/reservas',
     tbody: 'tbody-reservas',
     form: 'form-reservas',
-    campos: ['fecha', 'numero_reserva', 'centro_coste', 'destino', 'correo_liberacion'],
-    columnas: ['fecha', 'numero_reserva', 'centro_coste', 'destino', 'materiales']
+    campos: ['fecha', 'solicitante', 'numero_reserva', 'centro_coste', 'destino', 'correo_liberacion'],
+    columnas: ['fecha', 'solicitante', 'numero_reserva', 'centro_coste', 'destino', 'materiales']
   },
   pedidos: {
     endpoint: '/api/pedidos',
@@ -174,6 +174,7 @@ function etiquetaColumna(col) {
     contador_dias: 'CONTADOR',
     correos: 'CORREOS',
     fecha: 'FECHA',
+    solicitante: 'SOLICITANTE',
     numero_reserva: 'N° RESERVA',
     centro_coste: 'CENTRO COSTE',
     destino: 'DESTINO',
@@ -304,6 +305,7 @@ function limpiarForm(cat) {
   if (cat === 'servicios') prellenarCorreosServicios(form);
   if (cat === 'reservas') {
     limpiarMateriales();
+    limpiarCamposReservas(form);
     prellenarCorreoReserva(form);
   }
   if (cat === 'pedidos') {
@@ -331,7 +333,10 @@ function llenarForm(cat, item) {
       input.value = valor;
     }
   }
-  if (cat === 'reservas') cargarMaterialesReserva(item);
+  if (cat === 'reservas') {
+    cargarCamposReservas(form, item);
+    cargarMaterialesReserva(item);
+  }
   if (cat === 'pedidos') {
     cargarCamposPedidos(form, item);
     pedidoEdicionOriginal = obtenerDatosPedidos(form);
@@ -386,6 +391,15 @@ async function guardar(cat, event) {
     const numero_reserva = form.querySelector('input[name="numero_reserva"]').value.trim();
     const centro_coste = form.querySelector('select[name="centro_coste"]').value.trim();
     const destino = form.querySelector('input[name="destino"]').value.trim();
+    const solicitante = obtenerSolicitanteReservas(form);
+
+    if (!solicitante) {
+      mostrarMensaje('Seleccione o ingrese el solicitante', 'error');
+      const select = form.querySelector('select[name="solicitante_select"]');
+      if (select && select.value === '__otro__') form.querySelector('input[name="solicitante_otro"]').focus();
+      else if (select) select.focus();
+      return;
+    }
 
     // Número de Reserva: solo números
     if (!numero_reserva || !/^\d+$/.test(numero_reserva)) {
@@ -437,6 +451,7 @@ async function guardar(cat, event) {
   const body = {};
   for (const campo of cfg.campos) body[campo] = fd.get(campo);
   if (cat === 'reservas') {
+    body.solicitante = obtenerSolicitanteReservas(form);
     const lectura = leerMateriales(form);
     if (lectura.error) {
       mostrarMensaje(lectura.error, 'error');
@@ -1039,9 +1054,66 @@ function leerMateriales(form) {
   return { materiales };
 }
 
+function obtenerSolicitanteReservas(form) {
+  const select = form.querySelector('select[name="solicitante_select"]');
+  const otro = form.querySelector('input[name="solicitante_otro"]');
+  const hidden = form.querySelector('input[name="solicitante"]');
+  if (!select) return (hidden ? hidden.value : '').trim();
+  let valor = select.value;
+  if (valor === '__otro__') valor = (otro ? otro.value : '').trim();
+  valor = (valor || '').trim();
+  if (hidden) hidden.value = valor;
+  return valor;
+}
+
+function sincronizarSolicitanteReservas(form) {
+  const select = form.querySelector('select[name="solicitante_select"]');
+  const otro = form.querySelector('input[name="solicitante_otro"]');
+  const hidden = form.querySelector('input[name="solicitante"]');
+  if (!select) return;
+  const esOtro = select.value === '__otro__';
+  if (otro) {
+    otro.classList.toggle('oculto', !esOtro);
+    otro.required = esOtro;
+    if (!esOtro) otro.value = '';
+  }
+  if (hidden) hidden.value = obtenerSolicitanteReservas(form);
+}
+
+function cargarCamposReservas(form, item) {
+  const select = form.querySelector('select[name="solicitante_select"]');
+  const otro = form.querySelector('input[name="solicitante_otro"]');
+  const hidden = form.querySelector('input[name="solicitante"]');
+  const valor = (item && item.solicitante) ? String(item.solicitante).trim() : '';
+  if (hidden) hidden.value = valor;
+  if (!select) return;
+  if (!valor) {
+    select.value = '';
+    if (otro) { otro.value = ''; otro.classList.add('oculto'); otro.required = false; }
+    return;
+  }
+  if (SOLICITANTES_PEDIDOS.includes(valor)) {
+    select.value = valor;
+    if (otro) { otro.value = ''; otro.classList.add('oculto'); otro.required = false; }
+  } else {
+    select.value = '__otro__';
+    if (otro) { otro.value = valor; otro.classList.remove('oculto'); otro.required = true; }
+  }
+}
+
+function limpiarCamposReservas(form) {
+  const select = form.querySelector('select[name="solicitante_select"]');
+  const otro = form.querySelector('input[name="solicitante_otro"]');
+  const hidden = form.querySelector('input[name="solicitante"]');
+  if (select) select.value = '';
+  if (otro) { otro.value = ''; otro.classList.add('oculto'); otro.required = false; }
+  if (hidden) hidden.value = '';
+}
+
 function configurarCamposReservas(form) {
   const numeroReserva = form.querySelector('input[name="numero_reserva"]');
   const destino = form.querySelector('input[name="destino"]');
+  const selectSolicitante = form.querySelector('select[name="solicitante_select"]');
 
   if (numeroReserva) {
     numeroReserva.addEventListener('input', () => {
@@ -1055,6 +1127,10 @@ function configurarCamposReservas(form) {
       const limpio = destino.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\s]/g, '');
       if (limpio !== destino.value) destino.value = limpio;
     });
+  }
+
+  if (selectSolicitante) {
+    selectSolicitante.addEventListener('change', () => sincronizarSolicitanteReservas(form));
   }
 
   const btnAgregar = document.getElementById('btn-agregar-material');
@@ -1073,6 +1149,7 @@ function configurarCamposReservas(form) {
   }
 
   limpiarMateriales();
+  limpiarCamposReservas(form);
 }
 
 function configurarCategoria(cat) {

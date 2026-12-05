@@ -1,5 +1,5 @@
-// v70: Reservas - permite varios correos de liberación.
-const NOMBRE_CACHE = 'controles-v70';
+// v71: Reservas - solicitante desplegable y fecha compacta.
+const NOMBRE_CACHE = 'controles-v71';
 const ARCHIVOS = [
   '/',
   '/index.html',

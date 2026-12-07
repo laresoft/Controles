@@ -45,6 +45,9 @@
         <div class="tarjeta-cabecera">
           <h2>Reservas</h2>
           <div class="acciones-cabecera">
+            <button type="button" id="btn-formulario-reservas" class="btn-primario btn-formulario" aria-expanded="false" aria-controls="form-reservas" title="Ingresar datos" aria-label="Ingresar datos">
+              <span class="icono-boton" aria-hidden="true"></span><span class="texto-boton">Ingresar datos</span>
+            </button>
             <div class="buscador">
               <input id="buscar-reservas" type="search" placeholder="Buscar" aria-label="Buscar reservas">
               <button type="button" id="btn-buscar-reservas" class="btn-secundario btn-icono" title="Buscar" aria-label="Buscar"></button>
@@ -52,7 +55,7 @@
             <button type="button" id="btn-pdf-reservas" class="btn-secundario">Descargar PDF</button>
           </div>
         </div>
-        <form id="form-reservas" class="formulario">
+        <form id="form-reservas" class="formulario oculto">
           <input type="hidden" name="id">
           <label class="campo-fecha">Fecha<input name="fecha" type="date" required></label>
           <label>Solicitante

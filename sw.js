@@ -1,5 +1,5 @@
-// v76: Encabezado fijo en listados de Servicios y Reservas.
-const NOMBRE_CACHE = 'controles-v76';
+// v77: Formulario oculto hasta ingresar datos.
+const NOMBRE_CACHE = 'controles-v77';
 const ARCHIVOS = [
   '/',
   '/index.html',

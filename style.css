@@ -145,6 +145,13 @@ body[data-page="pedidos"] .enlace-pie[data-pagina="pedidos"] { opacity: 1; backg
 .tarjeta-cabecera { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
 .tarjeta-cabecera h2 { margin: 0; }
 .acciones-cabecera { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.btn-formulario { display: inline-flex; align-items: center; gap: 8px; }
+.btn-formulario .icono-boton { display: inline-flex; line-height: 0; }
+.btn-formulario .icono-boton svg {
+  width: 18px; height: 18px;
+  fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
 .buscador { display: flex; align-items: center; gap: 6px; }
 .buscador input {
   width: min(220px, 45vw); padding: 8px 10px;

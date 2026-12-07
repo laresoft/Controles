@@ -45,6 +45,9 @@
         <div class="tarjeta-cabecera">
           <h2>Servicios</h2>
           <div class="acciones-cabecera">
+            <button type="button" id="btn-formulario-servicios" class="btn-primario btn-formulario" aria-expanded="false" aria-controls="form-servicios" title="Ingresar datos" aria-label="Ingresar datos">
+              <span class="icono-boton" aria-hidden="true"></span><span class="texto-boton">Ingresar datos</span>
+            </button>
             <div class="buscador">
               <input id="buscar-servicios" type="search" placeholder="Buscar" aria-label="Buscar servicios">
               <button type="button" id="btn-buscar-servicios" class="btn-secundario btn-icono" title="Buscar" aria-label="Buscar"></button>
@@ -52,7 +55,7 @@
             <button type="button" id="btn-pdf-servicios" class="btn-secundario">Descargar PDF</button>
           </div>
         </div>
-        <form id="form-servicios" class="formulario">
+        <form id="form-servicios" class="formulario oculto">
           <input type="hidden" name="id">
           <label class="campo-fecha">FECHA REFERENCIA<input name="fecha_referencia" type="date" required></label>
           <label>N° SOLICITUD<input name="numero_solicitud" required></label>

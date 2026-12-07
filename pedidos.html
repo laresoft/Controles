@@ -45,6 +45,9 @@
         <div class="tarjeta-cabecera">
           <h2>Pedidos</h2>
           <div class="acciones-cabecera">
+            <button type="button" id="btn-formulario-pedidos" class="btn-primario btn-formulario" aria-expanded="false" aria-controls="form-pedidos" title="Ingresar datos" aria-label="Ingresar datos">
+              <span class="icono-boton" aria-hidden="true"></span><span class="texto-boton">Ingresar datos</span>
+            </button>
             <div class="buscador">
               <input id="buscar-pedidos" type="search" placeholder="Buscar" aria-label="Buscar pedidos">
               <button type="button" id="btn-buscar-pedidos" class="btn-secundario btn-icono" title="Buscar" aria-label="Buscar"></button>
@@ -52,7 +55,7 @@
             <button type="button" id="btn-pdf-pedidos" class="btn-secundario">Descargar PDF</button>
           </div>
         </div>
-        <form id="form-pedidos" class="formulario">
+        <form id="form-pedidos" class="formulario oculto">
           <input type="hidden" name="id">
           <label class="campo-fecha">Fecha<input name="fecha" type="date" required></label>
           <label>Número de Pedido<input name="numero_pedido" required></label>

@@ -49,6 +49,8 @@ const ICONOS = {
   eliminar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 14h10l1-14" /><path d="M10 11v6M14 11v6" /></svg>`,
   aviso: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></svg>`,
   buscar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>`,
+  ingresar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14" /><path d="M5 12h14" /></svg>`,
+  ocultarFormulario: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 14l6-6 6 6" /></svg>`,
   inicio: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5" /><path d="M5.5 10v10h13V10" /><path d="M10 20v-6h4v6" /></svg>`,
   servicios: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L4 17l3 3 5.3-5.3a4 4 0 0 0 5.2-5.2L14 13l-3-3z" /></svg>`,
   reservas: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>`,
@@ -73,6 +75,42 @@ function estadoBotonSubmit(cat, editando) {
   boton.setAttribute('aria-label', etiqueta);
 }
 
+function actualizarBotonFormulario(cat, abierto) {
+  const boton = document.getElementById(`btn-formulario-${cat}`);
+  if (!boton) return;
+  const etiqueta = abierto ? 'Ocultar formulario' : 'Ingresar datos';
+  const icono = boton.querySelector('.icono-boton');
+  const texto = boton.querySelector('.texto-boton');
+  if (icono) icono.innerHTML = abierto ? ICONOS.ocultarFormulario : ICONOS.ingresar;
+  if (texto) texto.textContent = etiqueta;
+  boton.classList.toggle('btn-primario', !abierto);
+  boton.classList.toggle('btn-secundario', abierto);
+  boton.title = etiqueta;
+  boton.setAttribute('aria-label', etiqueta);
+  boton.setAttribute('aria-expanded', String(abierto));
+}
+
+function establecerFormulario(cat, abierto) {
+  const cfg = CATEGORIAS[cat];
+  const form = document.getElementById(cfg.form);
+  if (form) form.classList.toggle('oculto', !abierto);
+  actualizarBotonFormulario(cat, abierto);
+}
+
+function abrirFormularioNuevo(cat) {
+  limpiarForm(cat);
+  establecerFormulario(cat, true);
+  const form = document.getElementById(CATEGORIAS[cat].form);
+  const primerCampo = form?.querySelector('input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)');
+  form?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  primerCampo?.focus({ preventScroll: true });
+}
+
+function cerrarFormulario(cat) {
+  limpiarForm(cat);
+  establecerFormulario(cat, false);
+}
+
 function iconizarBotonesEstaticos() {
   for (const cat of Object.keys(CATEGORIAS)) {
     const submit = document.getElementById(`btn-submit-${cat}`);
@@ -85,7 +123,10 @@ function iconizarBotonesEstaticos() {
   botonIcono(document.querySelector('#form-aviso button[type="submit"]'), ICONOS.guardar, 'Guardar aviso');
   botonIcono(document.getElementById('btn-cerrar-modal-cerrar'), ICONOS.cancelar, 'Cerrar');
   botonIcono(document.getElementById('btn-cerrar-modal-ternica'), ICONOS.cancelar, 'Cerrar');
-  for (const cat of Object.keys(CATEGORIAS)) estadoBotonSubmit(cat, false);
+  for (const cat of Object.keys(CATEGORIAS)) {
+    estadoBotonSubmit(cat, false);
+    actualizarBotonFormulario(cat, false);
+  }
 }
 
 function iconizarPie() {
@@ -559,6 +600,7 @@ async function guardar(cat, event) {
     if (cat === 'reservas' && body.correo_liberacion) {
       localStorage.setItem('ultimoCorreoLiberacionReserva', String(body.correo_liberacion).trim());
     }
+    establecerFormulario(cat, false);
     limpiarForm(cat);
     mostrarMensaje(editando ? 'Registro actualizado' : 'Registro creado', 'ok');
     await cargar(cat);
@@ -571,6 +613,9 @@ async function eliminar(cat, id) {
   if (!confirm('¿Eliminar este registro?')) return;
   try {
     await api(`${CATEGORIAS[cat].endpoint}/${id}`, { method: 'DELETE' });
+    const form = document.getElementById(CATEGORIAS[cat].form);
+    const idActual = form?.querySelector('[name="id"]')?.value;
+    if (String(idActual) === String(id)) cerrarFormulario(cat);
     mostrarMensaje('Registro eliminado', 'ok');
     await cargar(cat);
   } catch (error) {
@@ -1243,12 +1288,21 @@ function configurarCategoria(cat) {
   const form = document.getElementById(cfg.form);
   if (!form) return;
   limitarFechas(form);
+  establecerFormulario(cat, false);
   if (cat === 'servicios') configurarCamposServicios(form);
   if (cat === 'reservas') configurarCamposReservas(form);
   if (cat === 'pedidos') configurarCamposPedidos(form);
   form.addEventListener('submit', (e) => guardar(cat, e));
   const cancelar = document.getElementById(`btn-cancelar-${cat}`);
-  if (cancelar) cancelar.addEventListener('click', () => limpiarForm(cat));
+  if (cancelar) cancelar.addEventListener('click', () => cerrarFormulario(cat));
+  const btnFormulario = document.getElementById(`btn-formulario-${cat}`);
+  if (btnFormulario) {
+    btnFormulario.addEventListener('click', () => {
+      const abierto = !form.classList.contains('oculto');
+      if (abierto) cerrarFormulario(cat);
+      else abrirFormularioNuevo(cat);
+    });
+  }
   configurarBusqueda(cat);
   configurarSeleccion(cat);
   const btnPdf = document.getElementById(`btn-pdf-${cat}`);
@@ -1261,7 +1315,10 @@ function configurarCategoria(cat) {
     const borrar = e.target.closest(`.btn-eliminar[data-cat="${cat}"]`);
     if (editar) {
       const item = cache[cat].find((x) => String(x.id) === String(editar.dataset.id));
-      if (item) llenarForm(cat, item);
+      if (item) {
+        establecerFormulario(cat, true);
+        llenarForm(cat, item);
+      }
     }
     if (borrar) eliminar(cat, borrar.dataset.id);
     if (cat === 'servicios') {

@@ -1,5 +1,5 @@
-// v77: Formulario oculto hasta ingresar datos.
-const NOMBRE_CACHE = 'controles-v77';
+// v78: Ajuste texto de inicio.
+const NOMBRE_CACHE = 'controles-v78';
 const ARCHIVOS = [
   '/',
   '/index.html',

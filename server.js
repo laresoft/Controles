@@ -263,7 +263,9 @@ async function inicializarDb() {
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_enviado_en TIMESTAMPTZ;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS solicitante TEXT;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS estado TEXT;
+    ALTER TABLE compras ADD COLUMN IF NOT EXISTS seguimiento_enviado_en TIMESTAMPTZ;
     UPDATE compras SET contador_dias = (aviso_fecha - CURRENT_DATE) WHERE aviso_fecha IS NOT NULL;
+    UPDATE compras SET seguimiento_enviado_en = NOW() WHERE aviso_enviado_en IS NOT NULL AND seguimiento_enviado_en IS NULL;
     INSERT INTO reserva_materiales (reserva_id, cantidad, unidad, descripcion, codigo, orden)
     SELECT r.id, 1, 'u',
            COALESCE(NULLIF(TRIM(r.descripcion_material), ''), 'Sin descripción'),
@@ -532,6 +534,37 @@ async function revisarAvisosVencidos() {
     }
   } catch (error) {
     console.error('Error revisando avisos vencidos:', error.message);
+  }
+}
+
+async function revisarSeguimientosCompras() {
+  try {
+    const { rows } = await pool.query(`
+      SELECT ${SELECT_COMPRA}
+      FROM compras
+      WHERE aviso_enviado_en IS NOT NULL
+        AND seguimiento_enviado_en IS NULL
+        AND aviso_enviado_en <= NOW() - INTERVAL '24 hours'
+      ORDER BY id DESC
+    `);
+    if (!rows.length) return;
+    const destino = await obtenerCorreoSeguimientoCompras();
+    if (!destino) {
+      console.warn('Seguimiento de compras pendiente, pero no hay correo_liberacion definido en Reservas.');
+      return;
+    }
+    for (const compra of rows) {
+      try {
+        const resultado = await enviarSeguimientoCompra(compra);
+        if (!resultado.enviado && resultado.motivo && resultado.motivo !== 'sin_correo_seguimiento') {
+          console.warn(`No se pudo enviar seguimiento de compra ${compra.id}: ${resultado.motivo}${resultado.error ? ' - ' + resultado.error : ''}`);
+        }
+      } catch (error) {
+        console.error(`No se pudo enviar seguimiento de compra ${compra.id}:`, error.message);
+      }
+    }
+  } catch (error) {
+    console.error('Error revisando seguimientos de compras:', error.message);
   }
 }
 
@@ -1386,6 +1419,36 @@ async function enviarAvisoCompra(compra) {
   await pool.query('UPDATE compras SET aviso_enviado_en = NOW() WHERE id = $1 AND aviso_enviado_en IS NULL', [compra.id]);
   return { ...resultado, destinatarios };
 }
+
+async function obtenerCorreoSeguimientoCompras() {
+  const { rows } = await pool.query(
+    `SELECT correo_liberacion
+     FROM reservas
+     WHERE COALESCE(NULLIF(TRIM(correo_liberacion), ''), '') <> ''
+     ORDER BY id DESC
+     LIMIT 1`
+  );
+  if (!rows.length) return '';
+  return normalizarListaCorreos(rows[0].correo_liberacion) || '';
+}
+
+async function enviarSeguimientoCompra(compra) {
+  const destinatario = await obtenerCorreoSeguimientoCompras();
+  if (!destinatario) return { enviado: false, motivo: 'sin_correo_seguimiento' };
+  const asunto = 'Seguimiento de compra';
+  const texto = [
+    'Seguimiento de compra.',
+    `Fecha: ${compra.fecha || ''}`,
+    `Solicitante: ${compra.solicitante || ''}`,
+    `Datos de la compra: ${compra.datos_compra || ''}`,
+    `Proveedor: ${compra.proveedor || ''}`,
+    `Estado: ${compra.estado || ''}`,
+  ].join('\n');
+  const resultado = await enviarCorreoGenerico({ to: destinatario, subject: asunto, text: texto, attachment: null });
+  if (!resultado.enviado) return { ...resultado, destinatario };
+  await pool.query('UPDATE compras SET seguimiento_enviado_en = NOW() WHERE id = $1 AND seguimiento_enviado_en IS NULL', [compra.id]);
+  return { ...resultado, destinatario };
+}
 app.post('/api/servicios/pdf', async (req, res) => {
   try {
     const ids = normalizarIds(req.body && req.body.ids);
@@ -1546,8 +1609,14 @@ inicializarDb()
     app.listen(port, '0.0.0.0', () => {
       console.log(`Controles escuchando en ${urlPublica}`);
     });
-    revisarAvisosVencidos();
-    setInterval(revisarAvisosVencidos, 15 * 60 * 1000);
+    const revisarTodo = async () => {
+      await revisarAvisosVencidos();
+      await revisarSeguimientosCompras();
+    };
+    revisarTodo().catch((error) => console.error('Error en revisión inicial:', error.message));
+    setInterval(() => {
+      revisarTodo().catch((error) => console.error('Error en revisión periódica:', error.message));
+    }, 15 * 60 * 1000);
   })
   .catch((error) => {
     console.error('No se pudo inicializar la base de datos:', error.message);

@@ -1,5 +1,5 @@
-// v82: Fecha de aviso visible en modal.
-const NOMBRE_CACHE = 'controles-v82';
+// v83: Fix apertura modal aviso (fecha).
+const NOMBRE_CACHE = 'controles-v83';
 const ARCHIVOS = [
   '/',
   '/index.html',

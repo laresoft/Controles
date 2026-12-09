@@ -676,6 +676,15 @@ async function eliminar(cat, id) {
   }
 }
 
+function normalizarFechaISO(valor) {
+  const texto = String(valor ?? '').trim();
+  if (!texto) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) return texto;
+  const m = texto.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return null;
+}
+
 function formatearFechaDDMMYYYYdesdeISO(iso) {
   const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!m) return '—';
@@ -683,18 +692,21 @@ function formatearFechaDDMMYYYYdesdeISO(iso) {
 }
 
 function calcularFechaAvisoCliente(fechaBase, cantidad, unidad) {
-  const iso = normalizarFecha(fechaBase);
+  const iso = normalizarFechaISO(fechaBase);
   if (!iso) return null;
-  const [anio, mes, dia] = iso.split('-').map(Number);
-  const base = new Date(Date.UTC(anio, mes - 1, dia));
+  const base = new Date(`${iso}T00:00:00`);
   if (Number.isNaN(base.getTime())) return null;
+  const resultado = new Date(base);
   const cant = Number(cantidad);
   if (!Number.isInteger(cant) || cant < 1) return null;
-  if (unidad === 'dias') base.setUTCDate(base.getUTCDate() + cant);
-  else if (unidad === 'meses') base.setUTCMonth(base.getUTCMonth() + cant);
-  else if (unidad === 'anos') base.setUTCFullYear(base.getUTCFullYear() + cant);
+  if (unidad === 'dias') resultado.setDate(resultado.getDate() + cant);
+  else if (unidad === 'meses') resultado.setMonth(resultado.getMonth() + cant);
+  else if (unidad === 'anos') resultado.setFullYear(resultado.getFullYear() + cant);
   else return null;
-  return base.toISOString().slice(0, 10);
+  const y = resultado.getFullYear();
+  const m = String(resultado.getMonth() + 1).padStart(2, '0');
+  const d = String(resultado.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 function actualizarFechaAvisoModal() {

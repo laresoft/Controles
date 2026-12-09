@@ -1,5 +1,5 @@
-// v79: Sección Compras en Inicio y página de Compras.
-const NOMBRE_CACHE = 'controles-v79';
+// v80: Compras con solicitante y fix guardado.
+const NOMBRE_CACHE = 'controles-v80';
 const ARCHIVOS = [
   '/',
   '/index.html',

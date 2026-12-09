@@ -58,6 +58,16 @@
         <form id="form-compras" class="formulario oculto">
           <input type="hidden" name="id">
           <label class="campo-fecha">FECHA<input name="fecha" type="date" required></label>
+          <label>SOLICITANTE
+            <select name="solicitante_select">
+              <option value="">Seleccionar...</option>
+              <option value="Fernando Saracho">Fernando Saracho</option>
+              <option value="Lester Regalado">Lester Regalado</option>
+              <option value="__otro__">Otro</option>
+            </select>
+          </label>
+          <label class="campo-solicitante-otro oculto">NOMBRE DEL SOLICITANTE<input name="solicitante_otro" maxlength="120" placeholder="Escriba el nombre"></label>
+          <input type="hidden" name="solicitante">
           <label>DATOS DE LA COMPRA<input name="datos_compra" required></label>
           <label>PROVEEDOR<input name="proveedor" required></label>
           <label>Correos avisos<textarea name="correos" rows="3" cols="40" aria-label="Correos electrónicos"></textarea></label>
@@ -70,7 +80,7 @@
       <div class="tarjeta">
         <div class="tabla-contenedor">
           <table>
-            <thead><tr><th class="col-seleccion"><input type="checkbox" id="seleccionar-todo-compras" aria-label="Seleccionar todas las compras"></th><th>FECHA</th><th>DATOS DE LA COMPRA</th><th>PROVEEDOR</th><th>AVISO</th><th>CONTADOR</th><th>CORREOS</th><th>Acciones</th></tr></thead>
+            <thead><tr><th class="col-seleccion"><input type="checkbox" id="seleccionar-todo-compras" aria-label="Seleccionar todas las compras"></th><th>FECHA</th><th>SOLICITANTE</th><th>DATOS DE LA COMPRA</th><th>PROVEEDOR</th><th>AVISO</th><th>CONTADOR</th><th>CORREOS</th><th>Acciones</th></tr></thead>
             <tbody id="tbody-compras"></tbody>
           </table>
         </div>

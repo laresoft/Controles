@@ -162,8 +162,8 @@ const CATEGORIAS = {
     endpoint: '/api/compras',
     tbody: 'tbody-compras',
     form: 'form-compras',
-    campos: ['fecha', 'datos_compra', 'proveedor', 'correos'],
-    columnas: ['fecha', 'datos_compra', 'proveedor', 'aviso', 'contador_dias', 'correos']
+    campos: ['fecha', 'solicitante', 'datos_compra', 'proveedor', 'correos'],
+    columnas: ['fecha', 'solicitante', 'datos_compra', 'proveedor', 'aviso', 'contador_dias', 'correos']
   }
 };
 
@@ -449,6 +449,9 @@ function limpiarForm(cat) {
     pedidoEdicionOriginal = null;
     document.getElementById('btn-guardar-nuevo-pedidos')?.classList.add('oculto');
   }
+  if (cat === 'compras') {
+    limpiarCamposPedidos(form);
+  }
   estadoBotonSubmit(cat, false);
   document.getElementById(`btn-cancelar-${cat}`).classList.add('oculto');
 }
@@ -477,6 +480,9 @@ function llenarForm(cat, item) {
     cargarCamposPedidos(form, item);
     pedidoEdicionOriginal = obtenerDatosPedidos(form);
     document.getElementById('btn-guardar-nuevo-pedidos')?.classList.remove('oculto');
+  }
+  if (cat === 'compras') {
+    cargarCamposPedidos(form, item);
   }
   estadoBotonSubmit(cat, true);
   document.getElementById(`btn-cancelar-${cat}`).classList.remove('oculto');
@@ -527,9 +533,19 @@ async function guardar(cat, event) {
     const datos_compra = form.querySelector('input[name="datos_compra"]').value.trim();
     const proveedor = form.querySelector('input[name="proveedor"]').value.trim();
     const fecha = form.querySelector('input[name="fecha"]').value.trim();
+    const solicitante = obtenerSolicitantePedidos(form);
+    const hiddenSolicitante = form.querySelector('input[name="solicitante"]');
+    if (hiddenSolicitante) hiddenSolicitante.value = solicitante;
     if (!fecha) {
       mostrarMensaje('La fecha es obligatoria', 'error');
       form.querySelector('input[name="fecha"]').focus();
+      return;
+    }
+    if (!solicitante) {
+      mostrarMensaje('Seleccione o ingrese el solicitante', 'error');
+      const select = form.querySelector('select[name="solicitante_select"]');
+      if (select && select.value === '__otro__') form.querySelector('input[name="solicitante_otro"]').focus();
+      else if (select) select.focus();
       return;
     }
     if (!datos_compra) {
@@ -1326,6 +1342,7 @@ function configurarCategoria(cat) {
   if (cat === 'servicios') configurarCamposServicios(form);
   if (cat === 'reservas') configurarCamposReservas(form);
   if (cat === 'pedidos') configurarCamposPedidos(form);
+  if (cat === 'compras') configurarCamposPedidos(form);
   form.addEventListener('submit', (e) => guardar(cat, e));
   const cancelar = document.getElementById(`btn-cancelar-${cat}`);
   if (cancelar) cancelar.addEventListener('click', () => cerrarFormulario(cat));

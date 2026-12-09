@@ -110,7 +110,8 @@ main { max-width: 1280px; margin: 0 auto; padding: 20px; display: grid; gap: 16p
 body[data-page="inicio"] .enlace-pie[data-pagina="inicio"],
 body[data-page="servicios"] .enlace-pie[data-pagina="servicios"],
 body[data-page="reservas"] .enlace-pie[data-pagina="reservas"],
-body[data-page="pedidos"] .enlace-pie[data-pagina="pedidos"] { opacity: 1; background: rgba(255, 255, 255, .18); }
+body[data-page="pedidos"] .enlace-pie[data-pagina="pedidos"],
+body[data-page="compras"] .enlace-pie[data-pagina="compras"] { opacity: 1; background: rgba(255, 255, 255, .18); }
 .icono-pie svg {
   width: 22px; height: 22px;
   fill: none; stroke: currentColor; stroke-width: 1.8;

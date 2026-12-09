@@ -87,6 +87,11 @@ const SELECT_SERVICIO = `id, numero_solicitud, numero_pedido, proveedor, tipo_se
   TO_CHAR(aviso_fecha, 'DD/MM/YYYY') AS aviso_fecha,
   aviso_cantidad, aviso_unidad, aviso_correo, correos, contador_dias, aviso_enviado_en, creado_en`;
 
+const SELECT_COMPRA = `id, TO_CHAR(fecha, 'DD/MM/YYYY') AS fecha,
+  datos_compra, proveedor,
+  TO_CHAR(aviso_fecha, 'DD/MM/YYYY') AS aviso_fecha,
+  aviso_cantidad, aviso_unidad, aviso_correo, correos, contador_dias, aviso_enviado_en, creado_en`;
+
 function parsearFechaISO(fecha) {
   if (!fecha) return null;
   let f = String(fecha).trim();
@@ -214,6 +219,20 @@ async function inicializarDb() {
       estado TEXT NOT NULL,
       creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS compras (
+      id BIGSERIAL PRIMARY KEY,
+      fecha DATE,
+      datos_compra TEXT NOT NULL,
+      proveedor TEXT NOT NULL,
+      aviso_fecha DATE,
+      aviso_cantidad INTEGER,
+      aviso_unidad TEXT,
+      aviso_correo TEXT,
+      correos TEXT,
+      contador_dias INTEGER,
+      aviso_enviado_en TIMESTAMPTZ,
+      creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
 
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS numero_solicitud TEXT;
     ALTER TABLE servicios ADD COLUMN IF NOT EXISTS aviso_fecha DATE;
@@ -231,6 +250,14 @@ async function inicializarDb() {
     ALTER TABLE reservas ALTER COLUMN codigo DROP NOT NULL;
     ALTER TABLE reservas ADD COLUMN IF NOT EXISTS correo_liberacion TEXT;
     ALTER TABLE reservas ADD COLUMN IF NOT EXISTS solicitante TEXT;
+    ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_fecha DATE;
+    ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_cantidad INTEGER;
+    ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_unidad TEXT;
+    ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_correo TEXT;
+    ALTER TABLE compras ADD COLUMN IF NOT EXISTS correos TEXT;
+    ALTER TABLE compras ADD COLUMN IF NOT EXISTS contador_dias INTEGER;
+    ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_enviado_en TIMESTAMPTZ;
+    UPDATE compras SET contador_dias = (aviso_fecha - CURRENT_DATE) WHERE aviso_fecha IS NOT NULL;
     INSERT INTO reserva_materiales (reserva_id, cantidad, unidad, descripcion, codigo, orden)
     SELECT r.id, 1, 'u',
            COALESCE(NULLIF(TRIM(r.descripcion_material), ''), 'Sin descripción'),
@@ -478,6 +505,23 @@ async function revisarAvisosVencidos() {
         await enviarAvisoServicio(conContadorActual(servicio));
       } catch (error) {
         console.error(`No se pudo enviar aviso del servicio ${servicio.id}:`, error.message);
+      }
+    }
+
+    const { rows: compras } = await pool.query(`
+      SELECT ${SELECT_COMPRA}
+      FROM compras
+      WHERE aviso_fecha IS NOT NULL
+        AND aviso_enviado_en IS NULL
+        AND contador_dias <= 0
+        AND COALESCE(NULLIF(correos, ''), '') <> ''
+      ORDER BY id DESC
+    `);
+    for (const compra of compras) {
+      try {
+        await enviarAvisoCompra(conContadorActual(compra));
+      } catch (error) {
+        console.error(`No se pudo enviar aviso de compra ${compra.id}:`, error.message);
       }
     }
   } catch (error) {
@@ -1175,6 +1219,161 @@ function enviarPdfListado(res, { titulo, subtitulo, columnas, filas, nombre }) {
   doc.end();
 }
 
+
+// Compras
+app.get('/api/compras', async (_req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT ${SELECT_COMPRA} FROM compras ORDER BY id DESC`
+    );
+    res.json(rows.map(conContadorActual));
+  } catch (error) { manejarError(res, error); }
+});
+
+app.post('/api/compras', async (req, res) => {
+  const fecha = normalizarFecha(req.body.fecha);
+  const datos_compra = normalizarTexto(req.body.datos_compra);
+  const proveedor = normalizarTexto(req.body.proveedor);
+  const correos = normalizarTexto(req.body.correos || '').split(',').map(c => c.trim()).filter(c => c).join(', ');
+  if (!datos_compra || !proveedor) {
+    return res.status(400).json({ error: 'Datos de la Compra y Proveedor son obligatorios' });
+  }
+  if (!letrasNumerosYEspacios.test(proveedor)) {
+    return res.status(400).json({ error: 'Proveedor: solo letras, números y espacios' });
+  }
+  if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
+  try {
+    const { rows } = await pool.query(
+      `INSERT INTO compras (fecha, datos_compra, proveedor, correos)
+       VALUES ($1,$2,$3,$4)
+       RETURNING ${SELECT_COMPRA}`,
+      [fecha, datos_compra, proveedor, correos || null]
+    );
+    res.status(201).json(conContadorActual(rows[0]));
+  } catch (error) { manejarError(res, error); }
+});
+
+app.put('/api/compras/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
+  const fecha = normalizarFecha(req.body.fecha);
+  const datos_compra = normalizarTexto(req.body.datos_compra);
+  const proveedor = normalizarTexto(req.body.proveedor);
+  const correos = normalizarTexto(req.body.correos || '').split(',').map(c => c.trim()).filter(c => c).join(', ');
+  if (!datos_compra || !proveedor) {
+    return res.status(400).json({ error: 'Datos de la Compra y Proveedor son obligatorios' });
+  }
+  if (!letrasNumerosYEspacios.test(proveedor)) {
+    return res.status(400).json({ error: 'Proveedor: solo letras, números y espacios' });
+  }
+  if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
+  try {
+    const { rows: actuales } = await pool.query(
+      `SELECT TO_CHAR(aviso_fecha,'YYYY-MM-DD') AS aviso_fecha, aviso_cantidad, aviso_unidad, aviso_correo, aviso_enviado_en FROM compras WHERE id=$1`, [id]
+    );
+    if (!actuales.length) return res.status(404).json({ error: 'Compra no encontrada' });
+    const actual = actuales[0];
+    const avisoFecha = actual.aviso_cantidad && actual.aviso_unidad
+      ? calcularFechaAviso(fecha, actual.aviso_cantidad, actual.aviso_unidad)
+      : actual.aviso_fecha;
+    const contadorDias = calcularContadorDias(avisoFecha);
+    const avisoEnviadoEn = avisoFecha && actual.aviso_fecha && String(avisoFecha) !== String(actual.aviso_fecha).slice(0, 10) ? null : actual.aviso_enviado_en;
+    const { rows } = await pool.query(
+      `UPDATE compras SET fecha=$1, datos_compra=$2, proveedor=$3, aviso_fecha=$4, aviso_correo=$5, correos=$6, contador_dias=$7, aviso_enviado_en=$8
+       WHERE id=$9
+       RETURNING ${SELECT_COMPRA}`,
+      [fecha, datos_compra, proveedor, avisoFecha, actual.aviso_correo, correos || null, contadorDias, avisoEnviadoEn, id]
+    );
+    res.json(conContadorActual(rows[0]));
+  } catch (error) { manejarError(res, error); }
+});
+
+app.put('/api/compras/:id/aviso', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
+  const cantidad = Number(req.body.cantidad);
+  const unidad = normalizarTexto(req.body.unidad);
+  if (!Number.isInteger(cantidad) || cantidad < 1) {
+    return res.status(400).json({ error: 'La cantidad debe ser un número entero mayor que cero' });
+  }
+  if (!['dias', 'meses', 'anos'].includes(unidad)) {
+    return res.status(400).json({ error: 'Unidad inválida' });
+  }
+  try {
+    const { rows: actuales } = await pool.query(
+      `SELECT TO_CHAR(fecha, 'DD/MM/YYYY') AS fecha, TO_CHAR(aviso_fecha,'YYYY-MM-DD') AS aviso_fecha_actual, aviso_correo, aviso_enviado_en FROM compras WHERE id=$1`, [id]
+    );
+    if (!actuales.length) return res.status(404).json({ error: 'Compra no encontrada' });
+    const avisoFecha = calcularFechaAviso(actuales[0].fecha, cantidad, unidad);
+    if (!avisoFecha) {
+      return res.status(400).json({ error: 'La compra no tiene una fecha válida' });
+    }
+    const contadorDias = calcularContadorDias(avisoFecha);
+    const actual = actuales[0];
+    let avisoEnviadoEn = actual.aviso_fecha_actual && String(avisoFecha) !== String(actual.aviso_fecha_actual).slice(0, 10) ? null : actual.aviso_enviado_en;
+    if (req.body.reset_envio === true) avisoEnviadoEn = null;
+    const { rows } = await pool.query(
+      `UPDATE compras SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad=$3, aviso_correo=$4, contador_dias=$5, aviso_enviado_en=$6
+       WHERE id=$7
+       RETURNING ${SELECT_COMPRA}`,
+      [avisoFecha, cantidad, unidad, actual.aviso_correo, contadorDias, avisoEnviadoEn, id]
+    );
+    res.json(conContadorActual(rows[0]));
+  } catch (error) { manejarError(res, error); }
+});
+
+app.delete('/api/compras/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
+  try {
+    const { rowCount } = await pool.query('DELETE FROM compras WHERE id=$1', [id]);
+    if (!rowCount) return res.status(404).json({ error: 'Compra no encontrada' });
+    res.status(204).end();
+  } catch (error) { manejarError(res, error); }
+});
+
+app.get('/api/compras/:id/aviso/estado', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
+  try {
+    const { rows } = await pool.query(`SELECT ${SELECT_COMPRA} FROM compras WHERE id=$1`, [id]);
+    if (!rows.length) return res.status(404).json({ error: 'Compra no encontrada' });
+    const compra = conContadorActual(rows[0]);
+    const vencido = compra.contador_dias !== null && compra.contador_dias <= 0;
+    let envio = { enviado: false };
+    if (vencido && !compra.aviso_enviado_en) {
+      try {
+        envio = await enviarAvisoCompra(compra);
+      } catch (error) {
+        envio = { enviado: false, motivo: 'error_envio', error: error.message };
+      }
+    }
+    res.json({
+      estado: vencido ? 'aviso_vencido' : 'activo',
+      vencido,
+      contador_dias: compra.contador_dias,
+      correo: normalizarCorreos(compra.correos || compra.aviso_correo),
+      aviso_enviado_en: compra.aviso_enviado_en,
+      envio
+    });
+  } catch (error) { manejarError(res, error); }
+});
+
+async function enviarAvisoCompra(compra) {
+  const destinatarios = normalizarCorreos(compra.correos);
+  if (!destinatarios) return { enviado: false, motivo: 'sin_correos' };
+  const asunto = 'Aviso: Compra';
+  const texto = [
+    'Aviso de compra.',
+    `Fecha: ${compra.fecha || ''}`,
+    `Datos de la compra: ${compra.datos_compra || ''}`,
+    `Proveedor: ${compra.proveedor || ''}`,
+  ].join('\n');
+  const resultado = await enviarCorreoGenerico({ to: destinatarios, subject: asunto, text: texto, attachment: null });
+  if (!resultado.enviado) return { ...resultado, destinatarios };
+  await pool.query('UPDATE compras SET aviso_enviado_en = NOW() WHERE id = $1 AND aviso_enviado_en IS NULL', [compra.id]);
+  return { ...resultado, destinatarios };
+}
 app.post('/api/servicios/pdf', async (req, res) => {
   try {
     const ids = normalizarIds(req.body && req.body.ids);
@@ -1287,6 +1486,40 @@ app.post('/api/pedidos/pdf', async (req, res) => {
       ],
       filas,
       nombre: 'pedidos.pdf'
+    });
+  } catch (error) { manejarError(res, error); }
+});
+
+app.post('/api/compras/pdf', async (req, res) => {
+  try {
+    const ids = normalizarIds(req.body && req.body.ids);
+    const params = [];
+    let where = '';
+    if (ids.length) { params.push(ids); where = 'WHERE id = ANY($1::bigint[])'; }
+    const { rows } = await pool.query(
+      `SELECT ${SELECT_COMPRA} FROM compras ${where} ORDER BY id DESC`,
+      params
+    );
+    const filas = rows.map((r) => {
+      const contador = r.aviso_fecha ? calcularContadorDias(r.aviso_fecha) : null;
+      return {
+        fecha: r.fecha || '',
+        datos_compra: r.datos_compra || '',
+        proveedor: r.proveedor || '',
+        contador_dias: (contador ?? r.contador_dias ?? '')
+      };
+    });
+    enviarPdfListado(res, {
+      titulo: 'Listado de Compras',
+      subtitulo: `Generado: ${new Date().toLocaleString('es-PY')} · ${ids.length ? 'Seleccionados' : 'Listado completo'}`,
+      columnas: [
+        { key: 'fecha', label: 'FECHA', w: 0.12 },
+        { key: 'datos_compra', label: 'DATOS DE LA COMPRA', w: 0.44 },
+        { key: 'proveedor', label: 'PROVEEDOR', w: 0.30 },
+        { key: 'contador_dias', label: 'CANT. DÍAS', w: 0.14 }
+      ],
+      filas,
+      nombre: 'compras.pdf'
     });
   } catch (error) { manejarError(res, error); }
 });

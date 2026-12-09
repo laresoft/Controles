@@ -1,11 +1,12 @@
-// v78: Ajuste texto de inicio.
-const NOMBRE_CACHE = 'controles-v78';
+// v79: Sección Compras en Inicio y página de Compras.
+const NOMBRE_CACHE = 'controles-v79';
 const ARCHIVOS = [
   '/',
   '/index.html',
   '/servicios.html',
   '/reservas.html',
   '/pedidos.html',
+  '/compras.html',
   '/style.css',
   '/script.js',
   '/manifest.webmanifest',

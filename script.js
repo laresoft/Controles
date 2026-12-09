@@ -55,6 +55,7 @@ const ICONOS = {
   servicios: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L4 17l3 3 5.3-5.3a4 4 0 0 0 5.2-5.2L14 13l-3-3z" /></svg>`,
   reservas: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>`,
   pedidos: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V2h6v2" /><path d="M9 10h6M9 14h6M9 18h4" /></svg>`,
+  compras: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 7V6a4 4 0 1 1 8 0v1" /><path d="M4 7h12l-1 13H5L4 7Z" /><path d="M9 11a3 3 0 0 0 6 0" /></svg>`,
   cerrar: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5" /><path d="M14 8l4 4-4 4" /><path d="M3 12h15" /></svg>`
 };
 
@@ -156,6 +157,13 @@ const CATEGORIAS = {
     form: 'form-pedidos',
     campos: ['fecha', 'numero_pedido', 'solicitante', 'tipo_solicitud', 'descripcion', 'estado'],
     columnas: ['fecha', 'numero_pedido', 'solicitante', 'tipo_solicitud', 'descripcion', 'estado']
+  },
+  compras: {
+    endpoint: '/api/compras',
+    tbody: 'tbody-compras',
+    form: 'form-compras',
+    campos: ['fecha', 'datos_compra', 'proveedor', 'correos'],
+    columnas: ['fecha', 'datos_compra', 'proveedor', 'aviso', 'contador_dias', 'correos']
   }
 };
 
@@ -215,6 +223,7 @@ function etiquetaColumna(col) {
     contador_dias: 'CONTADOR',
     correos: 'CORREOS',
     fecha: 'FECHA',
+    datos_compra: 'DATOS DE LA COMPRA',
     solicitante: 'SOLICITANTE',
     numero_reserva: 'N° RESERVA',
     centro_coste: 'CENTRO COSTE',
@@ -241,7 +250,7 @@ function textoBusqueda(item) {
 }
 
 function valorColumna(cat, item, col) {
-  if (cat === 'servicios' && col === 'aviso') {
+  if ((cat === 'servicios' || cat === 'compras') && col === 'aviso') {
     return item.aviso_fecha || '—';
   }
   return item[col] ?? '';
@@ -265,7 +274,7 @@ function celdaHTML(cat, item, col) {
       : '—';
     return `<td data-label="${escapar(etiquetaColumna(col))}"><div class="materiales-lista">${html}</div></td>`;
   }
-  if (cat === 'servicios' && col === 'contador_dias') {
+  if ((cat === 'servicios' || cat === 'compras') && col === 'contador_dias') {
     const n = Number(valor);
     const clase = Number.isFinite(n) ? (n <= 0 ? 'contador-alerta' : n < 10 ? 'contador-aviso' : '') : '';
     return `<td data-label="${escapar(etiquetaColumna(col))}"><span class="contador-badge ${clase}">${escapar(valor)}</span></td>`;
@@ -278,8 +287,8 @@ function filaHTML(cat, item) {
   const celdas = CATEGORIAS[cat].columnas
     .map((col) => celdaHTML(cat, item, col))
     .join('');
-  const botonAviso = cat === 'servicios'
-    ? `<button type="button" class="btn-accion btn-icono btn-aviso" data-cat="servicios" data-id="${item.id}" title="Avisos" aria-label="Avisos">${ICONOS.aviso}</button>`
+  const botonAviso = (cat === 'servicios' || cat === 'compras')
+    ? `<button type="button" class="btn-accion btn-icono btn-aviso" data-cat="${cat}" data-id="${item.id}" title="Avisos" aria-label="Avisos">${ICONOS.aviso}</button>`
     : '';
   return `<tr>
     <td class="col-seleccion" data-label="Seleccionar"><input type="checkbox" class="sel-fila" data-cat="${cat}" data-id="${item.id}" aria-label="Seleccionar registro"${checked}></td>
@@ -292,8 +301,8 @@ function filaHTML(cat, item) {
   </tr>`;
 }
 
-const cache = { servicios: [], reservas: [], pedidos: [] };
-const seleccion = { servicios: new Set(), reservas: new Set(), pedidos: new Set() };
+const cache = { servicios: [], reservas: [], pedidos: [], compras: [] };
+const seleccion = { servicios: new Set(), reservas: new Set(), pedidos: new Set(), compras: new Set() };
 
 function filasVisibles(cat) {
   const input = document.getElementById(`buscar-${cat}`);
@@ -429,7 +438,7 @@ function limpiarForm(cat) {
   if (!form) return;
   form.reset();
   form.querySelector('[name="id"]').value = '';
-  if (cat === 'servicios') prellenarCorreosServicios(form);
+  if (cat === 'servicios' || cat === 'compras') prellenarCorreosCategoria(cat, form);
   if (cat === 'reservas') {
     limpiarMateriales();
     limpiarCamposReservas(form);
@@ -514,6 +523,27 @@ async function guardar(cat, event) {
     }
   }
 
+  if (cat === 'compras') {
+    const datos_compra = form.querySelector('input[name="datos_compra"]').value.trim();
+    const proveedor = form.querySelector('input[name="proveedor"]').value.trim();
+    const fecha = form.querySelector('input[name="fecha"]').value.trim();
+    if (!fecha) {
+      mostrarMensaje('La fecha es obligatoria', 'error');
+      form.querySelector('input[name="fecha"]').focus();
+      return;
+    }
+    if (!datos_compra) {
+      mostrarMensaje('Datos de la Compra es obligatorio', 'error');
+      form.querySelector('input[name="datos_compra"]').focus();
+      return;
+    }
+    if (!proveedor || !letrasNumerosYEspacios(proveedor)) {
+      mostrarMensaje('Proveedor: solo letras, números y espacios', 'error');
+      form.querySelector('input[name="proveedor"]').focus();
+      return;
+    }
+  }
+
   if (cat === 'reservas') {
     const numero_reserva = form.querySelector('input[name="numero_reserva"]').value.trim();
     const centro_coste = form.querySelector('select[name="centro_coste"]').value.trim();
@@ -594,8 +624,9 @@ async function guardar(cat, event) {
   const metodo = editando ? 'PUT' : 'POST';
   try {
     await api(ruta, { method: metodo, body: JSON.stringify(body) });
-    if (cat === 'servicios' && body.correos) {
-      localStorage.setItem('ultimosCorreosServicios', body.correos);
+    if ((cat === 'servicios' || cat === 'compras') && body.correos) {
+      const key = `ultimosCorreos${cat.charAt(0).toUpperCase() + cat.slice(1)}`;
+      localStorage.setItem(key, body.correos);
     }
     if (cat === 'reservas' && body.correo_liberacion) {
       localStorage.setItem('ultimoCorreoLiberacionReserva', String(body.correo_liberacion).trim());
@@ -623,10 +654,11 @@ async function eliminar(cat, id) {
   }
 }
 
-function abrirModalAviso(item) {
+function abrirModalAviso(cat, item) {
   const modal = document.getElementById('modal-aviso');
   if (!modal || !item) return;
   modal.querySelector('#aviso-id').value = item.id;
+  modal.querySelector('#aviso-cat').value = cat;
   modal.querySelector('#aviso-cantidad').value = item.aviso_cantidad || 1;
   modal.querySelector('#aviso-unidad').value = item.aviso_unidad || 'anos';
   modal.classList.remove('oculto');
@@ -643,6 +675,7 @@ async function guardarAviso(event) {
   const form = event.target;
   const fd = new FormData(form);
   const id = fd.get('aviso-id');
+  const cat = fd.get('aviso-cat') || 'servicios';
   const cantidad = Number(fd.get('cantidad'));
   const unidad = String(fd.get('unidad'));
   if (!Number.isInteger(cantidad) || cantidad < 1) {
@@ -654,10 +687,10 @@ async function guardarAviso(event) {
     return;
   }
   try {
-    await api(`/api/servicios/${id}/aviso`, { method: 'PUT', body: JSON.stringify({ cantidad, unidad }) });
+    await api(`/api/${cat}/${id}/aviso`, { method: 'PUT', body: JSON.stringify({ cantidad, unidad }) });
     cerrarModalAviso();
     mostrarMensaje('Aviso guardado', 'ok');
-    await cargar('servicios');
+    await cargar(cat);
   } catch (error) {
     mostrarMensaje(error.message, 'error');
   }
@@ -867,16 +900,17 @@ function configurarTernica() {
   else configurarLupaNombres();
 }
 
-function prellenarCorreosServicios(form) {
+function prellenarCorreosCategoria(cat, form) {
   if (!form) return;
   const textarea = form.querySelector('[name="correos"]');
   if (!textarea || textarea.value.trim()) return;
-  const ultimo = (cache.servicios || []).find((s) => s && s.correos);
-  const guardados = localStorage.getItem('ultimosCorreosServicios');
+  const ultimo = (cache[cat] || []).find((s) => s && s.correos);
+  const key = `ultimosCorreos${cat.charAt(0).toUpperCase() + cat.slice(1)}`;
+  const guardados = localStorage.getItem(key);
   const valor = (ultimo && ultimo.correos) || guardados || '';
   if (valor) {
     textarea.value = valor;
-    localStorage.setItem('ultimosCorreosServicios', valor);
+    localStorage.setItem(key, valor);
   }
 }
 
@@ -1307,7 +1341,7 @@ function configurarCategoria(cat) {
   configurarSeleccion(cat);
   const btnPdf = document.getElementById(`btn-pdf-${cat}`);
   if (btnPdf) btnPdf.addEventListener('click', () => descargarPDF(cat));
-  if (cat === 'servicios') prellenarCorreosServicios(form);
+  if (cat === 'servicios' || cat === 'compras') prellenarCorreosCategoria(cat, form);
   if (cat === 'reservas') prellenarCorreoReserva(form);
 
   document.addEventListener('click', (e) => {
@@ -1321,17 +1355,17 @@ function configurarCategoria(cat) {
       }
     }
     if (borrar) eliminar(cat, borrar.dataset.id);
-    if (cat === 'servicios') {
-      const aviso = e.target.closest('.btn-aviso[data-cat="servicios"]');
+    if (cat === 'servicios' || cat === 'compras') {
+      const aviso = e.target.closest(`.btn-aviso[data-cat="${cat}"]`);
       if (aviso) {
-        const item = cache.servicios.find((x) => String(x.id) === String(aviso.dataset.id));
-        if (item) abrirModalAviso(item);
+        const item = cache[cat].find((x) => String(x.id) === String(aviso.dataset.id));
+        if (item) abrirModalAviso(cat, item);
       }
     }
   });
 
   cargar(cat).then(() => {
-    if (cat === 'servicios') prellenarCorreosServicios(form);
+    if (cat === 'servicios' || cat === 'compras') prellenarCorreosCategoria(cat, form);
   });
 }
 
@@ -1342,7 +1376,7 @@ document.addEventListener('DOMContentLoaded', () => {
   configurarCerrar();
   configurarTernica();
   if (CATEGORIAS[pagina]) configurarCategoria(pagina);
-  if (pagina === 'servicios') configurarModalAviso();
+  if (pagina === 'servicios' || pagina === 'compras') configurarModalAviso();
   ocultarCarga();
 });
 

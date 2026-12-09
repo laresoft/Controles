@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Compras - Controles</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#1f4b99" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#10284f" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+</head>
+<body data-page="compras">
+  <div id="cargando" role="status" aria-live="polite">
+    <div class="cargando-contenido">
+      <img src="/icon-512.png" alt="" class="cargando-icono">
+      <div class="cargando-estado"><span class="spinner-cargando" aria-hidden="true"></span><span>Cargando...</span></div>
+    </div>
+  </div>
+
+  <header>
+    <div class="contenido-header">
+      <a class="logo-header-link" href="index.html" aria-label="Ir a Inicio">
+        <img class="logo-header" src="icon-192.png" alt="">
+      </a>
+      <div class="texto-header">
+        <h1>Control y Avisos</h1>
+        <p class="subtitulo">Gestión de Compras</p>
+      </div>
+      <button type="button" class="logo-ternica" id="btn-ternica" title="La Ternica" aria-label="Ver La Ternica">
+        <img src="ternica.svg" alt="">
+      </button>
+    </div>
+  </header>
+
+  <main id="app">
+    <p id="mensaje-global" class="mensaje-global" role="status"></p>
+
+    <section class="panel">
+      <div class="tarjeta">
+        <div class="tarjeta-cabecera">
+          <h2>Compras</h2>
+          <div class="acciones-cabecera">
+            <button type="button" id="btn-formulario-compras" class="btn-primario btn-formulario" aria-expanded="false" aria-controls="form-compras" title="Ingresar datos" aria-label="Ingresar datos">
+              <span class="icono-boton" aria-hidden="true"></span><span class="texto-boton">Ingresar datos</span>
+            </button>
+            <div class="buscador">
+              <input id="buscar-compras" type="search" placeholder="Buscar" aria-label="Buscar compras">
+              <button type="button" id="btn-buscar-compras" class="btn-secundario btn-icono" title="Buscar" aria-label="Buscar"></button>
+            </div>
+            <button type="button" id="btn-pdf-compras" class="btn-secundario">Descargar PDF</button>
+          </div>
+        </div>
+        <form id="form-compras" class="formulario oculto">
+          <input type="hidden" name="id">
+          <label class="campo-fecha">FECHA<input name="fecha" type="date" required></label>
+          <label>DATOS DE LA COMPRA<input name="datos_compra" required></label>
+          <label>PROVEEDOR<input name="proveedor" required></label>
+          <label>Correos avisos<textarea name="correos" rows="3" cols="40" aria-label="Correos electrónicos"></textarea></label>
+          <div class="acciones-form">
+            <button type="submit" class="btn-primario" id="btn-submit-compras">Guardar</button>
+            <button type="button" class="btn-secundario oculto" id="btn-cancelar-compras">Cancelar</button>
+          </div>
+        </form>
+      </div>
+      <div class="tarjeta">
+        <div class="tabla-contenedor">
+          <table>
+            <thead><tr><th class="col-seleccion"><input type="checkbox" id="seleccionar-todo-compras" aria-label="Seleccionar todas las compras"></th><th>FECHA</th><th>DATOS DE LA COMPRA</th><th>PROVEEDOR</th><th>AVISO</th><th>CONTADOR</th><th>CORREOS</th><th>Acciones</th></tr></thead>
+            <tbody id="tbody-compras"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal-aviso" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-aviso" tabindex="-1">
+    <form id="form-aviso" class="modal-tarjeta">
+      <div class="modal-cabecera">
+        <h2 id="titulo-modal-aviso">Aviso</h2>
+        <button type="button" id="btn-cerrar-aviso" class="btn-secundario btn-icono" aria-label="Cerrar"></button>
+      </div>
+      <p class="modal-descripcion">Ingrese el plazo para el aviso</p>
+      <div class="modal-campos">
+        <label>Cantidad<input id="aviso-cantidad" name="cantidad" type="number" min="1" step="1" value="1" required></label>
+        <label>Unidad
+          <select id="aviso-unidad" name="unidad">
+            <option value="dias">Días</option>
+            <option value="meses">Meses</option>
+            <option value="anos" selected>Años</option>
+          </select>
+        </label>
+      </div>
+      <input type="hidden" id="aviso-id" name="aviso-id">
+      <input type="hidden" id="aviso-cat" name="aviso-cat">
+      <div class="modal-acciones">
+        <button type="submit" class="btn-primario">Guardar aviso</button>
+      </div>
+    </form>
+  </div>
+
+  <footer class="pie-pagina">
+    <nav class="contenido-pie" aria-label="Navegación rápida">
+      <a class="enlace-pie" data-pagina="inicio" href="index.html" title="Inicio" aria-label="Inicio"><span class="icono-pie" data-icono="inicio"></span><span>Inicio</span></a>
+      <a class="enlace-pie" data-pagina="servicios" href="servicios.html" title="Servicios" aria-label="Servicios"><span class="icono-pie" data-icono="servicios"></span><span>Servicios</span></a>
+      <a class="enlace-pie" data-pagina="reservas" href="reservas.html" title="Reservas" aria-label="Reservas"><span class="icono-pie" data-icono="reservas"></span><span>Reservas</span></a>
+      <a class="enlace-pie" data-pagina="pedidos" href="pedidos.html" title="Pedidos" aria-label="Pedidos"><span class="icono-pie" data-icono="pedidos"></span><span>Pedidos</span></a>
+      <a class="enlace-pie" data-pagina="compras" href="compras.html" title="Compras" aria-label="Compras"><span class="icono-pie" data-icono="compras"></span><span>Compras</span></a>
+      <button type="button" class="enlace-pie" id="btn-cerrar-app" title="Cerrar" aria-label="Cerrar"><span class="icono-pie" data-icono="cerrar"></span><span>Cerrar</span></button>
+    </nav>
+  </footer>
+
+  <div id="modal-cerrar" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-cerrar" tabindex="-1">
+    <div class="modal-tarjeta">
+      <div class="modal-cabecera">
+        <h2 id="titulo-modal-cerrar">Cerrar aplicación</h2>
+        <button type="button" id="btn-cerrar-modal-cerrar" class="btn-secundario btn-icono" aria-label="Cerrar"></button>
+      </div>
+      <p class="modal-descripcion">¿Deseas cerrar la aplicación?</p>
+      <div class="modal-acciones">
+        <button type="button" id="btn-confirmar-cerrar" class="btn-primario">Ok</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-ternica" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-ternica" tabindex="-1">
+    <div class="modal-tarjeta">
+      <div class="modal-cabecera">
+        <div class="modal-titulo-con-icono">
+          <img class="modal-icono" src="ternica.svg" alt="">
+          <h2 id="titulo-modal-ternica">La Ternica</h2>
+        </div>
+        <button type="button" id="btn-cerrar-modal-ternica" class="btn-secundario btn-icono" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-lista-nombres">
+        <div class="nombre-item"><img class="nombre-imagen" src="persona-diego-lutzen-foto.jpg" data-lupa="persona-diego-lutzen-lupa-web.jpg" alt=""><span>Diego Lutzen</span></div>
+        <div class="nombre-item"><img class="nombre-imagen" src="persona-luis-conde-foto.jpg" data-lupa="persona-luis-conde-lupa-web.jpg" alt=""><span>Luis Conde</span></div>
+        <div class="nombre-item"><img class="nombre-imagen" src="persona-fernando-saracho-foto.jpg" data-lupa="persona-fernando-saracho-lupa-web.jpg" alt=""><span>Fernando Saracho</span></div>
+        <div class="nombre-item"><img class="nombre-imagen" src="persona-lester-regalado-foto.jpg" data-lupa="persona-lester-regalado-lupa-web.jpg" alt=""><span>Lester Regalado</span></div>
+        <div class="nombre-item ternica-separar"><img class="nombre-imagen" src="persona-domingo-balbuena-foto.jpg" data-lupa="persona-domingo-balbuena-lupa-web.jpg" alt=""><span>Domingo Balbuena</span></div>
+        <div class="nombre-item"><img class="nombre-imagen" src="persona-leonardo-menendez-foto.jpg" data-lupa="persona-leonardo-menendez-lupa-web.jpg" alt=""><span>Leonardo Menendez</span></div>
+        <div class="nombre-item"><img class="nombre-imagen" src="persona-facundo-fernandez-foto.jpg" data-lupa="persona-facundo-fernandez-lupa-web.jpg" alt=""><span>Facundo Fernández</span></div>
+        <div class="nombre-item"><img class="nombre-imagen" src="persona-roberto-silva-foto.jpg" data-lupa="persona-roberto-silva-lupa-web.jpg" alt=""><span>Roberto Silva</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

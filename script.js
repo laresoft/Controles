@@ -676,13 +676,48 @@ async function eliminar(cat, id) {
   }
 }
 
+function formatearFechaDDMMYYYYdesdeISO(iso) {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return '—';
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
+function calcularFechaAvisoCliente(fechaBase, cantidad, unidad) {
+  const iso = normalizarFecha(fechaBase);
+  if (!iso) return null;
+  const [anio, mes, dia] = iso.split('-').map(Number);
+  const base = new Date(Date.UTC(anio, mes - 1, dia));
+  if (Number.isNaN(base.getTime())) return null;
+  const cant = Number(cantidad);
+  if (!Number.isInteger(cant) || cant < 1) return null;
+  if (unidad === 'dias') base.setUTCDate(base.getUTCDate() + cant);
+  else if (unidad === 'meses') base.setUTCMonth(base.getUTCMonth() + cant);
+  else if (unidad === 'anos') base.setUTCFullYear(base.getUTCFullYear() + cant);
+  else return null;
+  return base.toISOString().slice(0, 10);
+}
+
+function actualizarFechaAvisoModal() {
+  const modal = document.getElementById('modal-aviso');
+  if (!modal) return;
+  const fechaBase = modal.dataset.fechaBase || '';
+  const cantidad = modal.querySelector('#aviso-cantidad')?.value;
+  const unidad = modal.querySelector('#aviso-unidad')?.value;
+  const salida = modal.querySelector('#aviso-fecha-calculada');
+  if (!salida) return;
+  const iso = calcularFechaAvisoCliente(fechaBase, cantidad, unidad);
+  salida.textContent = formatearFechaDDMMYYYYdesdeISO(iso);
+}
+
 function abrirModalAviso(cat, item) {
   const modal = document.getElementById('modal-aviso');
   if (!modal || !item) return;
+  modal.dataset.fechaBase = item.fecha_referencia || item.fecha_primera_hoja || item.fecha || '';
   modal.querySelector('#aviso-id').value = item.id;
   modal.querySelector('#aviso-cat').value = cat;
   modal.querySelector('#aviso-cantidad').value = item.aviso_cantidad || 1;
   modal.querySelector('#aviso-unidad').value = item.aviso_unidad || 'anos';
+  actualizarFechaAvisoModal();
   modal.classList.remove('oculto');
   modal.focus();
 }
@@ -725,6 +760,8 @@ function configurarModalAviso() {
   form.addEventListener('submit', guardarAviso);
   document.getElementById('btn-cerrar-aviso').addEventListener('click', cerrarModalAviso);
   modal.addEventListener('click', (e) => { if (e.target === modal) cerrarModalAviso(); });
+  modal.querySelector('#aviso-cantidad')?.addEventListener('input', actualizarFechaAvisoModal);
+  modal.querySelector('#aviso-unidad')?.addEventListener('change', actualizarFechaAvisoModal);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !modal.classList.contains('oculto')) cerrarModalAviso();
   });

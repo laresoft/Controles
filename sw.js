@@ -1,5 +1,5 @@
-// v81: Compras con estado.
-const NOMBRE_CACHE = 'controles-v81';
+// v82: Fecha de aviso visible en modal.
+const NOMBRE_CACHE = 'controles-v82';
 const ARCHIVOS = [
   '/',
   '/index.html',

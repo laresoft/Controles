@@ -70,6 +70,7 @@
           <input type="hidden" name="solicitante">
           <label>DATOS DE LA COMPRA<input name="datos_compra" required></label>
           <label>PROVEEDOR<input name="proveedor" required></label>
+          <label>ESTADO<input name="estado" required></label>
           <label>Correos avisos<textarea name="correos" rows="3" cols="40" aria-label="Correos electrónicos"></textarea></label>
           <div class="acciones-form">
             <button type="submit" class="btn-primario" id="btn-submit-compras">Guardar</button>
@@ -80,7 +81,7 @@
       <div class="tarjeta">
         <div class="tabla-contenedor">
           <table>
-            <thead><tr><th class="col-seleccion"><input type="checkbox" id="seleccionar-todo-compras" aria-label="Seleccionar todas las compras"></th><th>FECHA</th><th>SOLICITANTE</th><th>DATOS DE LA COMPRA</th><th>PROVEEDOR</th><th>AVISO</th><th>CONTADOR</th><th>CORREOS</th><th>Acciones</th></tr></thead>
+            <thead><tr><th class="col-seleccion"><input type="checkbox" id="seleccionar-todo-compras" aria-label="Seleccionar todas las compras"></th><th>FECHA</th><th>SOLICITANTE</th><th>DATOS DE LA COMPRA</th><th>PROVEEDOR</th><th>ESTADO</th><th>AVISO</th><th>CONTADOR</th><th>CORREOS</th><th>Acciones</th></tr></thead>
             <tbody id="tbody-compras"></tbody>
           </table>
         </div>

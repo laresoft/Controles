@@ -162,8 +162,8 @@ const CATEGORIAS = {
     endpoint: '/api/compras',
     tbody: 'tbody-compras',
     form: 'form-compras',
-    campos: ['fecha', 'solicitante', 'datos_compra', 'proveedor', 'correos'],
-    columnas: ['fecha', 'solicitante', 'datos_compra', 'proveedor', 'aviso', 'contador_dias', 'correos']
+    campos: ['fecha', 'solicitante', 'datos_compra', 'proveedor', 'estado', 'correos'],
+    columnas: ['fecha', 'solicitante', 'datos_compra', 'proveedor', 'estado', 'aviso', 'contador_dias', 'correos']
   }
 };
 
@@ -533,6 +533,7 @@ async function guardar(cat, event) {
     const datos_compra = form.querySelector('input[name="datos_compra"]').value.trim();
     const proveedor = form.querySelector('input[name="proveedor"]').value.trim();
     const fecha = form.querySelector('input[name="fecha"]').value.trim();
+    const estado = form.querySelector('input[name="estado"]').value.trim();
     const solicitante = obtenerSolicitantePedidos(form);
     const hiddenSolicitante = form.querySelector('input[name="solicitante"]');
     if (hiddenSolicitante) hiddenSolicitante.value = solicitante;
@@ -556,6 +557,11 @@ async function guardar(cat, event) {
     if (!proveedor || !letrasNumerosYEspacios(proveedor)) {
       mostrarMensaje('Proveedor: solo letras, números y espacios', 'error');
       form.querySelector('input[name="proveedor"]').focus();
+      return;
+    }
+    if (!estado) {
+      mostrarMensaje('El estado es obligatorio', 'error');
+      form.querySelector('input[name="estado"]').focus();
       return;
     }
   }

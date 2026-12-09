@@ -90,7 +90,7 @@ const SELECT_SERVICIO = `id, numero_solicitud, numero_pedido, proveedor, tipo_se
   aviso_cantidad, aviso_unidad, aviso_correo, correos, contador_dias, aviso_enviado_en, creado_en`;
 
 const SELECT_COMPRA = `id, TO_CHAR(fecha, 'DD/MM/YYYY') AS fecha,
-  solicitante, datos_compra, proveedor,
+  solicitante, datos_compra, proveedor, estado,
   TO_CHAR(aviso_fecha, 'DD/MM/YYYY') AS aviso_fecha,
   aviso_cantidad, aviso_unidad, aviso_correo, correos, contador_dias, aviso_enviado_en, creado_en`;
 
@@ -227,6 +227,7 @@ async function inicializarDb() {
       solicitante TEXT NOT NULL DEFAULT '',
       datos_compra TEXT NOT NULL,
       proveedor TEXT NOT NULL,
+      estado TEXT NOT NULL DEFAULT '',
       aviso_fecha DATE,
       aviso_cantidad INTEGER,
       aviso_unidad TEXT,
@@ -261,6 +262,7 @@ async function inicializarDb() {
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS contador_dias INTEGER;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_enviado_en TIMESTAMPTZ;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS solicitante TEXT;
+    ALTER TABLE compras ADD COLUMN IF NOT EXISTS estado TEXT;
     UPDATE compras SET contador_dias = (aviso_fecha - CURRENT_DATE) WHERE aviso_fecha IS NOT NULL;
     INSERT INTO reserva_materiales (reserva_id, cantidad, unidad, descripcion, codigo, orden)
     SELECT r.id, 1, 'u',
@@ -1239,9 +1241,10 @@ app.post('/api/compras', async (req, res) => {
   const solicitante = normalizarTexto(req.body.solicitante);
   const datos_compra = normalizarTexto(req.body.datos_compra);
   const proveedor = normalizarTexto(req.body.proveedor);
+  const estado = normalizarTexto(req.body.estado);
   const correos = normalizarTexto(req.body.correos || '').split(',').map(c => c.trim()).filter(c => c).join(', ');
-  if (!solicitante || !datos_compra || !proveedor) {
-    return res.status(400).json({ error: 'Solicitante, Datos de la Compra y Proveedor son obligatorios' });
+  if (!solicitante || !datos_compra || !proveedor || !estado) {
+    return res.status(400).json({ error: 'Solicitante, Datos de la Compra, Proveedor y Estado son obligatorios' });
   }
   if (!letrasNumerosYEspacios.test(proveedor)) {
     return res.status(400).json({ error: 'Proveedor: solo letras, números y espacios' });
@@ -1249,10 +1252,10 @@ app.post('/api/compras', async (req, res) => {
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
   try {
     const { rows } = await pool.query(
-      `INSERT INTO compras (fecha, solicitante, datos_compra, proveedor, correos)
-       VALUES ($1,$2,$3,$4,$5)
+      `INSERT INTO compras (fecha, solicitante, datos_compra, proveedor, estado, correos)
+       VALUES ($1,$2,$3,$4,$5,$6)
        RETURNING ${SELECT_COMPRA}`,
-      [fecha, solicitante, datos_compra, proveedor, correos || null]
+      [fecha, solicitante, datos_compra, proveedor, estado, correos || null]
     );
     res.status(201).json(conContadorActual(rows[0]));
   } catch (error) { manejarError(res, error); }
@@ -1265,9 +1268,10 @@ app.put('/api/compras/:id', async (req, res) => {
   const solicitante = normalizarTexto(req.body.solicitante);
   const datos_compra = normalizarTexto(req.body.datos_compra);
   const proveedor = normalizarTexto(req.body.proveedor);
+  const estado = normalizarTexto(req.body.estado);
   const correos = normalizarTexto(req.body.correos || '').split(',').map(c => c.trim()).filter(c => c).join(', ');
-  if (!solicitante || !datos_compra || !proveedor) {
-    return res.status(400).json({ error: 'Solicitante, Datos de la Compra y Proveedor son obligatorios' });
+  if (!solicitante || !datos_compra || !proveedor || !estado) {
+    return res.status(400).json({ error: 'Solicitante, Datos de la Compra, Proveedor y Estado son obligatorios' });
   }
   if (!letrasNumerosYEspacios.test(proveedor)) {
     return res.status(400).json({ error: 'Proveedor: solo letras, números y espacios' });
@@ -1285,10 +1289,10 @@ app.put('/api/compras/:id', async (req, res) => {
     const contadorDias = calcularContadorDias(avisoFecha);
     const avisoEnviadoEn = avisoFecha && actual.aviso_fecha && String(avisoFecha) !== String(actual.aviso_fecha).slice(0, 10) ? null : actual.aviso_enviado_en;
     const { rows } = await pool.query(
-      `UPDATE compras SET fecha=$1, solicitante=$2, datos_compra=$3, proveedor=$4, aviso_fecha=$5, aviso_correo=$6, correos=$7, contador_dias=$8, aviso_enviado_en=$9
-       WHERE id=$10
+      `UPDATE compras SET fecha=$1, solicitante=$2, datos_compra=$3, proveedor=$4, estado=$5, aviso_fecha=$6, aviso_correo=$7, correos=$8, contador_dias=$9, aviso_enviado_en=$10
+       WHERE id=$11
        RETURNING ${SELECT_COMPRA}`,
-      [fecha, solicitante, datos_compra, proveedor, avisoFecha, actual.aviso_correo, correos || null, contadorDias, avisoEnviadoEn, id]
+      [fecha, solicitante, datos_compra, proveedor, estado, avisoFecha, actual.aviso_correo, correos || null, contadorDias, avisoEnviadoEn, id]
     );
     res.json(conContadorActual(rows[0]));
   } catch (error) { manejarError(res, error); }
@@ -1375,6 +1379,7 @@ async function enviarAvisoCompra(compra) {
     `Solicitante: ${compra.solicitante || ''}`,
     `Datos de la compra: ${compra.datos_compra || ''}`,
     `Proveedor: ${compra.proveedor || ''}`,
+    `Estado: ${compra.estado || ''}`,
   ].join('\n');
   const resultado = await enviarCorreoGenerico({ to: destinatarios, subject: asunto, text: texto, attachment: null });
   if (!resultado.enviado) return { ...resultado, destinatarios };
@@ -1514,6 +1519,7 @@ app.post('/api/compras/pdf', async (req, res) => {
         solicitante: r.solicitante || '',
         datos_compra: r.datos_compra || '',
         proveedor: r.proveedor || '',
+        estado: r.estado || '',
         contador_dias: (contador ?? r.contador_dias ?? '')
       };
     });
@@ -1522,10 +1528,11 @@ app.post('/api/compras/pdf', async (req, res) => {
       subtitulo: `Generado: ${new Date().toLocaleString('es-PY')} · ${ids.length ? 'Seleccionados' : 'Listado completo'}`,
       columnas: [
         { key: 'fecha', label: 'FECHA', w: 0.10 },
-        { key: 'solicitante', label: 'SOLICITANTE', w: 0.16 },
-        { key: 'datos_compra', label: 'DATOS DE LA COMPRA', w: 0.36 },
-        { key: 'proveedor', label: 'PROVEEDOR', w: 0.24 },
-        { key: 'contador_dias', label: 'CANT. DÍAS', w: 0.14 }
+        { key: 'solicitante', label: 'SOLICITANTE', w: 0.14 },
+        { key: 'datos_compra', label: 'DATOS DE LA COMPRA', w: 0.28 },
+        { key: 'proveedor', label: 'PROVEEDOR', w: 0.18 },
+        { key: 'estado', label: 'ESTADO', w: 0.18 },
+        { key: 'contador_dias', label: 'CANT. DÍAS', w: 0.12 }
       ],
       filas,
       nombre: 'compras.pdf'

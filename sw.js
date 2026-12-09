@@ -1,5 +1,5 @@
-// v80: Compras con solicitante y fix guardado.
-const NOMBRE_CACHE = 'controles-v80';
+// v81: Compras con estado.
+const NOMBRE_CACHE = 'controles-v81';
 const ARCHIVOS = [
   '/',
   '/index.html',

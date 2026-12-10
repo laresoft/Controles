@@ -118,7 +118,12 @@ body[data-page="inicio"] .enlace-pie[data-pagina="inicio"] .icono-pie,
 body[data-page="servicios"] .enlace-pie[data-pagina="servicios"] .icono-pie,
 body[data-page="reservas"] .enlace-pie[data-pagina="reservas"] .icono-pie,
 body[data-page="pedidos"] .enlace-pie[data-pagina="pedidos"] .icono-pie,
-body[data-page="compras"] .enlace-pie[data-pagina="compras"] .icono-pie { filter: drop-shadow(0 0 2px rgba(255,255,255,.85)); }
+body[data-page="compras"] .enlace-pie[data-pagina="compras"] .icono-pie { 
+  background: rgba(255,255,255,.18);
+  border-radius: 8px;
+  padding: 3px 6px;
+  filter: drop-shadow(0 0 2px rgba(255,255,255,.85)); 
+}
 body[data-page="inicio"] .enlace-pie[data-pagina="inicio"] .icono-pie svg,
 body[data-page="servicios"] .enlace-pie[data-pagina="servicios"] .icono-pie svg,
 body[data-page="reservas"] .enlace-pie[data-pagina="reservas"] .icono-pie svg,

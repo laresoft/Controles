@@ -1,5 +1,5 @@
-// v99: Compras aviso nueva compra a 48h (correo de Reservas).
-const NOMBRE_CACHE = 'controles-v99';
+// v100: Compras solicitante con modal nombre/correo (Otro).
+const NOMBRE_CACHE = 'controles-v100';
 const ARCHIVOS = [
   '/',
   '/index.html',

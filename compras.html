@@ -59,14 +59,14 @@
           <input type="hidden" name="id">
           <label class="campo-fecha">FECHA<input name="fecha" type="date" required></label>
           <label>SOLICITANTE
-            <select name="solicitante_select">
+            <select name="solicitante_select" id="solicitante-select-compras">
               <option value="">Seleccionar...</option>
               <option value="Fernando Saracho">Fernando Saracho</option>
               <option value="Lester Regalado">Lester Regalado</option>
               <option value="__otro__">Otro</option>
             </select>
           </label>
-          <label class="campo-solicitante-otro oculto">NOMBRE DEL SOLICITANTE<input name="solicitante_otro" maxlength="120" placeholder="Escriba el nombre"></label>
+          <input type="hidden" name="solicitante_otro">
           <input type="hidden" name="solicitante">
           <label>DATOS DE LA COMPRA<input name="datos_compra" required></label>
           <label>PROVEEDOR<input name="proveedor" required></label>
@@ -110,6 +110,23 @@
         <button type="button" id="btn-confirmar-cerrar" class="btn-primario">Ok</button>
       </div>
     </div>
+  </div>
+
+  <div id="modal-solicitante-compra" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-solicitante-compra" tabindex="-1">
+    <form id="form-solicitante-compra" class="modal-tarjeta">
+      <div class="modal-cabecera">
+        <h2 id="titulo-modal-solicitante-compra">Nuevo solicitante</h2>
+        <button type="button" id="btn-cerrar-solicitante-compra" class="btn-secundario btn-icono" aria-label="Cerrar"></button>
+      </div>
+      <p class="modal-descripcion">Ingrese los datos del solicitante</p>
+      <div class="modal-campos">
+        <label>Nombre<input id="nuevo-solicitante-nombre" name="nombre" maxlength="120" required></label>
+        <label>Correo<input id="nuevo-solicitante-correo" name="correo" type="email" maxlength="200" required></label>
+      </div>
+      <div class="modal-acciones">
+        <button type="submit" class="btn-primario">Guardar</button>
+      </div>
+    </form>
   </div>
 
   <div id="modal-ternica" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-ternica" tabindex="-1">

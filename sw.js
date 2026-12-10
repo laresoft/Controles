@@ -1,5 +1,5 @@
-// v90: Ajuste texto de Reservas en inicio.
-const NOMBRE_CACHE = 'controles-v90';
+// v91: Color activo de iconos en pie.
+const NOMBRE_CACHE = 'controles-v91';
 const ARCHIVOS = [
   '/',
   '/index.html',

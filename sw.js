@@ -1,5 +1,5 @@
-// v85: Menos margen superior en texto de inicio.
-const NOMBRE_CACHE = 'controles-v85';
+// v86: Actualiza textos de secciones en inicio.
+const NOMBRE_CACHE = 'controles-v86';
 const ARCHIVOS = [
   '/',
   '/index.html',

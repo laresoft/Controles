@@ -1,5 +1,5 @@
-// v93: Brillo y bold en icono/enlace activo del pie.
-const NOMBRE_CACHE = 'controles-v93';
+// v94: Iconos activos del pie sin color primario, con brillo.
+const NOMBRE_CACHE = 'controles-v94';
 const ARCHIVOS = [
   '/',
   '/index.html',

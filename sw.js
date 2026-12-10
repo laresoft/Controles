@@ -1,5 +1,5 @@
-// v92: Quita brillo de icono activo en pie.
-const NOMBRE_CACHE = 'controles-v92';
+// v93: Brillo y bold en icono/enlace activo del pie.
+const NOMBRE_CACHE = 'controles-v93';
 const ARCHIVOS = [
   '/',
   '/index.html',

@@ -1,5 +1,5 @@
-// v89: Ajuste texto de Servicios en inicio.
-const NOMBRE_CACHE = 'controles-v89';
+// v90: Ajuste texto de Reservas en inicio.
+const NOMBRE_CACHE = 'controles-v90';
 const ARCHIVOS = [
   '/',
   '/index.html',

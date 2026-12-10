@@ -709,9 +709,23 @@ function calcularFechaAvisoCliente(fechaBase, cantidad, unidad) {
   return `${y}-${m}-${d}`;
 }
 
+function actualizarEtiquetasUnidadAviso() {
+  const modal = document.getElementById('modal-aviso');
+  if (!modal) return;
+  const cantidad = Number(modal.querySelector('#aviso-cantidad')?.value);
+  const singular = cantidad === 1;
+  const opciones = modal.querySelectorAll('#aviso-unidad option');
+  opciones.forEach((op) => {
+    if (op.value === 'dias') op.textContent = singular ? 'Día' : 'Días';
+    if (op.value === 'meses') op.textContent = singular ? 'Mes' : 'Meses';
+    if (op.value === 'anos') op.textContent = singular ? 'Año' : 'Años';
+  });
+}
+
 function actualizarFechaAvisoModal() {
   const modal = document.getElementById('modal-aviso');
   if (!modal) return;
+  actualizarEtiquetasUnidadAviso();
   const fechaBase = modal.dataset.fechaBase || '';
   const cantidad = modal.querySelector('#aviso-cantidad')?.value;
   const unidad = modal.querySelector('#aviso-unidad')?.value;

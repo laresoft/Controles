@@ -1,5 +1,5 @@
-// v87: Unidad singular en modal de aviso.
-const NOMBRE_CACHE = 'controles-v87';
+// v88: Ajuste textos de secciones en inicio.
+const NOMBRE_CACHE = 'controles-v88';
 const ARCHIVOS = [
   '/',
   '/index.html',

@@ -1,5 +1,5 @@
-// v88: Ajuste textos de secciones en inicio.
-const NOMBRE_CACHE = 'controles-v88';
+// v89: Ajuste texto de Servicios en inicio.
+const NOMBRE_CACHE = 'controles-v89';
 const ARCHIVOS = [
   '/',
   '/index.html',

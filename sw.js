@@ -1,5 +1,5 @@
-// v97: Texto activo del pie mismo color que icono.
-const NOMBRE_CACHE = 'controles-v97';
+// v98: Texto activo del pie en negrita.
+const NOMBRE_CACHE = 'controles-v98';
 const ARCHIVOS = [
   '/',
   '/index.html',

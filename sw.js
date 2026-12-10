@@ -1,5 +1,5 @@
-// v91: Color activo de iconos en pie.
-const NOMBRE_CACHE = 'controles-v91';
+// v92: Quita brillo de icono activo en pie.
+const NOMBRE_CACHE = 'controles-v92';
 const ARCHIVOS = [
   '/',
   '/index.html',

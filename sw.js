@@ -1,5 +1,5 @@
-// v95: Iconos activos del pie con fondo y brillo.
-const NOMBRE_CACHE = 'controles-v95';
+// v96: Iconos activos pie color fondo web, negrita y brillo.
+const NOMBRE_CACHE = 'controles-v96';
 const ARCHIVOS = [
   '/',
   '/index.html',

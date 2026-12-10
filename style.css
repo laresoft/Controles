@@ -89,6 +89,7 @@ header {
 header h1 { margin: 0; font-size: 1.7rem; line-height: 1.15; }
 .subtitulo { margin: 2px 0 0; opacity: .9; font-size: .95rem; }
 main { max-width: 1280px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }
+body[data-page="inicio"] main { padding-top: 10px; gap: 12px; }
 
 .pie-pagina {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 90;
@@ -361,6 +362,7 @@ td.col-seleccion input[type="checkbox"], th.col-seleccion input[type="checkbox"]
   .icono-pie svg { width: 20px; height: 20px; }
   .subtitulo { font-size: .85rem; }
   main { padding: 14px; }
+  body[data-page="inicio"] main { padding-top: 8px; gap: 10px; }
   .tarjeta { padding: 14px; }
   .tarjeta-cabecera { flex-wrap: wrap; }
   .buscador { width: 100%; }
@@ -387,7 +389,7 @@ td.col-seleccion input[type="checkbox"], th.col-seleccion input[type="checkbox"]
 .tabs a.tab { text-decoration: none; display: inline-block; }
 
 /* Inicio */
-.inicio-descripcion p { margin-bottom: 0; color: var(--muted); font-size: 1rem; }
+.inicio-descripcion p { margin: 0; color: var(--muted); font-size: 1rem; }
 .inicio-enlaces {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));

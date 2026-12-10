@@ -1,5 +1,5 @@
-// v84: Ajuste responsive inicio y pie de página.
-const NOMBRE_CACHE = 'controles-v84';
+// v85: Menos margen superior en texto de inicio.
+const NOMBRE_CACHE = 'controles-v85';
 const ARCHIVOS = [
   '/',
   '/index.html',

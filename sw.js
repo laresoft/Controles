@@ -1,5 +1,5 @@
-// v83: Fix apertura modal aviso (fecha).
-const NOMBRE_CACHE = 'controles-v83';
+// v84: Ajuste responsive inicio y pie de página.
+const NOMBRE_CACHE = 'controles-v84';
 const ARCHIVOS = [
   '/',
   '/index.html',

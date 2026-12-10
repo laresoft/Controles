@@ -99,13 +99,14 @@ main { max-width: 1280px; margin: 0 auto; padding: 20px; display: grid; gap: 16p
   color: #fff;
   box-shadow: 0 -4px 16px rgba(0, 0, 0, .12);
 }
-.contenido-pie { max-width: 1280px; margin: 0 auto; display: flex; justify-content: center; gap: 12px; }
+.contenido-pie { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; width: 100%; align-items: end; }
 .enlace-pie {
   display: grid; justify-items: center; gap: 2px;
-  min-width: 70px; padding: 6px 8px; border-radius: 10px;
+  min-width: 0; width: 100%; padding: 6px 4px; border-radius: 10px;
   color: #fff; text-decoration: none; font-size: .75rem; opacity: .82;
   background: transparent; border: 0; cursor: pointer;
 }
+.enlace-pie span:last-child { display: block; max-width: 100%; line-height: 1.1; text-align: center; white-space: nowrap; }
 .enlace-pie:hover, .enlace-pie:focus-visible { opacity: 1; background: rgba(255, 255, 255, .14); }
 body[data-page="inicio"] .enlace-pie[data-pagina="inicio"],
 body[data-page="servicios"] .enlace-pie[data-pagina="servicios"],
@@ -354,8 +355,9 @@ td.col-seleccion input[type="checkbox"], th.col-seleccion input[type="checkbox"]
   .logo-header { width: 56px; height: 56px; border-radius: 14px; }
   .logo-ternica { width: 56px; height: 56px; border-radius: 14px; }
   header h1 { font-size: 1.35rem; }
-  .contenido-pie { gap: 4px; }
-  .enlace-pie { min-width: 62px; padding: 5px 6px; font-size: .7rem; }
+  .contenido-pie { gap: 2px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .enlace-pie { min-width: 0; padding: 5px 2px; font-size: .64rem; }
+  .enlace-pie span:last-child { white-space: normal; overflow-wrap: anywhere; }
   .icono-pie svg { width: 20px; height: 20px; }
   .subtitulo { font-size: .85rem; }
   main { padding: 14px; }
@@ -370,6 +372,15 @@ td.col-seleccion input[type="checkbox"], th.col-seleccion input[type="checkbox"]
   td::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
   .acciones-tabla { padding-top: 8px; }
   .modal-campos { grid-template-columns: 1fr; }
+  .inicio-enlaces { grid-template-columns: 1fr; gap: 12px; }
+  .inicio-descripcion p { font-size: .95rem; }
+}
+
+@media (max-width: 420px) {
+  :root { --pie-alto: 72px; }
+  .pie-pagina { padding-left: 8px; padding-right: 8px; }
+  .enlace-pie { font-size: .58rem; padding: 4px 1px; gap: 1px; }
+  .icono-pie svg { width: 18px; height: 18px; }
 }
 
 /* Navegación como enlaces */

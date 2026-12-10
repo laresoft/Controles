@@ -1,5 +1,5 @@
-// v98: Texto activo del pie en negrita.
-const NOMBRE_CACHE = 'controles-v98';
+// v99: Compras aviso nueva compra a 48h (correo de Reservas).
+const NOMBRE_CACHE = 'controles-v99';
 const ARCHIVOS = [
   '/',
   '/index.html',

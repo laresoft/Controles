@@ -1427,7 +1427,7 @@ function configurarCategoria(cat) {
   configurarSeleccion(cat);
   const btnPdf = document.getElementById(`btn-pdf-${cat}`);
   if (btnPdf) btnPdf.addEventListener('click', () => descargarPDF(cat));
-  if (cat === 'servicios' || cat === 'compras') prellenarCorreosCategoria(cat, form);
+  if (cat === 'servicios') prellenarCorreosCategoria(cat, form);
   if (cat === 'reservas') prellenarCorreoReserva(form);
 
   document.addEventListener('click', (e) => {
@@ -1451,7 +1451,7 @@ function configurarCategoria(cat) {
   });
 
   cargar(cat).then(() => {
-    if (cat === 'servicios' || cat === 'compras') prellenarCorreosCategoria(cat, form);
+    if (cat === 'servicios') prellenarCorreosCategoria(cat, form);
   });
 }
 

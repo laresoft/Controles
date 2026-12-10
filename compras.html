@@ -71,7 +71,6 @@
           <label>DATOS DE LA COMPRA<input name="datos_compra" required></label>
           <label>PROVEEDOR<input name="proveedor" required></label>
           <label>ESTADO<input name="estado" required></label>
-          <label>Correos avisos<textarea name="correos" rows="3" cols="40" aria-label="Correos electrónicos"></textarea></label>
           <div class="acciones-form">
             <button type="submit" class="btn-primario" id="btn-submit-compras">Guardar</button>
             <button type="button" class="btn-secundario oculto" id="btn-cancelar-compras">Cancelar</button>
@@ -81,39 +80,13 @@
       <div class="tarjeta">
         <div class="tabla-contenedor">
           <table>
-            <thead><tr><th class="col-seleccion"><input type="checkbox" id="seleccionar-todo-compras" aria-label="Seleccionar todas las compras"></th><th>FECHA</th><th>SOLICITANTE</th><th>DATOS DE LA COMPRA</th><th>PROVEEDOR</th><th>ESTADO</th><th>AVISO</th><th>CONTADOR</th><th>CORREOS</th><th>Acciones</th></tr></thead>
+            <thead><tr><th class="col-seleccion"><input type="checkbox" id="seleccionar-todo-compras" aria-label="Seleccionar todas las compras"></th><th>FECHA</th><th>SOLICITANTE</th><th>DATOS DE LA COMPRA</th><th>PROVEEDOR</th><th>ESTADO</th><th>Acciones</th></tr></thead>
             <tbody id="tbody-compras"></tbody>
           </table>
         </div>
       </div>
     </section>
   </main>
-
-  <div id="modal-aviso" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-aviso" tabindex="-1">
-    <form id="form-aviso" class="modal-tarjeta">
-      <div class="modal-cabecera">
-        <h2 id="titulo-modal-aviso">Aviso</h2>
-        <button type="button" id="btn-cerrar-aviso" class="btn-secundario btn-icono" aria-label="Cerrar"></button>
-      </div>
-      <p class="modal-descripcion">Ingrese el plazo para el aviso</p>
-      <div class="modal-campos">
-        <label>Cantidad<input id="aviso-cantidad" name="cantidad" type="number" min="1" step="1" value="1" required></label>
-        <label>Unidad
-          <select id="aviso-unidad" name="unidad">
-            <option value="dias">Días</option>
-            <option value="meses">Meses</option>
-            <option value="anos" selected>Años</option>
-          </select>
-        </label>
-      </div>
-      <p class="modal-descripcion">Fecha de aviso: <strong id="aviso-fecha-calculada">—</strong></p>
-      <input type="hidden" id="aviso-id" name="aviso-id">
-      <input type="hidden" id="aviso-cat" name="aviso-cat">
-      <div class="modal-acciones">
-        <button type="submit" class="btn-primario">Guardar aviso</button>
-      </div>
-    </form>
-  </div>
 
   <footer class="pie-pagina">
     <nav class="contenido-pie" aria-label="Navegación rápida">

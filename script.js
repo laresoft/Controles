@@ -735,13 +735,39 @@ function actualizarEtiquetasUnidadAviso() {
   });
 }
 
+function configurarModalAvisoParaCategoria(cat) {
+  const modal = document.getElementById('modal-aviso');
+  if (!modal) return;
+  const esCompra = cat === 'compras';
+  const labelUnidad = modal.querySelector('#aviso-unidad')?.closest('label');
+  const selectUnidad = modal.querySelector('#aviso-unidad');
+  const btnFinalizar = modal.querySelector('#btn-finalizar-aviso-compra');
+  if (labelUnidad) {
+    labelUnidad.style.display = '';
+    const texto = labelUnidad.childNodes[0];
+    if (texto && texto.nodeType === Node.TEXT_NODE) texto.textContent = esCompra ? 'Días' : 'Unidad';
+  }
+  if (selectUnidad) {
+    selectUnidad.innerHTML = esCompra
+      ? '<option value="dias" selected>Días</option>'
+      : '<option value="dias">Días</option><option value="meses">Meses</option><option value="anos" selected>Años</option>';
+    selectUnidad.disabled = esCompra;
+  }
+  if (btnFinalizar) btnFinalizar.classList.toggle('oculto', !esCompra);
+}
+
 function actualizarFechaAvisoModal() {
   const modal = document.getElementById('modal-aviso');
   if (!modal) return;
+  const cat = modal.querySelector('#aviso-cat')?.value || 'servicios';
+  if (cat === 'compras') {
+    const selectUnidad = modal.querySelector('#aviso-unidad');
+    if (selectUnidad) selectUnidad.value = 'dias';
+  }
   actualizarEtiquetasUnidadAviso();
   const fechaBase = modal.dataset.fechaBase || '';
   const cantidad = modal.querySelector('#aviso-cantidad')?.value;
-  const unidad = modal.querySelector('#aviso-unidad')?.value;
+  const unidad = cat === 'compras' ? 'dias' : modal.querySelector('#aviso-unidad')?.value;
   const salida = modal.querySelector('#aviso-fecha-calculada');
   if (!salida) return;
   const iso = calcularFechaAvisoCliente(fechaBase, cantidad, unidad);
@@ -751,11 +777,13 @@ function actualizarFechaAvisoModal() {
 function abrirModalAviso(cat, item) {
   const modal = document.getElementById('modal-aviso');
   if (!modal || !item) return;
+  configurarModalAvisoParaCategoria(cat);
   modal.dataset.fechaBase = item.fecha_referencia || item.fecha_primera_hoja || item.fecha || '';
   modal.querySelector('#aviso-id').value = item.id;
   modal.querySelector('#aviso-cat').value = cat;
   modal.querySelector('#aviso-cantidad').value = item.aviso_cantidad || 1;
-  modal.querySelector('#aviso-unidad').value = item.aviso_unidad || 'anos';
+  const unidad = cat === 'compras' ? 'dias' : (item.aviso_unidad || 'anos');
+  modal.querySelector('#aviso-unidad').value = unidad;
   actualizarFechaAvisoModal();
   modal.classList.remove('oculto');
   modal.focus();
@@ -773,12 +801,17 @@ async function guardarAviso(event) {
   const id = fd.get('aviso-id');
   const cat = fd.get('aviso-cat') || 'servicios';
   const cantidad = Number(fd.get('cantidad'));
-  const unidad = String(fd.get('unidad'));
+  const unidad = cat === 'compras' ? 'dias' : String(fd.get('unidad'));
   if (!Number.isInteger(cantidad) || cantidad < 1) {
     mostrarMensaje('Ingrese un número entero mayor que cero', 'error');
     return;
   }
-  if (!['dias', 'meses', 'anos'].includes(unidad)) {
+  if (cat === 'compras') {
+    if (unidad !== 'dias') {
+      mostrarMensaje('Seleccione días', 'error');
+      return;
+    }
+  } else if (!['dias', 'meses', 'anos'].includes(unidad)) {
     mostrarMensaje('Seleccione días, meses o años', 'error');
     return;
   }
@@ -792,12 +825,29 @@ async function guardarAviso(event) {
   }
 }
 
+async function finalizarAvisoCompra() {
+  const modal = document.getElementById('modal-aviso');
+  if (!modal) return;
+  const id = modal.querySelector('#aviso-id')?.value;
+  const cat = modal.querySelector('#aviso-cat')?.value;
+  if (cat !== 'compras' || !id) return;
+  try {
+    await api(`/api/compras/${id}/finalizar-aviso`, { method: 'PUT', body: JSON.stringify({}) });
+    cerrarModalAviso();
+    mostrarMensaje('Compra finalizada', 'ok');
+    await cargar('compras');
+  } catch (error) {
+    mostrarMensaje(error.message, 'error');
+  }
+}
+
 function configurarModalAviso() {
   const modal = document.getElementById('modal-aviso');
   const form = document.getElementById('form-aviso');
   if (!modal || !form) return;
   form.addEventListener('submit', guardarAviso);
   document.getElementById('btn-cerrar-aviso').addEventListener('click', cerrarModalAviso);
+  document.getElementById('btn-finalizar-aviso-compra')?.addEventListener('click', finalizarAvisoCompra);
   modal.addEventListener('click', (e) => { if (e.target === modal) cerrarModalAviso(); });
   modal.querySelector('#aviso-cantidad')?.addEventListener('input', actualizarFechaAvisoModal);
   modal.querySelector('#aviso-unidad')?.addEventListener('change', actualizarFechaAvisoModal);

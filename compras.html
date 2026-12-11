@@ -119,15 +119,16 @@
       <p class="modal-descripcion">Ingrese el plazo para el aviso</p>
       <div class="modal-campos">
         <label>Cantidad<input id="aviso-cantidad" name="cantidad" type="number" min="1" step="1" value="1" required></label>
-        <label>Unidad
+        <label>Días
           <select id="aviso-unidad" name="unidad">
-            <option value="dias">Días</option>
-            <option value="meses">Meses</option>
-            <option value="anos" selected>Años</option>
+            <option value="dias" selected>Días</option>
           </select>
         </label>
       </div>
       <p class="modal-descripcion">Fecha de aviso: <strong id="aviso-fecha-calculada">—</strong></p>
+      <div class="modal-acciones modal-acciones-aviso">
+        <button type="button" id="btn-finalizar-aviso-compra" class="btn-secundario">Finalizada</button>
+      </div>
       <input type="hidden" id="aviso-id" name="aviso-id">
       <input type="hidden" id="aviso-cat" name="aviso-cat">
       <div class="modal-acciones">

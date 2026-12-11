@@ -1,5 +1,5 @@
-// v109: Compras sin columnas aviso/contador/correos.
-const NOMBRE_CACHE = 'controles-v109';
+// v110: Aviso compras solo dias con recurrencia y finalizar.
+const NOMBRE_CACHE = 'controles-v110';
 const ARCHIVOS = [
   '/',
   '/index.html',

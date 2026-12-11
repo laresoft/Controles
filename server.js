@@ -92,7 +92,7 @@ const SELECT_SERVICIO = `id, numero_solicitud, numero_pedido, proveedor, tipo_se
 const SELECT_COMPRA = `id, TO_CHAR(fecha, 'DD/MM/YYYY') AS fecha,
   solicitante, datos_compra, proveedor, estado,
   TO_CHAR(aviso_fecha, 'DD/MM/YYYY') AS aviso_fecha,
-  aviso_cantidad, aviso_unidad, contador_dias, aviso_enviado_en, creado_en`;
+  aviso_cantidad, aviso_unidad, contador_dias, aviso_enviado_en, aviso_finalizado_en, creado_en`;
 
 function parsearFechaISO(fecha) {
   if (!fecha) return null;
@@ -120,6 +120,66 @@ function calcularContadorDias(fechaAviso, fechaBase = new Date()) {
 
 function conContadorActual(servicio) {
   return { ...servicio, contador_dias: calcularContadorDias(servicio.aviso_fecha) };
+}
+
+function hoyISOUTC() {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString().slice(0, 10);
+}
+
+function sumarDiasFecha(fecha, cantidadDias) {
+  const base = parsearFechaISO(fecha);
+  const cant = Number(cantidadDias);
+  if (!base || !Number.isInteger(cant) || cant < 1) return null;
+  const r = new Date(base.getTime());
+  r.setUTCDate(r.getUTCDate() + cant);
+  return r.toISOString().slice(0, 10);
+}
+
+function avanzarAvisoCompra(fechaAviso, cantidadDias, hoyIso = hoyISOUTC()) {
+  let fecha = normalizarFecha(fechaAviso);
+  const cant = Number(cantidadDias);
+  if (!fecha || !Number.isInteger(cant) || cant < 1) return { fecha, cambiado: false };
+  let cambiado = false;
+  let guard = 0;
+  while (fecha < hoyIso && guard < 5000) {
+    const sig = sumarDiasFecha(fecha, cant);
+    if (!sig || sig === fecha) break;
+    fecha = sig;
+    cambiado = true;
+    guard++;
+  }
+  return { fecha, cambiado };
+}
+
+async function conAvisoCompraActual(compra) {
+  if (!compra) return compra;
+  if (compra.aviso_finalizado_en) {
+    return { ...compra, contador_dias: calcularContadorDias(compra.aviso_fecha) };
+  }
+  const cantidad = Number(compra.aviso_cantidad);
+  const actualIso = normalizarFecha(compra.aviso_fecha);
+  if (!actualIso || !Number.isInteger(cantidad) || cantidad < 1) {
+    return { ...compra, contador_dias: calcularContadorDias(compra.aviso_fecha) };
+  }
+  const { fecha, cambiado } = avanzarAvisoCompra(actualIso, cantidad);
+  if (cambiado && fecha) {
+    const contador = calcularContadorDias(fecha);
+    await pool.query('UPDATE compras SET aviso_fecha=$1, contador_dias=$2 WHERE id=$3', [fecha, contador, compra.id]);
+    return { ...compra, aviso_fecha: formatearFechaDDMMYYYY(fecha), contador_dias: contador };
+  }
+  return { ...compra, contador_dias: calcularContadorDias(actualIso) };
+}
+
+function formatearFechaActualParaguay() {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Asuncion',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date());
+  const get = (t) => partes.find((p) => p.type === t)?.value || '';
+  return `${get('day')}/${get('month')}/${get('year')}`;
 }
 
 function sumarMesesFecha(fecha, cantidadMeses) {
@@ -266,6 +326,7 @@ async function inicializarDb() {
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS seguimiento_enviado_en TIMESTAMPTZ;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_nueva_enviado_en TIMESTAMPTZ DEFAULT NOW();
     ALTER TABLE compras ALTER COLUMN aviso_nueva_enviado_en DROP DEFAULT;
+    ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_finalizado_en TIMESTAMPTZ;
     CREATE TABLE IF NOT EXISTS compras_solicitantes (
       id BIGSERIAL PRIMARY KEY,
       nombre TEXT NOT NULL,
@@ -1253,38 +1314,57 @@ function enviarPdfListado(res, { titulo, subtitulo, columnas, filas, nombre }) {
 }
 
 
-// Compras aviso (modal) - reutiliza campos de aviso en compras
+// Compras aviso (modal) - solo días, con recurrencia automática
 app.put('/api/compras/:id/aviso', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
   const cantidad = Number(req.body.cantidad);
-  const unidad = normalizarTexto(req.body.unidad);
+  const unidad = normalizarTexto(req.body.unidad) || 'dias';
   if (!Number.isInteger(cantidad) || cantidad < 1) {
     return res.status(400).json({ error: 'La cantidad debe ser un número entero mayor que cero' });
   }
-  if (!['dias', 'meses', 'anos'].includes(unidad)) {
-    return res.status(400).json({ error: 'Unidad inválida' });
+  if (unidad !== 'dias') {
+    return res.status(400).json({ error: 'La unidad de aviso para compras debe ser días' });
   }
   try {
     const { rows: actuales } = await pool.query(
-      `SELECT TO_CHAR(fecha, 'DD/MM/YYYY') AS fecha, TO_CHAR(aviso_fecha,'YYYY-MM-DD') AS aviso_fecha_actual, aviso_enviado_en FROM compras WHERE id=$1`, [id]
+      `SELECT ${SELECT_COMPRA} FROM compras WHERE id=$1`, [id]
     );
     if (!actuales.length) return res.status(404).json({ error: 'Compra no encontrada' });
-    const avisoFecha = calcularFechaAviso(actuales[0].fecha, cantidad, unidad);
-    if (!avisoFecha) {
+    const actual = actuales[0];
+    if (actual.aviso_finalizado_en) {
+      return res.status(400).json({ error: 'El aviso de esta compra está finalizado' });
+    }
+    const avisoFechaBase = calcularFechaAviso(actual.fecha, cantidad, 'dias');
+    if (!avisoFechaBase) {
       return res.status(400).json({ error: 'La compra no tiene una fecha válida' });
     }
+    const { fecha: avisoFecha } = avanzarAvisoCompra(avisoFechaBase, cantidad);
     const contadorDias = calcularContadorDias(avisoFecha);
-    const actual = actuales[0];
-    let avisoEnviadoEn = actual.aviso_fecha_actual && String(avisoFecha) !== String(actual.aviso_fecha_actual).slice(0, 10) ? null : actual.aviso_enviado_en;
-    if (req.body.reset_envio === true) avisoEnviadoEn = null;
     const { rows } = await pool.query(
-      `UPDATE compras SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad=$3, contador_dias=$4, aviso_enviado_en=$5
-       WHERE id=$6
+      `UPDATE compras SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad='dias', contador_dias=$3, aviso_enviado_en=NULL
+       WHERE id=$4
        RETURNING ${SELECT_COMPRA}`,
-      [avisoFecha, cantidad, unidad, contadorDias, avisoEnviadoEn, id]
+      [avisoFecha, cantidad, contadorDias, id]
     );
-    res.json(conContadorActual(rows[0]));
+    res.json(await conAvisoCompraActual(rows[0]));
+  } catch (error) { manejarError(res, error); }
+});
+
+app.put('/api/compras/:id/finalizar-aviso', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
+  try {
+    const estado = `Finalizada la compra: ${formatearFechaActualParaguay()}`;
+    const { rows } = await pool.query(
+      `UPDATE compras
+       SET estado=$1, aviso_finalizado_en=NOW(), aviso_fecha=NULL, contador_dias=NULL
+       WHERE id=$2
+       RETURNING ${SELECT_COMPRA}`,
+      [estado, id]
+    );
+    if (!rows.length) return res.status(404).json({ error: 'Compra no encontrada' });
+    res.json(await conAvisoCompraActual(rows[0]));
   } catch (error) { manejarError(res, error); }
 });
 
@@ -1335,7 +1415,9 @@ app.get('/api/compras', async (_req, res) => {
     const { rows } = await pool.query(
       `SELECT ${SELECT_COMPRA} FROM compras ORDER BY id DESC`
     );
-    res.json(rows.map(conContadorActual));
+    const salida = [];
+    for (const row of rows) salida.push(await conAvisoCompraActual(row));
+    res.json(salida);
   } catch (error) { manejarError(res, error); }
 });
 
@@ -1359,7 +1441,7 @@ app.post('/api/compras', async (req, res) => {
        RETURNING ${SELECT_COMPRA}`,
       [fecha, solicitante, datos_compra, proveedor, estado]
     );
-    res.status(201).json(conContadorActual(rows[0]));
+    res.status(201).json(await conAvisoCompraActual(rows[0]));
   } catch (error) { manejarError(res, error); }
 });
 
@@ -1386,7 +1468,7 @@ app.put('/api/compras/:id', async (req, res) => {
       [fecha, solicitante, datos_compra, proveedor, estado, id]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Compra no encontrada' });
-    res.json(conContadorActual(rows[0]));
+    res.json(await conAvisoCompraActual(rows[0]));
   } catch (error) { manejarError(res, error); }
 });
 

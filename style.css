@@ -467,3 +467,5 @@ td.acciones-tabla::before { text-align: center; }
 .solicitante-guardado-datos span { overflow-wrap: anywhere; }
 .solicitante-guardado-datos span { color: var(--texto-suave); font-size: 0.85rem; }
 .mensaje-vacio-solicitantes { color: var(--texto-suave); font-size: 0.9rem; margin: 0; }
+
+.modal-acciones-aviso{justify-content:flex-start;}

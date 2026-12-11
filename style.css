@@ -393,8 +393,8 @@ td.acciones-tabla::before { text-align: center; }
   td { border: 0; padding: 4px 0; }
   td::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
   td.col-seleccion::before { display: none; }
-  .acciones-tabla { padding-top: 6px; text-align: center; border: 0; }
-  .acciones-tabla::before { margin-bottom: 4px; }
+  .acciones-tabla { padding-top: 6px; text-align: center; border: 0 !important; box-shadow: none; }
+  .acciones-tabla::before { margin-bottom: 4px; border: 0; box-shadow: none; }
   .modal-campos { grid-template-columns: 1fr; }
   .inicio-enlaces { grid-template-columns: 1fr; gap: 12px; }
   .inicio-descripcion p { font-size: .95rem; }

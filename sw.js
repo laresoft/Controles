@@ -1,5 +1,5 @@
-// v107: Alineacion de Acciones sobre iconos en listados.
-const NOMBRE_CACHE = 'controles-v107';
+// v108: Quitar raya bajo etiqueta Acciones en movil.
+const NOMBRE_CACHE = 'controles-v108';
 const ARCHIVOS = [
   '/',
   '/index.html',

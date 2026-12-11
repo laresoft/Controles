@@ -628,9 +628,10 @@ async function guardar(cat, event) {
 
   if (cat === 'compras') {
     const solicitante = obtenerSolicitanteCompras(form);
-    if (!solicitante) {
-      mostrarMensaje('Seleccione o ingrese el solicitante', 'error');
-      form.querySelector('select[name="solicitante_select"]')?.focus();
+    const selectSolicitante = form.querySelector('select[name="solicitante_select"]');
+    if (!solicitante || selectSolicitante?.value === '__otro__' || selectSolicitante?.value === '') {
+      mostrarMensaje('Seleccione un solicitante', 'error');
+      selectSolicitante?.focus();
       return;
     }
   }
@@ -1051,6 +1052,8 @@ function poblarSelectSolicitantesCompras(form, valorSeleccionado = '') {
   const base = document.createElement('option');
   base.value = '';
   base.textContent = 'Seleccionar...';
+  base.disabled = true;
+  base.hidden = true;
   select.appendChild(base);
   for (const item of solicitantesComprasCache) {
     const nombre = String(item.nombre || '').trim();
@@ -1123,6 +1126,8 @@ function sincronizarSolicitanteCompras(form) {
   const hidden = form.querySelector('input[name="solicitante"]');
   if (!select) return;
   if (select.value === '__otro__') {
+    const actual = (hidden?.value || '').trim();
+    poblarSelectSolicitantesCompras(form, actual);
     abrirModalSolicitanteCompra(form);
     return;
   }

@@ -1,5 +1,5 @@
-// v103: Compras acciones con aviso y columnas ajustadas.
-const NOMBRE_CACHE = 'controles-v103';
+// v104: Compras solicitante placeholder y validacion.
+const NOMBRE_CACHE = 'controles-v104';
 const ARCHIVOS = [
   '/',
   '/index.html',

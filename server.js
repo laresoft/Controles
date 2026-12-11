@@ -90,7 +90,9 @@ const SELECT_SERVICIO = `id, numero_solicitud, numero_pedido, proveedor, tipo_se
   aviso_cantidad, aviso_unidad, aviso_correo, correos, contador_dias, aviso_enviado_en, creado_en`;
 
 const SELECT_COMPRA = `id, TO_CHAR(fecha, 'DD/MM/YYYY') AS fecha,
-  solicitante, datos_compra, proveedor, estado, creado_en`;
+  solicitante, datos_compra, proveedor, estado,
+  TO_CHAR(aviso_fecha, 'DD/MM/YYYY') AS aviso_fecha,
+  aviso_cantidad, aviso_unidad, contador_dias, aviso_enviado_en, creado_en`;
 
 function parsearFechaISO(fecha) {
   if (!fecha) return null;
@@ -1250,6 +1252,41 @@ function enviarPdfListado(res, { titulo, subtitulo, columnas, filas, nombre }) {
   doc.end();
 }
 
+
+// Compras aviso (modal) - reutiliza campos de aviso en compras
+app.put('/api/compras/:id/aviso', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
+  const cantidad = Number(req.body.cantidad);
+  const unidad = normalizarTexto(req.body.unidad);
+  if (!Number.isInteger(cantidad) || cantidad < 1) {
+    return res.status(400).json({ error: 'La cantidad debe ser un número entero mayor que cero' });
+  }
+  if (!['dias', 'meses', 'anos'].includes(unidad)) {
+    return res.status(400).json({ error: 'Unidad inválida' });
+  }
+  try {
+    const { rows: actuales } = await pool.query(
+      `SELECT TO_CHAR(fecha, 'DD/MM/YYYY') AS fecha, TO_CHAR(aviso_fecha,'YYYY-MM-DD') AS aviso_fecha_actual, aviso_enviado_en FROM compras WHERE id=$1`, [id]
+    );
+    if (!actuales.length) return res.status(404).json({ error: 'Compra no encontrada' });
+    const avisoFecha = calcularFechaAviso(actuales[0].fecha, cantidad, unidad);
+    if (!avisoFecha) {
+      return res.status(400).json({ error: 'La compra no tiene una fecha válida' });
+    }
+    const contadorDias = calcularContadorDias(avisoFecha);
+    const actual = actuales[0];
+    let avisoEnviadoEn = actual.aviso_fecha_actual && String(avisoFecha) !== String(actual.aviso_fecha_actual).slice(0, 10) ? null : actual.aviso_enviado_en;
+    if (req.body.reset_envio === true) avisoEnviadoEn = null;
+    const { rows } = await pool.query(
+      `UPDATE compras SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad=$3, contador_dias=$4, aviso_enviado_en=$5
+       WHERE id=$6
+       RETURNING ${SELECT_COMPRA}`,
+      [avisoFecha, cantidad, unidad, contadorDias, avisoEnviadoEn, id]
+    );
+    res.json(conContadorActual(rows[0]));
+  } catch (error) { manejarError(res, error); }
+});
 
 // Compras
 app.get('/api/compras/solicitantes', async (_req, res) => {

@@ -289,7 +289,7 @@ function filaHTML(cat, item) {
     .map((col) => celdaHTML(cat, item, col))
     .join('');
   const botonAviso = (cat === 'servicios' || cat === 'compras')
-    ? `<button type="button" class="btn-accion btn-icono btn-aviso" data-cat="${cat}" data-id="${item.id}" title="Avisos" aria-label="Avisos">${ICONOS.aviso}</button>`
+    ? `<button type="button" class="btn-accion btn-icono btn-aviso" data-cat="${cat}" data-id="${item.id}" title="Aviso" aria-label="Aviso">${ICONOS.aviso}</button>`
     : '';
   return `<tr>
     <td class="col-seleccion" data-label="Seleccionar"><input type="checkbox" class="sel-fila" data-cat="${cat}" data-id="${item.id}" aria-label="Seleccionar registro"${checked}></td>
@@ -1688,11 +1688,11 @@ function configurarCategoria(cat) {
       }
     }
     if (borrar) eliminar(cat, borrar.dataset.id);
-    if (cat === 'servicios') {
-      const aviso = e.target.closest('.btn-aviso[data-cat="servicios"]');
+    if (cat === 'servicios' || cat === 'compras') {
+      const aviso = e.target.closest(`.btn-aviso[data-cat="${cat}"]`);
       if (aviso) {
-        const item = cache.servicios.find((x) => String(x.id) === String(aviso.dataset.id));
-        if (item) abrirModalAviso('servicios', item);
+        const item = cache[cat].find((x) => String(x.id) === String(aviso.dataset.id));
+        if (item) abrirModalAviso(cat, item);
       }
     }
   });
@@ -1709,7 +1709,7 @@ document.addEventListener('DOMContentLoaded', () => {
   configurarCerrar();
   configurarTernica();
   if (CATEGORIAS[pagina]) configurarCategoria(pagina);
-  if (pagina === 'servicios') configurarModalAviso();
+  if (pagina === 'servicios' || pagina === 'compras') configurarModalAviso();
   if (pagina === 'compras') configurarModalSolicitanteCompra();
   ocultarCarga();
 });

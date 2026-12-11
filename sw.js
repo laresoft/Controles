@@ -1,5 +1,5 @@
-// v102: Compras solicitantes en BD con modal y eliminacion.
-const NOMBRE_CACHE = 'controles-v102';
+// v103: Compras acciones con aviso y columnas ajustadas.
+const NOMBRE_CACHE = 'controles-v103';
 const ARCHIVOS = [
   '/',
   '/index.html',

@@ -92,7 +92,8 @@ const SELECT_SERVICIO = `id, numero_solicitud, numero_pedido, proveedor, tipo_se
 const SELECT_COMPRA = `id, TO_CHAR(fecha, 'DD/MM/YYYY') AS fecha,
   solicitante, datos_compra, proveedor, estado,
   TO_CHAR(aviso_fecha, 'DD/MM/YYYY') AS aviso_fecha,
-  aviso_cantidad, aviso_unidad, contador_dias, aviso_enviado_en, aviso_finalizado_en, aviso_seguimiento_fecha, creado_en`;
+  aviso_cantidad, aviso_unidad, contador_dias, aviso_enviado_en, aviso_finalizado_en,
+  TO_CHAR(aviso_seguimiento_fecha, 'YYYY-MM-DD') AS aviso_seguimiento_fecha, creado_en`;
 
 function parsearFechaISO(fecha) {
   if (!fecha) return null;

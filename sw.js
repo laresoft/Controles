@@ -1,5 +1,5 @@
-// v111: Estado Finalizada en compras resaltado.
-const NOMBRE_CACHE = 'controles-v111';
+// v112: Ajuste margenes inicio y entrada al volver.
+const NOMBRE_CACHE = 'controles-v112';
 const ARCHIVOS = [
   '/',
   '/index.html',

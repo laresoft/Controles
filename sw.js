@@ -1,5 +1,5 @@
-// v112: Ajuste margenes inicio y entrada al volver.
-const NOMBRE_CACHE = 'controles-v112';
+// v113: Entrada animada en todas las secciones.
+const NOMBRE_CACHE = 'controles-v113';
 const ARCHIVOS = [
   '/',
   '/index.html',

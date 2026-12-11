@@ -902,19 +902,23 @@ function configurarCerrar() {
 
 function configurarEntradaInicio() {
   const pagina = document.body.dataset.page || 'inicio';
-  if (pagina === 'inicio') {
-    try {
-      if (sessionStorage.getItem('entrada-inicio') === '1') {
-        sessionStorage.removeItem('entrada-inicio');
-        document.body.classList.add('entrada-inicio');
-      }
-    } catch {}
-  }
-  const marcar = () => {
-    try { sessionStorage.setItem('entrada-inicio', '1'); } catch {}
-  };
-  document.querySelectorAll('.enlace-pie[data-pagina="inicio"], .logo-header-link').forEach((el) => {
-    el.addEventListener('click', marcar);
+  try {
+    if (sessionStorage.getItem('entrada-seccion') === pagina) {
+      sessionStorage.removeItem('entrada-seccion');
+      document.body.classList.add('entrada-seccion');
+    }
+  } catch {}
+  document.querySelectorAll('.enlace-pie[data-pagina]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const destino = el.dataset.pagina;
+      if (!destino) return;
+      try { sessionStorage.setItem('entrada-seccion', destino); } catch {}
+    });
+  });
+  document.querySelectorAll('.logo-header-link').forEach((el) => {
+    el.addEventListener('click', () => {
+      try { sessionStorage.setItem('entrada-seccion', 'inicio'); } catch {}
+    });
   });
 }
 

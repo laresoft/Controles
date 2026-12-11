@@ -96,7 +96,7 @@ body[data-page="inicio"] main {
   margin-left: auto;
   margin-right: auto;
 }
-body[data-page="inicio"].entrada-inicio main { animation: entrada-inicio .26s ease-out both; }
+body.entrada-seccion main { animation: entrada-inicio .26s ease-out both; }
 @keyframes entrada-inicio {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
@@ -320,7 +320,7 @@ td.acciones-tabla::before { text-align: center; }
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .modal:not(.oculto), .modal:not(.oculto) .modal-tarjeta, body[data-page="inicio"].entrada-inicio main { animation: none; }
+  .modal:not(.oculto), .modal:not(.oculto) .modal-tarjeta, body.entrada-seccion main { animation: none; }
 }
 .modal-cabecera { display: flex; justify-content: space-between; align-items: center; }
 .modal-cabecera h2 { margin: 0; font-size: 1.2rem; }

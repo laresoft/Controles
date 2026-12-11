@@ -166,8 +166,14 @@ function avanzarAvisoCompra(fechaAviso, cantidadDias, hoyIso = hoyISOParaguay())
 
 async function conAvisoCompraActual(compra, opciones = {}) {
   if (!compra) return compra;
-  if (compra.aviso_finalizado_en) {
-    return { ...compra, contador_dias: calcularContadorDias(compra.aviso_fecha) };
+  if (estaCompraFinalizada(compra)) {
+    if (compra.aviso_fecha || compra.contador_dias !== null && compra.contador_dias !== undefined) {
+      // asegurar cierre de bucle persistido
+      if (compra.id && (compra.aviso_fecha || compra.contador_dias !== null)) {
+        await pool.query('UPDATE compras SET aviso_fecha=NULL, contador_dias=NULL WHERE id=$1 AND (aviso_fecha IS NOT NULL OR contador_dias IS NOT NULL)', [compra.id]).catch(() => {});
+      }
+    }
+    return { ...compra, aviso_fecha: compra.aviso_fecha ? null : compra.aviso_fecha, contador_dias: null };
   }
   const cantidad = Number(compra.aviso_cantidad);
   const actualIso = normalizarFecha(compra.aviso_fecha);
@@ -177,7 +183,7 @@ async function conAvisoCompraActual(compra, opciones = {}) {
   const hoyIso = opciones.hoyIso || hoyISOParaguay();
   const seguimientoFecha = normalizarFecha(compra.aviso_seguimiento_fecha);
   // Si el aviso está vencido/pendiente de envío para este ciclo, no se adelanta todavía.
-  if (actualIso <= hoyIso && seguimientoFecha !== actualIso && !estaCompraFinalizada(compra)) {
+  if (actualIso <= hoyIso && seguimientoFecha !== actualIso) {
     return { ...compra, aviso_fecha: formatearFechaDDMMYYYY(actualIso), contador_dias: calcularContadorDias(actualIso) };
   }
   const { fecha, cambiado } = avanzarAvisoCompra(actualIso, cantidad, hoyIso);
@@ -355,7 +361,15 @@ async function inicializarDb() {
     CREATE UNIQUE INDEX IF NOT EXISTS compras_solicitantes_nombre_unico ON compras_solicitantes ((LOWER(TRIM(nombre))));
     UPDATE compras SET contador_dias = (aviso_fecha - CURRENT_DATE) WHERE aviso_fecha IS NOT NULL;
     UPDATE compras SET seguimiento_enviado_en = NOW() WHERE aviso_enviado_en IS NOT NULL AND seguimiento_enviado_en IS NULL;
+    UPDATE compras
+    SET estado = 'Finalizada: ' || TO_CHAR(aviso_finalizado_en AT TIME ZONE 'America/Asuncion', 'DD/MM/YYYY')
+    WHERE aviso_finalizado_en IS NOT NULL
+      AND (estado IS NULL OR BTRIM(estado) = '' OR estado ILIKE 'Finalizada%' AND estado NOT ILIKE 'Finalizada:%');
     UPDATE compras SET estado = 'Finalizada' WHERE estado ILIKE 'Finalizada la compra%';
+    UPDATE compras
+    SET aviso_fecha = NULL, contador_dias = NULL
+    WHERE (aviso_finalizado_en IS NOT NULL OR COALESCE(estado,'') ILIKE 'Finalizada%')
+      AND (aviso_fecha IS NOT NULL OR contador_dias IS NOT NULL);
     INSERT INTO reserva_materiales (reserva_id, cantidad, unidad, descripcion, codigo, orden)
     SELECT r.id, 1, 'u',
            COALESCE(NULLIF(TRIM(r.descripcion_material), ''), 'Sin descripción'),
@@ -1441,7 +1455,7 @@ app.put('/api/compras/:id/finalizar-aviso', async (req, res) => {
     if (!actualRes.rows.length) return res.status(404).json({ error: 'Compra no encontrada' });
     const estadoAnterior = normalizarTexto(actualRes.rows[0].estado);
 
-    const estado = 'Finalizada';
+    const estado = `Finalizada: ${formatearFechaActualParaguay()}`;
     const { rows } = await pool.query(
       `UPDATE compras
        SET estado=$1, aviso_finalizado_en=NOW(), aviso_fecha=NULL, contador_dias=NULL
@@ -1564,11 +1578,16 @@ app.put('/api/compras/:id', async (req, res) => {
     if (!actualRes.rows.length) return res.status(404).json({ error: 'Compra no encontrada' });
     const estadoAnterior = normalizarTexto(actualRes.rows[0].estado);
 
+    const finalizada = /^finalizada/i.test(estado);
     const { rows } = await pool.query(
-      `UPDATE compras SET fecha=$1, solicitante=$2, datos_compra=$3, proveedor=$4, estado=$5
+      `UPDATE compras
+       SET fecha=$1, solicitante=$2, datos_compra=$3, proveedor=$4, estado=$5,
+           aviso_finalizado_en = CASE WHEN $7::boolean THEN COALESCE(aviso_finalizado_en, NOW()) ELSE aviso_finalizado_en END,
+           aviso_fecha = CASE WHEN $7::boolean THEN NULL ELSE aviso_fecha END,
+           contador_dias = CASE WHEN $7::boolean THEN NULL ELSE contador_dias END
        WHERE id=$6
        RETURNING ${SELECT_COMPRA}`,
-      [fecha, solicitante, datos_compra, proveedor, estado, id]
+      [fecha, solicitante, datos_compra, proveedor, estado, id, finalizada]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Compra no encontrada' });
 

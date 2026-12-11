@@ -1034,59 +1034,32 @@ function configurarCamposServicios(form) {
 }
 
 const SOLICITANTES_PEDIDOS = ['Fernando Saracho', 'Lester Regalado'];
-const SOLICITANTES_COMPRAS_BASE = [];
 let pedidoEdicionOriginal = null;
+let solicitantesComprasCache = [];
 
-function obtenerSolicitantesComprasGuardados() {
-  try {
-    const raw = JSON.parse(localStorage.getItem('solicitantesCompras') || '[]');
-    return Array.isArray(raw)
-      ? raw.filter((x) => x && String(x.nombre || '').trim() && String(x.correo || '').trim())
-          .map((x) => ({ nombre: String(x.nombre).trim(), correo: String(x.correo).trim() }))
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-function guardarSolicitantesCompras(lista) {
-  localStorage.setItem('solicitantesCompras', JSON.stringify(lista));
-}
-
-function agregarOActualizarSolicitanteCompra(nombre, correo) {
-  const lista = obtenerSolicitantesComprasGuardados();
-  const n = String(nombre || '').trim();
-  const c = String(correo || '').trim();
-  const idx = lista.findIndex((x) => x.nombre.toLowerCase() === n.toLowerCase());
-  const item = { nombre: n, correo: c };
-  if (idx >= 0) lista[idx] = item; else lista.push(item);
-  lista.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-  guardarSolicitantesCompras(lista);
-  return item;
+async function cargarSolicitantesCompras() {
+  const datos = await api('/api/compras/solicitantes');
+  solicitantesComprasCache = Array.isArray(datos) ? datos : [];
+  return solicitantesComprasCache;
 }
 
 function poblarSelectSolicitantesCompras(form, valorSeleccionado = '') {
   const select = form?.querySelector('select[name="solicitante_select"]');
   if (!select) return;
-  const actuales = obtenerSolicitantesComprasGuardados();
   const valor = (valorSeleccionado || '').trim();
   select.innerHTML = '';
   const base = document.createElement('option');
   base.value = '';
   base.textContent = 'Seleccionar...';
   select.appendChild(base);
-  for (const nombre of SOLICITANTES_COMPRAS_BASE) {
+  for (const item of solicitantesComprasCache) {
+    const nombre = String(item.nombre || '').trim();
+    if (!nombre) continue;
     const opt = document.createElement('option');
     opt.value = nombre;
     opt.textContent = nombre;
-    select.appendChild(opt);
-  }
-  for (const item of actuales) {
-    if (SOLICITANTES_COMPRAS_BASE.includes(item.nombre)) continue;
-    const opt = document.createElement('option');
-    opt.value = item.nombre;
-    opt.textContent = item.nombre;
-    opt.dataset.correo = item.correo;
+    opt.dataset.id = String(item.id || '');
+    opt.dataset.correo = item.correo || '';
     select.appendChild(opt);
   }
   const optOtro = document.createElement('option');
@@ -1101,6 +1074,40 @@ function poblarSelectSolicitantesCompras(form, valorSeleccionado = '') {
     select.insertBefore(opt, optOtro);
   }
   select.value = valor || '';
+}
+
+function renderizarSolicitantesComprasModal() {
+  const cont = document.getElementById('lista-solicitantes-compras');
+  if (!cont) return;
+  cont.innerHTML = '';
+  if (!solicitantesComprasCache.length) {
+    const vacio = document.createElement('p');
+    vacio.className = 'mensaje-vacio-solicitantes';
+    vacio.textContent = 'No hay solicitantes guardados.';
+    cont.appendChild(vacio);
+    return;
+  }
+  for (const item of solicitantesComprasCache) {
+    const fila = document.createElement('div');
+    fila.className = 'solicitante-guardado-item';
+    fila.dataset.id = String(item.id);
+    const datos = document.createElement('div');
+    datos.className = 'solicitante-guardado-datos';
+    const nombre = document.createElement('strong');
+    nombre.textContent = item.nombre || '';
+    const correo = document.createElement('span');
+    correo.textContent = item.correo || '';
+    datos.append(nombre, correo);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-secundario btn-icono btn-eliminar-solicitante';
+    btn.dataset.id = String(item.id);
+    btn.title = 'Eliminar';
+    btn.setAttribute('aria-label', `Eliminar ${item.nombre || 'solicitante'}`);
+    btn.innerHTML = ICONOS.eliminar;
+    fila.append(datos, btn);
+    cont.appendChild(fila);
+  }
 }
 
 function obtenerSolicitanteCompras(form) {
@@ -1137,13 +1144,29 @@ function limpiarCamposCompras(form) {
   poblarSelectSolicitantesCompras(form, '');
 }
 
-function abrirModalSolicitanteCompra(form) {
+async function refrescarSolicitantesComprasUI(form, valorSeleccionado) {
+  await cargarSolicitantesCompras();
+  const valor = (valorSeleccionado !== undefined)
+    ? valorSeleccionado
+    : (form?.querySelector('input[name="solicitante"]')?.value || '').trim();
+  if (form) poblarSelectSolicitantesCompras(form, valor);
+  renderizarSolicitantesComprasModal();
+  return valor;
+}
+
+async function abrirModalSolicitanteCompra(form) {
   const modal = document.getElementById('modal-solicitante-compra');
   const formModal = document.getElementById('form-solicitante-compra');
   if (!modal || !formModal) return;
   formModal.reset();
   modal.classList.remove('oculto');
   modal.dataset.targetForm = form?.id || 'form-compras';
+  try {
+    await cargarSolicitantesCompras();
+    renderizarSolicitantesComprasModal();
+  } catch (error) {
+    mostrarMensaje(error.message || 'No se pudieron cargar los solicitantes', 'error');
+  }
   const nombre = document.getElementById('nuevo-solicitante-nombre');
   if (nombre) nombre.focus();
 }
@@ -1155,9 +1178,8 @@ function cerrarModalSolicitanteCompra(revertir = true) {
   if (revertir) {
     const form = document.getElementById(modal.dataset.targetForm || 'form-compras');
     const select = form?.querySelector('select[name="solicitante_select"]');
-    const hidden = form?.querySelector('input[name="solicitante"]');
     if (select) {
-      const actual = (hidden?.value || '').trim();
+      const actual = (form?.querySelector('input[name="solicitante"]')?.value || '').trim();
       poblarSelectSolicitantesCompras(form, actual);
     }
   }
@@ -1170,6 +1192,7 @@ function configurarModalSolicitanteCompra() {
   const modal = document.getElementById('modal-solicitante-compra');
   const formModal = document.getElementById('form-solicitante-compra');
   const btnCerrar = document.getElementById('btn-cerrar-solicitante-compra');
+  const lista = document.getElementById('lista-solicitantes-compras');
   if (!modal || !formModal) return;
 
   btnCerrar?.addEventListener('click', () => cerrarModalSolicitanteCompra(true));
@@ -1178,23 +1201,59 @@ function configurarModalSolicitanteCompra() {
     if (e.key === 'Escape') { e.preventDefault(); cerrarModalSolicitanteCompra(true); }
   });
 
-  formModal.addEventListener('submit', (e) => {
+  formModal.addEventListener('submit', async (e) => {
     e.preventDefault();
     const nombre = (document.getElementById('nuevo-solicitante-nombre')?.value || '').trim();
     const correo = (document.getElementById('nuevo-solicitante-correo')?.value || '').trim();
     if (!nombre) { mostrarMensaje('Ingrese el nombre del solicitante', 'error'); return; }
     const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo);
     if (!emailOk) { mostrarMensaje('Ingrese un correo válido', 'error'); return; }
-    const item = agregarOActualizarSolicitanteCompra(nombre, correo);
-    const form = document.getElementById(modal.dataset.targetForm || 'form-compras');
-    if (form) {
-      poblarSelectSolicitantesCompras(form, item.nombre);
-      const hidden = form.querySelector('input[name="solicitante"]');
-      if (hidden) hidden.value = item.nombre;
+    try {
+      const item = await api('/api/compras/solicitantes', {
+        method: 'POST',
+        body: JSON.stringify({ nombre, correo })
+      });
+      const form = document.getElementById(modal.dataset.targetForm || 'form-compras');
+      await cargarSolicitantesCompras();
+      if (form) {
+        poblarSelectSolicitantesCompras(form, item.nombre);
+        const hidden = form.querySelector('input[name="solicitante"]');
+        if (hidden) hidden.value = item.nombre;
+      }
+      renderizarSolicitantesComprasModal();
+      formModal.reset();
+      document.getElementById('nuevo-solicitante-nombre')?.focus();
+      mostrarMensaje('Solicitante guardado', 'ok');
+    } catch (error) {
+      mostrarMensaje(error.message || 'No se pudo guardar el solicitante', 'error');
     }
-    cerrarModalSolicitanteCompra(false);
-    mostrarMensaje('Solicitante guardado', 'ok');
   });
+
+  if (lista) {
+    lista.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.btn-eliminar-solicitante');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      if (!id) return;
+      try {
+        await api(`/api/compras/solicitantes/${id}`, { method: 'DELETE' });
+        const form = document.getElementById(modal.dataset.targetForm || 'form-compras');
+        const seleccionado = (form?.querySelector('input[name="solicitante"]')?.value || '').trim();
+        await cargarSolicitantesCompras();
+        const sigueExistiendo = solicitantesComprasCache.some((s) => String(s.nombre || '').trim() === seleccionado);
+        const nuevoValor = sigueExistiendo ? seleccionado : '';
+        if (form) {
+          poblarSelectSolicitantesCompras(form, nuevoValor);
+          const hidden = form.querySelector('input[name="solicitante"]');
+          if (hidden) hidden.value = nuevoValor;
+        }
+        renderizarSolicitantesComprasModal();
+        mostrarMensaje('Solicitante eliminado', 'ok');
+      } catch (error) {
+        mostrarMensaje(error.message || 'No se pudo eliminar el solicitante', 'error');
+      }
+    });
+  }
 }
 
 function obtenerSolicitantePedidos(form) {
@@ -1333,6 +1392,13 @@ function configurarCamposCompras(form) {
     select.addEventListener('change', () => sincronizarSolicitanteCompras(form));
   }
   poblarSelectSolicitantesCompras(form, '');
+  cargarSolicitantesCompras()
+    .then(() => {
+      const actual = (form.querySelector('input[name="solicitante"]')?.value || '').trim();
+      poblarSelectSolicitantesCompras(form, actual);
+      renderizarSolicitantesComprasModal();
+    })
+    .catch(() => {});
 }
 
 function configurarCamposPedidos(form) {

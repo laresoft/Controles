@@ -1,5 +1,5 @@
-// v101: Compras solicitante sin nombres fijos y cierre modal.
-const NOMBRE_CACHE = 'controles-v101';
+// v102: Compras solicitantes en BD con modal y eliminacion.
+const NOMBRE_CACHE = 'controles-v102';
 const ARCHIVOS = [
   '/',
   '/index.html',

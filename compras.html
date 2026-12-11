@@ -111,20 +111,26 @@
   </div>
 
   <div id="modal-solicitante-compra" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-solicitante-compra" tabindex="-1">
-    <form id="form-solicitante-compra" class="modal-tarjeta">
+    <div class="modal-tarjeta">
       <div class="modal-cabecera">
-        <h2 id="titulo-modal-solicitante-compra">Nuevo solicitante</h2>
+        <h2 id="titulo-modal-solicitante-compra">Solicitantes</h2>
         <button type="button" id="btn-cerrar-solicitante-compra" class="btn-secundario btn-icono" aria-label="Cerrar"></button>
       </div>
-      <p class="modal-descripcion">Ingrese los datos del solicitante</p>
-      <div class="modal-campos">
-        <label>Nombre<input id="nuevo-solicitante-nombre" name="nombre" maxlength="120" required></label>
-        <label>Correo<input id="nuevo-solicitante-correo" name="correo" type="email" maxlength="200" required></label>
+      <p class="modal-descripcion">Ingrese un nuevo solicitante</p>
+      <form id="form-solicitante-compra" class="modal-form-solicitante">
+        <div class="modal-campos">
+          <label>Nombre<input id="nuevo-solicitante-nombre" name="nombre" maxlength="120" required></label>
+          <label>Correo<input id="nuevo-solicitante-correo" name="correo" type="email" maxlength="200" required></label>
+        </div>
+        <div class="modal-acciones">
+          <button type="submit" class="btn-primario">Guardar</button>
+        </div>
+      </form>
+      <div class="solicitantes-guardados">
+        <p class="modal-descripcion">Solicitantes guardados</p>
+        <div id="lista-solicitantes-compras" class="lista-solicitantes-guardados"></div>
       </div>
-      <div class="modal-acciones">
-        <button type="submit" class="btn-primario">Guardar</button>
-      </div>
-    </form>
+    </div>
   </div>
 
   <div id="modal-ternica" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-ternica" tabindex="-1">

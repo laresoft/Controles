@@ -443,3 +443,23 @@ td.col-seleccion input[type="checkbox"], th.col-seleccion input[type="checkbox"]
 .flecha { grid-area: flecha; color: var(--primario); font-size: 1.3rem; font-weight: 700; line-height: 1; }
 
 
+
+/* Modal solicitantes (Compras) */
+.modal-form-solicitante { display: grid; gap: 0.6rem; }
+.solicitantes-guardados { margin-top: 0.85rem; border-top: 1px solid var(--borde); padding-top: 0.75rem; }
+.lista-solicitantes-guardados { display: grid; gap: 0.5rem; max-height: 220px; overflow: auto; }
+.solicitante-guardado-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--fondo);
+}
+.solicitante-guardado-datos { display: grid; gap: 0.15rem; min-width: 0; }
+.solicitante-guardado-datos strong,
+.solicitante-guardado-datos span { overflow-wrap: anywhere; }
+.solicitante-guardado-datos span { color: var(--texto-suave); font-size: 0.85rem; }
+.mensaje-vacio-solicitantes { color: var(--texto-suave); font-size: 0.9rem; margin: 0; }

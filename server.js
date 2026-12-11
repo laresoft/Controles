@@ -264,6 +264,13 @@ async function inicializarDb() {
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS seguimiento_enviado_en TIMESTAMPTZ;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_nueva_enviado_en TIMESTAMPTZ DEFAULT NOW();
     ALTER TABLE compras ALTER COLUMN aviso_nueva_enviado_en DROP DEFAULT;
+    CREATE TABLE IF NOT EXISTS compras_solicitantes (
+      id BIGSERIAL PRIMARY KEY,
+      nombre TEXT NOT NULL,
+      correo TEXT NOT NULL,
+      creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS compras_solicitantes_nombre_unico ON compras_solicitantes ((LOWER(TRIM(nombre))));
     UPDATE compras SET contador_dias = (aviso_fecha - CURRENT_DATE) WHERE aviso_fecha IS NOT NULL;
     UPDATE compras SET seguimiento_enviado_en = NOW() WHERE aviso_enviado_en IS NOT NULL AND seguimiento_enviado_en IS NULL;
     INSERT INTO reserva_materiales (reserva_id, cantidad, unidad, descripcion, codigo, orden)
@@ -1245,6 +1252,47 @@ function enviarPdfListado(res, { titulo, subtitulo, columnas, filas, nombre }) {
 
 
 // Compras
+app.get('/api/compras/solicitantes', async (_req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, nombre, correo, creado_en
+       FROM compras_solicitantes
+       ORDER BY LOWER(nombre) ASC, id ASC`
+    );
+    res.json(rows);
+  } catch (error) { manejarError(res, error); }
+});
+
+app.post('/api/compras/solicitantes', async (req, res) => {
+  const nombre = normalizarTexto(req.body.nombre);
+  const correo = normalizarListaCorreos(req.body.correo);
+  if (!nombre) return res.status(400).json({ error: 'El nombre del solicitante es obligatorio' });
+  if (!correo || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) {
+    return res.status(400).json({ error: 'Ingrese un correo válido' });
+  }
+  try {
+    const { rows } = await pool.query(
+      `INSERT INTO compras_solicitantes (nombre, correo)
+       VALUES ($1, $2)
+       ON CONFLICT ((LOWER(TRIM(nombre))))
+       DO UPDATE SET correo = EXCLUDED.correo, nombre = EXCLUDED.nombre
+       RETURNING id, nombre, correo, creado_en`,
+      [nombre, correo]
+    );
+    res.status(201).json(rows[0]);
+  } catch (error) { manejarError(res, error); }
+});
+
+app.delete('/api/compras/solicitantes/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
+  try {
+    const { rowCount } = await pool.query('DELETE FROM compras_solicitantes WHERE id=$1', [id]);
+    if (!rowCount) return res.status(404).json({ error: 'Solicitante no encontrado' });
+    res.status(204).end();
+  } catch (error) { manejarError(res, error); }
+});
+
 app.get('/api/compras', async (_req, res) => {
   try {
     const { rows } = await pool.query(

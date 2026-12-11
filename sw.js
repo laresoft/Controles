@@ -1,5 +1,5 @@
-// v106: Ajuste etiqueta Acciones en vista movil/tabla.
-const NOMBRE_CACHE = 'controles-v106';
+// v107: Alineacion de Acciones sobre iconos en listados.
+const NOMBRE_CACHE = 'controles-v107';
 const ARCHIVOS = [
   '/',
   '/index.html',

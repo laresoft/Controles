@@ -294,7 +294,7 @@ function filaHTML(cat, item) {
   return `<tr>
     <td class="col-seleccion" data-label="Seleccionar"><input type="checkbox" class="sel-fila" data-cat="${cat}" data-id="${item.id}" aria-label="Seleccionar registro"${checked}></td>
     ${celdas}
-    <td class="acciones-tabla">
+    <td class="acciones-tabla" data-label="Acciones">
       <button type="button" class="btn-accion btn-icono btn-editar" data-cat="${cat}" data-id="${item.id}" title="Editar" aria-label="Editar">${ICONOS.editar}</button>
       <button type="button" class="btn-accion btn-icono btn-eliminar" data-cat="${cat}" data-id="${item.id}" title="Eliminar" aria-label="Eliminar">${ICONOS.eliminar}</button>
       ${botonAviso}

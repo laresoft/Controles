@@ -163,8 +163,8 @@ const CATEGORIAS = {
     endpoint: '/api/compras',
     tbody: 'tbody-compras',
     form: 'form-compras',
-    campos: ['fecha', 'solicitante', 'datos_compra', 'proveedor', 'estado', 'correos'],
-    columnas: ['fecha', 'solicitante', 'datos_compra', 'proveedor', 'estado', 'aviso', 'contador_dias', 'correos']
+    campos: ['fecha', 'solicitante', 'datos_compra', 'proveedor', 'estado'],
+    columnas: ['fecha', 'solicitante', 'datos_compra', 'proveedor', 'estado']
   }
 };
 
@@ -251,7 +251,7 @@ function textoBusqueda(item) {
 }
 
 function valorColumna(cat, item, col) {
-  if ((cat === 'servicios' || cat === 'compras') && col === 'aviso') {
+  if (cat === 'servicios' && col === 'aviso') {
     return item.aviso_fecha || '—';
   }
   return item[col] ?? '';
@@ -275,7 +275,7 @@ function celdaHTML(cat, item, col) {
       : '—';
     return `<td data-label="${escapar(etiquetaColumna(col))}"><div class="materiales-lista">${html}</div></td>`;
   }
-  if ((cat === 'servicios' || cat === 'compras') && col === 'contador_dias') {
+  if (cat === 'servicios' && col === 'contador_dias') {
     const n = Number(valor);
     const clase = Number.isFinite(n) ? (n <= 0 ? 'contador-alerta' : n < 10 ? 'contador-aviso' : '') : '';
     return `<td data-label="${escapar(etiquetaColumna(col))}"><span class="contador-badge ${clase}">${escapar(valor)}</span></td>`;

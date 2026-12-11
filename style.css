@@ -276,8 +276,9 @@ th {
 td.col-seleccion input[type="checkbox"], th.col-seleccion input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
 .vacio { text-align: center; color: var(--muted); padding: 24px 8px; }
 .vacio.error { color: var(--error); }
-th.col-acciones, td.acciones-tabla { text-align: center; }
+th.col-acciones, td.acciones-tabla { text-align: center; vertical-align: middle; }
 .acciones-tabla { white-space: nowrap; }
+td.acciones-tabla::before { text-align: center; }
 .btn-accion { padding: 6px 10px; font-size: .82rem; border-radius: 7px; margin: 0 2px; }
 .btn-editar { background: rgba(31,75,153,.12); color: var(--primario); border: 1px solid transparent; }
 .btn-eliminar { background: rgba(176,42,55,.1); color: var(--peligro); border: 1px solid transparent; }
@@ -391,7 +392,9 @@ th.col-acciones, td.acciones-tabla { text-align: center; }
   tr { border-bottom: 1px solid var(--borde); padding: 8px 0; }
   td { border: 0; padding: 4px 0; }
   td::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
-  .acciones-tabla { padding-top: 8px; }
+  td.col-seleccion::before { display: none; }
+  .acciones-tabla { padding-top: 6px; text-align: center; border: 0; }
+  .acciones-tabla::before { margin-bottom: 4px; }
   .modal-campos { grid-template-columns: 1fr; }
   .inicio-enlaces { grid-template-columns: 1fr; gap: 12px; }
   .inicio-descripcion p { font-size: .95rem; }

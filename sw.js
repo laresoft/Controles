@@ -1,5 +1,5 @@
-// v105: Compras acciones centradas en listado.
-const NOMBRE_CACHE = 'controles-v105';
+// v106: Ajuste etiqueta Acciones en vista movil/tabla.
+const NOMBRE_CACHE = 'controles-v106';
 const ARCHIVOS = [
   '/',
   '/index.html',

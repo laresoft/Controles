@@ -276,8 +276,9 @@ th {
 td.col-seleccion input[type="checkbox"], th.col-seleccion input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
 .vacio { text-align: center; color: var(--muted); padding: 24px 8px; }
 .vacio.error { color: var(--error); }
+th.col-acciones, td.acciones-tabla { text-align: center; }
 .acciones-tabla { white-space: nowrap; }
-.btn-accion { padding: 6px 10px; font-size: .82rem; border-radius: 7px; margin-right: 4px; }
+.btn-accion { padding: 6px 10px; font-size: .82rem; border-radius: 7px; margin: 0 2px; }
 .btn-editar { background: rgba(31,75,153,.12); color: var(--primario); border: 1px solid transparent; }
 .btn-eliminar { background: rgba(176,42,55,.1); color: var(--peligro); border: 1px solid transparent; }
 .btn-aviso { background: rgba(31,143,95,.14); color: var(--ok); border: 1px solid transparent; }

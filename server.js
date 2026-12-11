@@ -355,6 +355,7 @@ async function inicializarDb() {
     CREATE UNIQUE INDEX IF NOT EXISTS compras_solicitantes_nombre_unico ON compras_solicitantes ((LOWER(TRIM(nombre))));
     UPDATE compras SET contador_dias = (aviso_fecha - CURRENT_DATE) WHERE aviso_fecha IS NOT NULL;
     UPDATE compras SET seguimiento_enviado_en = NOW() WHERE aviso_enviado_en IS NOT NULL AND seguimiento_enviado_en IS NULL;
+    UPDATE compras SET estado = 'Finalizada' WHERE estado ILIKE 'Finalizada la compra%';
     INSERT INTO reserva_materiales (reserva_id, cantidad, unidad, descripcion, codigo, orden)
     SELECT r.id, 1, 'u',
            COALESCE(NULLIF(TRIM(r.descripcion_material), ''), 'Sin descripción'),

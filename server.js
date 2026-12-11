@@ -1436,6 +1436,10 @@ app.put('/api/compras/:id/finalizar-aviso', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
   try {
+    const actualRes = await pool.query('SELECT estado FROM compras WHERE id=$1', [id]);
+    if (!actualRes.rows.length) return res.status(404).json({ error: 'Compra no encontrada' });
+    const estadoAnterior = normalizarTexto(actualRes.rows[0].estado);
+
     const estado = `Finalizada la compra: ${formatearFechaActualParaguay()}`;
     const { rows } = await pool.query(
       `UPDATE compras
@@ -1445,7 +1449,20 @@ app.put('/api/compras/:id/finalizar-aviso', async (req, res) => {
       [estado, id]
     );
     if (!rows.length) return res.status(404).json({ error: 'Compra no encontrada' });
-    res.json(await conAvisoCompraActual(rows[0]));
+
+    const compra = await conAvisoCompraActual(rows[0]);
+    if (estadoAnterior !== estado) {
+      try {
+        const r = await enviarAvisoActualizacionCompra(compra);
+        if (!r.enviado) {
+          console.warn(`No se pudo enviar aviso de actualización de compra ${id}: ${r.motivo || 'error'}${r.error ? ' - ' + r.error : ''}`);
+        }
+      } catch (e) {
+        console.error(`No se pudo enviar aviso de actualización de compra ${id}:`, e.message);
+      }
+    }
+
+    res.json(compra);
   } catch (error) { manejarError(res, error); }
 });
 
@@ -1542,6 +1559,10 @@ app.put('/api/compras/:id', async (req, res) => {
   }
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
   try {
+    const actualRes = await pool.query('SELECT estado FROM compras WHERE id=$1', [id]);
+    if (!actualRes.rows.length) return res.status(404).json({ error: 'Compra no encontrada' });
+    const estadoAnterior = normalizarTexto(actualRes.rows[0].estado);
+
     const { rows } = await pool.query(
       `UPDATE compras SET fecha=$1, solicitante=$2, datos_compra=$3, proveedor=$4, estado=$5
        WHERE id=$6
@@ -1549,7 +1570,20 @@ app.put('/api/compras/:id', async (req, res) => {
       [fecha, solicitante, datos_compra, proveedor, estado, id]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Compra no encontrada' });
-    res.json(await conAvisoCompraActual(rows[0]));
+
+    const compra = await conAvisoCompraActual(rows[0]);
+    if (estadoAnterior !== estado) {
+      try {
+        const r = await enviarAvisoActualizacionCompra(compra);
+        if (!r.enviado) {
+          console.warn(`No se pudo enviar aviso de actualización de compra ${id}: ${r.motivo || 'error'}${r.error ? ' - ' + r.error : ''}`);
+        }
+      } catch (e) {
+        console.error(`No se pudo enviar aviso de actualización de compra ${id}:`, e.message);
+      }
+    }
+
+    res.json(compra);
   } catch (error) { manejarError(res, error); }
 });
 
@@ -1610,6 +1644,20 @@ function estaCompraFinalizada(compra) {
 async function enviarSeguimientoAvisoCompra(compra, destinatario) {
   if (!destinatario) return { enviado: false, motivo: 'sin_correo_solicitante' };
   const asunto = 'Aviso: Seguimiento de Compra';
+  const texto = [
+    `Fecha: ${compra.fecha || ''}`,
+    `Solicitante: ${compra.solicitante || ''}`,
+    `Datos de la compra: ${compra.datos_compra || ''}`,
+    `Proveedor: ${compra.proveedor || ''}`,
+    `Estado: ${compra.estado || ''}`,
+  ].join('\n');
+  return await enviarCorreoGenerico({ to: destinatario, subject: asunto, text: texto, attachment: null });
+}
+
+async function enviarAvisoActualizacionCompra(compra) {
+  const destinatario = await obtenerCorreoSeguimientoCompras();
+  if (!destinatario) return { enviado: false, motivo: 'sin_correo_reservas' };
+  const asunto = 'Aviso de Actualización de Compra';
   const texto = [
     `Fecha: ${compra.fecha || ''}`,
     `Solicitante: ${compra.solicitante || ''}`,

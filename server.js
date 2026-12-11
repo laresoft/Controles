@@ -92,7 +92,7 @@ const SELECT_SERVICIO = `id, numero_solicitud, numero_pedido, proveedor, tipo_se
 const SELECT_COMPRA = `id, TO_CHAR(fecha, 'DD/MM/YYYY') AS fecha,
   solicitante, datos_compra, proveedor, estado,
   TO_CHAR(aviso_fecha, 'DD/MM/YYYY') AS aviso_fecha,
-  aviso_cantidad, aviso_unidad, contador_dias, aviso_enviado_en, aviso_finalizado_en, creado_en`;
+  aviso_cantidad, aviso_unidad, contador_dias, aviso_enviado_en, aviso_finalizado_en, aviso_seguimiento_fecha, creado_en`;
 
 function parsearFechaISO(fecha) {
   if (!fecha) return null;
@@ -127,6 +127,17 @@ function hoyISOUTC() {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString().slice(0, 10);
 }
 
+function hoyISOParaguay() {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Asuncion',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date());
+  const get = (t) => partes.find((p) => p.type === t)?.value || '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
 function sumarDiasFecha(fecha, cantidadDias) {
   const base = parsearFechaISO(fecha);
   const cant = Number(cantidadDias);
@@ -136,7 +147,7 @@ function sumarDiasFecha(fecha, cantidadDias) {
   return r.toISOString().slice(0, 10);
 }
 
-function avanzarAvisoCompra(fechaAviso, cantidadDias, hoyIso = hoyISOUTC()) {
+function avanzarAvisoCompra(fechaAviso, cantidadDias, hoyIso = hoyISOParaguay()) {
   let fecha = normalizarFecha(fechaAviso);
   const cant = Number(cantidadDias);
   if (!fecha || !Number.isInteger(cant) || cant < 1) return { fecha, cambiado: false };
@@ -152,7 +163,7 @@ function avanzarAvisoCompra(fechaAviso, cantidadDias, hoyIso = hoyISOUTC()) {
   return { fecha, cambiado };
 }
 
-async function conAvisoCompraActual(compra) {
+async function conAvisoCompraActual(compra, opciones = {}) {
   if (!compra) return compra;
   if (compra.aviso_finalizado_en) {
     return { ...compra, contador_dias: calcularContadorDias(compra.aviso_fecha) };
@@ -162,13 +173,19 @@ async function conAvisoCompraActual(compra) {
   if (!actualIso || !Number.isInteger(cantidad) || cantidad < 1) {
     return { ...compra, contador_dias: calcularContadorDias(compra.aviso_fecha) };
   }
-  const { fecha, cambiado } = avanzarAvisoCompra(actualIso, cantidad);
+  const hoyIso = opciones.hoyIso || hoyISOParaguay();
+  const seguimientoFecha = normalizarFecha(compra.aviso_seguimiento_fecha);
+  // Si el aviso está vencido/pendiente de envío para este ciclo, no se adelanta todavía.
+  if (actualIso <= hoyIso && seguimientoFecha !== actualIso && !estaCompraFinalizada(compra)) {
+    return { ...compra, aviso_fecha: formatearFechaDDMMYYYY(actualIso), contador_dias: calcularContadorDias(actualIso) };
+  }
+  const { fecha, cambiado } = avanzarAvisoCompra(actualIso, cantidad, hoyIso);
   if (cambiado && fecha) {
     const contador = calcularContadorDias(fecha);
     await pool.query('UPDATE compras SET aviso_fecha=$1, contador_dias=$2 WHERE id=$3', [fecha, contador, compra.id]);
     return { ...compra, aviso_fecha: formatearFechaDDMMYYYY(fecha), contador_dias: contador };
   }
-  return { ...compra, contador_dias: calcularContadorDias(actualIso) };
+  return { ...compra, aviso_fecha: formatearFechaDDMMYYYY(actualIso), contador_dias: calcularContadorDias(actualIso) };
 }
 
 function formatearFechaActualParaguay() {
@@ -327,6 +344,7 @@ async function inicializarDb() {
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_nueva_enviado_en TIMESTAMPTZ DEFAULT NOW();
     ALTER TABLE compras ALTER COLUMN aviso_nueva_enviado_en DROP DEFAULT;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_finalizado_en TIMESTAMPTZ;
+    ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_seguimiento_fecha DATE;
     CREATE TABLE IF NOT EXISTS compras_solicitantes (
       id BIGSERIAL PRIMARY KEY,
       nombre TEXT NOT NULL,
@@ -620,6 +638,68 @@ async function revisarAvisosComprasNuevas() {
     }
   } catch (error) {
     console.error('Error revisando avisos de compras nuevas:', error.message);
+  }
+}
+
+async function revisarSeguimientosAvisoCompras() {
+  try {
+    const hoyIso = hoyISOParaguay();
+    const { rows } = await pool.query(`
+      SELECT ${SELECT_COMPRA}
+      FROM compras
+      WHERE aviso_finalizado_en IS NULL
+        AND aviso_fecha IS NOT NULL
+        AND aviso_cantidad IS NOT NULL
+        AND aviso_cantidad >= 1
+        AND COALESCE(NULLIF(TRIM(estado), ''), '') NOT ILIKE 'Finalizada la compra%'
+        AND aviso_fecha <= $1::date
+        AND (aviso_seguimiento_fecha IS NULL OR aviso_seguimiento_fecha <> aviso_fecha)
+      ORDER BY id DESC
+    `, [hoyIso]);
+
+    for (const compra of rows) {
+      try {
+        const avisoFecha = normalizarFecha(compra.aviso_fecha);
+        const cantidad = Number(compra.aviso_cantidad);
+        if (!avisoFecha || !Number.isInteger(cantidad) || cantidad < 1) continue;
+        if (estaCompraFinalizada(compra)) continue;
+
+        const correo = await obtenerCorreoSolicitanteCompra(compra.solicitante);
+        if (!correo) {
+          console.warn(`Seguimiento de compra ${compra.id}: sin correo para solicitante "${compra.solicitante || ''}".`);
+          continue;
+        }
+
+        const resultado = await enviarSeguimientoAvisoCompra(compra, correo);
+        if (!resultado.enviado) {
+          console.warn(`No se pudo enviar seguimiento de aviso de compra ${compra.id}: ${resultado.motivo || 'error'}${resultado.error ? ' - ' + resultado.error : ''}`);
+          continue;
+        }
+
+        // Marcar ciclo enviado y avanzar al siguiente ciclo.
+        let siguiente = sumarDiasFecha(avisoFecha, cantidad);
+        let guard = 0;
+        while (siguiente && siguiente <= hoyIso && guard < 5000) {
+          // Para ciclos perdidos múltiples, avanzamos de a uno por ejecución marcando solo el enviado actual;
+          // los siguientes se procesarán en próximas revisiones.
+          break;
+        }
+        // Avanzar un ciclo desde el avisado. Si el siguiente también está vencido, quedará pendiente
+        // (aviso_seguimiento_fecha != nuevo aviso_fecha) y se enviará en la próxima revisión.
+        const nuevoAvisoFecha = siguiente || avisoFecha;
+        const contador = calcularContadorDias(nuevoAvisoFecha);
+        await pool.query(
+          `UPDATE compras
+           SET aviso_seguimiento_fecha=$1, aviso_fecha=$2, contador_dias=$3
+           WHERE id=$4`,
+          [avisoFecha, nuevoAvisoFecha, contador, compra.id]
+        );
+      } catch (error) {
+        console.error(`No se pudo procesar seguimiento de aviso de compra ${compra.id}:`, error.message);
+      }
+    }
+  } catch (error) {
+    console.error('Error revisando seguimientos de aviso de compras:', error.message);
   }
 }
 
@@ -1342,7 +1422,7 @@ app.put('/api/compras/:id/aviso', async (req, res) => {
     const { fecha: avisoFecha } = avanzarAvisoCompra(avisoFechaBase, cantidad);
     const contadorDias = calcularContadorDias(avisoFecha);
     const { rows } = await pool.query(
-      `UPDATE compras SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad='dias', contador_dias=$3, aviso_enviado_en=NULL
+      `UPDATE compras SET aviso_fecha=$1, aviso_cantidad=$2, aviso_unidad='dias', contador_dias=$3, aviso_enviado_en=NULL, aviso_seguimiento_fecha=NULL
        WHERE id=$4
        RETURNING ${SELECT_COMPRA}`,
       [avisoFecha, cantidad, contadorDias, id]
@@ -1494,6 +1574,17 @@ async function obtenerCorreoSeguimientoCompras() {
   return normalizarListaCorreos(rows[0].correo_liberacion) || '';
 }
 
+async function obtenerCorreoSolicitanteCompra(nombre) {
+  const n = normalizarTexto(nombre);
+  if (!n) return '';
+  const { rows } = await pool.query(
+    `SELECT correo FROM compras_solicitantes WHERE LOWER(TRIM(nombre)) = LOWER(TRIM($1)) ORDER BY id DESC LIMIT 1`,
+    [n]
+  );
+  if (!rows.length) return '';
+  return normalizarListaCorreos(rows[0].correo) || '';
+}
+
 async function enviarAvisoCompraNueva(compra, destinatario) {
   if (!destinatario) return { enviado: false, motivo: 'sin_correo_seguimiento' };
   const asunto = 'Aviso: Compra Nueva';
@@ -1508,6 +1599,24 @@ async function enviarAvisoCompraNueva(compra, destinatario) {
   if (!resultado.enviado) return { ...resultado, destinatario };
   await pool.query('UPDATE compras SET aviso_nueva_enviado_en = NOW() WHERE id = $1 AND aviso_nueva_enviado_en IS NULL', [compra.id]);
   return { ...resultado, destinatario };
+}
+
+function estaCompraFinalizada(compra) {
+  const estado = String((compra && compra.estado) || '').trim().toLowerCase();
+  return Boolean(compra && compra.aviso_finalizado_en) || estado.startsWith('finalizada la compra');
+}
+
+async function enviarSeguimientoAvisoCompra(compra, destinatario) {
+  if (!destinatario) return { enviado: false, motivo: 'sin_correo_solicitante' };
+  const asunto = 'Aviso: Seguimiento de Compra';
+  const texto = [
+    `Fecha: ${compra.fecha || ''}`,
+    `Solicitante: ${compra.solicitante || ''}`,
+    `Datos de la compra: ${compra.datos_compra || ''}`,
+    `Proveedor: ${compra.proveedor || ''}`,
+    `Estado: ${compra.estado || ''}`,
+  ].join('\n');
+  return await enviarCorreoGenerico({ to: destinatario, subject: asunto, text: texto, attachment: null });
 }
 app.post('/api/servicios/pdf', async (req, res) => {
   try {
@@ -1667,6 +1776,7 @@ inicializarDb()
     const revisarTodo = async () => {
       await revisarAvisosVencidos();
       await revisarAvisosComprasNuevas();
+      await revisarSeguimientosAvisoCompras();
     };
     revisarTodo().catch((error) => console.error('Error en revisión inicial:', error.message));
     setInterval(() => {

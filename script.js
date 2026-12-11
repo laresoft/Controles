@@ -124,6 +124,7 @@ function iconizarBotonesEstaticos() {
   botonIcono(document.querySelector('#form-aviso button[type="submit"]'), ICONOS.guardar, 'Guardar aviso');
   botonIcono(document.getElementById('btn-cerrar-modal-cerrar'), ICONOS.cancelar, 'Cerrar');
   botonIcono(document.getElementById('btn-cerrar-modal-ternica'), ICONOS.cancelar, 'Cerrar');
+  botonIcono(document.getElementById('btn-cerrar-solicitante-compra'), ICONOS.cancelar, 'Cerrar');
   for (const cat of Object.keys(CATEGORIAS)) {
     estadoBotonSubmit(cat, false);
     actualizarBotonFormulario(cat, false);
@@ -1033,7 +1034,7 @@ function configurarCamposServicios(form) {
 }
 
 const SOLICITANTES_PEDIDOS = ['Fernando Saracho', 'Lester Regalado'];
-const SOLICITANTES_COMPRAS_BASE = ['Fernando Saracho', 'Lester Regalado'];
+const SOLICITANTES_COMPRAS_BASE = [];
 let pedidoEdicionOriginal = null;
 
 function obtenerSolicitantesComprasGuardados() {

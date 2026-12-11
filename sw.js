@@ -1,5 +1,5 @@
-// v100: Compras solicitante con modal nombre/correo (Otro).
-const NOMBRE_CACHE = 'controles-v100';
+// v101: Compras solicitante sin nombres fijos y cierre modal.
+const NOMBRE_CACHE = 'controles-v101';
 const ARCHIVOS = [
   '/',
   '/index.html',

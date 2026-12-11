@@ -469,3 +469,5 @@ td.acciones-tabla::before { text-align: center; }
 .mensaje-vacio-solicitantes { color: var(--texto-suave); font-size: 0.9rem; margin: 0; }
 
 .modal-acciones-aviso{justify-content:flex-start;}
+
+.estado-compra.estado-finalizada { color: var(--ok); font-weight: 700; }

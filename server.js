@@ -652,7 +652,7 @@ async function revisarSeguimientosAvisoCompras() {
         AND aviso_fecha IS NOT NULL
         AND aviso_cantidad IS NOT NULL
         AND aviso_cantidad >= 1
-        AND COALESCE(NULLIF(TRIM(estado), ''), '') NOT ILIKE 'Finalizada la compra%'
+        AND COALESCE(NULLIF(TRIM(estado), ''), '') NOT ILIKE 'Finalizada%'
         AND aviso_fecha <= $1::date
         AND (aviso_seguimiento_fecha IS NULL OR aviso_seguimiento_fecha <> aviso_fecha)
       ORDER BY id DESC
@@ -1440,7 +1440,7 @@ app.put('/api/compras/:id/finalizar-aviso', async (req, res) => {
     if (!actualRes.rows.length) return res.status(404).json({ error: 'Compra no encontrada' });
     const estadoAnterior = normalizarTexto(actualRes.rows[0].estado);
 
-    const estado = `Finalizada la compra: ${formatearFechaActualParaguay()}`;
+    const estado = 'Finalizada';
     const { rows } = await pool.query(
       `UPDATE compras
        SET estado=$1, aviso_finalizado_en=NOW(), aviso_fecha=NULL, contador_dias=NULL
@@ -1638,7 +1638,7 @@ async function enviarAvisoCompraNueva(compra, destinatario) {
 
 function estaCompraFinalizada(compra) {
   const estado = String((compra && compra.estado) || '').trim().toLowerCase();
-  return Boolean(compra && compra.aviso_finalizado_en) || estado.startsWith('finalizada la compra');
+  return Boolean(compra && compra.aviso_finalizado_en) || estado.startsWith('finalizada');
 }
 
 async function enviarSeguimientoAvisoCompra(compra, destinatario) {

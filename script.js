@@ -280,6 +280,12 @@ function celdaHTML(cat, item, col) {
     const clase = Number.isFinite(n) ? (n <= 0 ? 'contador-alerta' : n < 10 ? 'contador-aviso' : '') : '';
     return `<td data-label="${escapar(etiquetaColumna(col))}"><span class="contador-badge ${clase}">${escapar(valor)}</span></td>`;
   }
+  if (cat === 'compras' && col === 'estado') {
+    const texto = String(valor ?? '').trim();
+    const finalizada = /^finalizada/i.test(texto);
+    const clase = finalizada ? ' estado-finalizada' : '';
+    return `<td data-label="${escapar(etiquetaColumna(col))}"><span class="estado-compra${clase}">${escapar(valor)}</span></td>`;
+  }
   return `<td data-label="${escapar(etiquetaColumna(col))}">${escapar(valor)}</td>`;
 }
 

@@ -1,5 +1,5 @@
-// v110: Aviso compras solo dias con recurrencia y finalizar.
-const NOMBRE_CACHE = 'controles-v110';
+// v111: Estado Finalizada en compras resaltado.
+const NOMBRE_CACHE = 'controles-v111';
 const ARCHIVOS = [
   '/',
   '/index.html',

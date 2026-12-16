@@ -1,5 +1,5 @@
-// v114: Iluminacion suave en iconos de acciones.
-const NOMBRE_CACHE = 'controles-v114';
+// v115: Iluminacion intensa en iconos de acciones.
+const NOMBRE_CACHE = 'controles-v115';
 const ARCHIVOS = [
   '/',
   '/index.html',

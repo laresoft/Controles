@@ -1,5 +1,5 @@
-// v113: Entrada animada en todas las secciones.
-const NOMBRE_CACHE = 'controles-v113';
+// v114: Iluminacion suave en iconos de acciones.
+const NOMBRE_CACHE = 'controles-v114';
 const ARCHIVOS = [
   '/',
   '/index.html',

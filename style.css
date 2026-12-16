@@ -291,9 +291,36 @@ th.col-acciones, td.acciones-tabla { text-align: center; vertical-align: middle;
 .acciones-tabla { white-space: nowrap; }
 td.acciones-tabla::before { text-align: center; }
 .btn-accion { padding: 6px 10px; font-size: .82rem; border-radius: 7px; margin: 0 2px; }
+.btn-accion.btn-icono { transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease, filter .15s ease; }
 .btn-editar { background: rgba(31,75,153,.12); color: var(--primario); border: 1px solid transparent; }
 .btn-eliminar { background: rgba(176,42,55,.1); color: var(--peligro); border: 1px solid transparent; }
 .btn-aviso { background: rgba(31,143,95,.14); color: var(--ok); border: 1px solid transparent; }
+
+.btn-accion.btn-editar:hover,
+.btn-accion.btn-editar:focus-visible {
+  background: rgba(31,75,153,.24);
+  color: var(--primario);
+  border-color: rgba(31,75,153,.35);
+  box-shadow: 0 0 0 3px rgba(31,75,153,.10), 0 2px 10px rgba(31,75,153,.18);
+  filter: brightness(1.08);
+}
+.btn-accion.btn-eliminar:hover,
+.btn-accion.btn-eliminar:focus-visible {
+  background: rgba(176,42,55,.22);
+  color: var(--peligro);
+  border-color: rgba(176,42,55,.35);
+  box-shadow: 0 0 0 3px rgba(176,42,55,.10), 0 2px 10px rgba(176,42,55,.18);
+  filter: brightness(1.08);
+}
+.btn-accion.btn-aviso:hover,
+.btn-accion.btn-aviso:focus-visible {
+  background: rgba(31,143,95,.24);
+  color: var(--ok);
+  border-color: rgba(31,143,95,.35);
+  box-shadow: 0 0 0 3px rgba(31,143,95,.10), 0 2px 10px rgba(31,143,95,.18);
+  filter: brightness(1.08);
+}
+.btn-accion.btn-icono:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .contador-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
 .contador-aviso { background: rgba(31,143,95,.14); color: var(--ok); }
 .contador-alerta { background: rgba(176,42,55,.1); color: var(--peligro); }

@@ -379,6 +379,45 @@ td.acciones-tabla::before { text-align: center; }
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
+/* Botones de modales: mismos efectos intensos (opción B) que en el resto de la interfaz. */
+.modal-cabecera .btn-icono,
+.btn-eliminar-solicitante,
+.modal .modal-acciones .btn-primario,
+#btn-finalizar-aviso-compra {
+  transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+.modal-cabecera .btn-icono:hover,
+.modal-cabecera .btn-icono:focus-visible,
+.btn-eliminar-solicitante:hover,
+.btn-eliminar-solicitante:focus-visible {
+  background: rgba(176,42,55,.38);
+  color: var(--peligro);
+  border-color: rgba(176,42,55,.60);
+  box-shadow: 0 0 0 3px rgba(176,42,55,.18), 0 4px 16px rgba(176,42,55,.32);
+  filter: brightness(1.14) saturate(1.15);
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.modal .modal-acciones .btn-primario:hover,
+.modal .modal-acciones .btn-primario:focus-visible {
+  background: #1743a6;
+  color: #fff;
+  border-color: rgba(31,75,153,.75);
+  box-shadow: 0 0 0 3px rgba(31,75,153,.20), 0 4px 16px rgba(31,75,153,.40);
+  filter: brightness(1.14) saturate(1.15);
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+#btn-finalizar-aviso-compra:hover,
+#btn-finalizar-aviso-compra:focus-visible {
+  background: #1a7a52;
+  color: #fff;
+  border-color: rgba(31,143,95,.75);
+  box-shadow: 0 0 0 3px rgba(31,143,95,.20), 0 4px 16px rgba(31,143,95,.40);
+  filter: brightness(1.14) saturate(1.15);
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
 .contador-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
 .contador-aviso { background: rgba(31,143,95,.14); color: var(--ok); }
 .contador-alerta { background: rgba(176,42,55,.1); color: var(--peligro); }
@@ -416,8 +455,7 @@ td.acciones-tabla::before { text-align: center; }
 .modal-lista-nombres { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); grid-auto-flow: column; gap: 14px 20px; }
 .nombre-item { display: flex; align-items: center; gap: 14px; }
 .nombre-imagen { display: block; width: 80px; height: 80px; border-radius: 20px; flex-shrink: 0; object-fit: cover; object-position: center 25%; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
-#btn-cerrar-modal-ternica { transition: transform .15s ease, background .15s ease; }
-#btn-cerrar-modal-ternica:hover { transform: scale(1.12); background: rgba(31, 75, 153, .14); }
+/* El cierre de Ternica usa el mismo hover rojo intenso que el resto de modales (ver reglas más abajo). */
 #modal-ternica { pointer-events: none; }
 #modal-ternica .modal-tarjeta { pointer-events: auto; width: min(920px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; }
 .lupa-lente {

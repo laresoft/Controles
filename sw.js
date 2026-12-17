@@ -1,5 +1,5 @@
-// v127: Solicitante de pedidos igual al de compras.
-const NOMBRE_CACHE = 'controles-v127';
+// v128: Hover intenso en los botones de todos los modales.
+const NOMBRE_CACHE = 'controles-v128';
 const ARCHIVOS = [
   '/',
   '/index.html',

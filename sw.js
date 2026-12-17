@@ -1,5 +1,5 @@
-// v118: Borde blanco en actualizar al hacer hover.
-const NOMBRE_CACHE = 'controles-v118';
+// v119: Textos de Solicitud de Pedidos.
+const NOMBRE_CACHE = 'controles-v119';
 const ARCHIVOS = [
   '/',
   '/index.html',

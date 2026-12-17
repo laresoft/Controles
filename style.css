@@ -334,12 +334,12 @@ td.acciones-tabla::before { text-align: center; }
   outline-offset: 2px;
 }
 
-/* Botones Actualizar: iluminación intensa (opción B) */
-[id^="btn-submit-"].actualizando.btn-icono {
+/* Botones Guardar/Actualizar del formulario: iluminación intensa (opción B) */
+[id^="btn-submit-"].btn-icono {
   transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease, filter .15s ease;
 }
-[id^="btn-submit-"].actualizando.btn-icono:hover,
-[id^="btn-submit-"].actualizando.btn-icono:focus-visible {
+[id^="btn-submit-"].btn-icono:hover,
+[id^="btn-submit-"].btn-icono:focus-visible {
   background: #1743a6;
   color: #fff;
   border-color: rgba(31,75,153,.75);

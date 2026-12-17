@@ -1,5 +1,5 @@
-// v120: Textos de Solicitud de Pedidos en Inicio.
-const NOMBRE_CACHE = 'controles-v120';
+// v121: Hover de actualizar tambien en guardar.
+const NOMBRE_CACHE = 'controles-v121';
 const ARCHIVOS = [
   '/',
   '/index.html',

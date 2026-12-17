@@ -451,7 +451,7 @@ function limpiarForm(cat) {
     prellenarCorreoReserva(form);
   }
   if (cat === 'pedidos') {
-    limpiarCamposPedidos(form);
+    limpiarCamposCompras(form);
   }
   if (cat === 'compras') {
     limpiarCamposCompras(form);
@@ -481,7 +481,7 @@ function llenarForm(cat, item) {
     cargarMaterialesReserva(item);
   }
   if (cat === 'pedidos') {
-    cargarCamposPedidos(form, item);
+    cargarCamposCompras(form, item);
   }
   if (cat === 'compras') {
     cargarCamposCompras(form, item);
@@ -536,7 +536,7 @@ async function guardar(cat, event) {
     const proveedor = form.querySelector('input[name="proveedor"]').value.trim();
     const fecha = form.querySelector('input[name="fecha"]').value.trim();
     const estado = form.querySelector('input[name="estado"]').value.trim();
-    const solicitante = obtenerSolicitantePedidos(form);
+    const solicitante = obtenerSolicitanteCompras(form);
     const hiddenSolicitante = form.querySelector('input[name="solicitante"]');
     if (hiddenSolicitante) hiddenSolicitante.value = solicitante;
     if (!fecha) {
@@ -605,7 +605,8 @@ async function guardar(cat, event) {
 
   if (cat === 'pedidos') {
     const numero_pedido = form.querySelector('input[name="numero_pedido"]').value.trim();
-    const solicitante = obtenerSolicitantePedidos(form);
+    const solicitante = obtenerSolicitanteCompras(form);
+    const selectSolicitante = form.querySelector('select[name="solicitante_select"]');
     const tipo_solicitud = form.querySelector('select[name="tipo_solicitud"]').value.trim();
 
     if (!numero_pedido || !soloLetrasNumeros(numero_pedido)) {
@@ -613,11 +614,9 @@ async function guardar(cat, event) {
       form.querySelector('input[name="numero_pedido"]').focus();
       return;
     }
-    if (!solicitante) {
-      mostrarMensaje('Seleccione o ingrese el solicitante', 'error');
-      const select = form.querySelector('select[name="solicitante_select"]');
-      if (select && select.value === '__otro__') form.querySelector('input[name="solicitante_otro"]').focus();
-      else select.focus();
+    if (!solicitante || ['__otro__', ''].includes(selectSolicitante?.value)) {
+      mostrarMensaje('Seleccione un solicitante', 'error');
+      selectSolicitante?.focus();
       return;
     }
     if (!['CP', 'CD'].includes(tipo_solicitud)) {
@@ -650,10 +649,7 @@ async function guardar(cat, event) {
     }
     body.materiales = lectura.materiales;
   }
-  if (cat === 'pedidos') {
-    body.solicitante = obtenerSolicitantePedidos(form);
-  }
-  if (cat === 'compras') {
+  if (cat === 'pedidos' || cat === 'compras') {
     body.solicitante = obtenerSolicitanteCompras(form);
   }
   const editando = Boolean(id);
@@ -1333,62 +1329,6 @@ function configurarModalSolicitanteCompra() {
   }
 }
 
-function obtenerSolicitantePedidos(form) {
-  const select = form.querySelector('select[name="solicitante_select"]');
-  const otro = form.querySelector('input[name="solicitante_otro"]');
-  const hidden = form.querySelector('input[name="solicitante"]');
-  if (!select) return (hidden ? hidden.value : '').trim();
-  let valor = select.value;
-  if (valor === '__otro__') valor = (otro ? otro.value : '').trim();
-  valor = (valor || '').trim();
-  if (hidden) hidden.value = valor;
-  return valor;
-}
-
-function sincronizarSolicitantePedidos(form) {
-  const select = form.querySelector('select[name="solicitante_select"]');
-  const otro = form.querySelector('input[name="solicitante_otro"]');
-  const hidden = form.querySelector('input[name="solicitante"]');
-  if (!select) return;
-  const esOtro = select.value === '__otro__';
-  if (otro) {
-    otro.classList.toggle('oculto', !esOtro);
-    otro.required = esOtro;
-    if (!esOtro) otro.value = '';
-  }
-  if (hidden) hidden.value = obtenerSolicitantePedidos(form);
-}
-
-function cargarCamposPedidos(form, item) {
-  const select = form.querySelector('select[name="solicitante_select"]');
-  const otro = form.querySelector('input[name="solicitante_otro"]');
-  const hidden = form.querySelector('input[name="solicitante"]');
-  const valor = (item && item.solicitante) ? String(item.solicitante).trim() : '';
-  if (hidden) hidden.value = valor;
-  if (!select) return;
-  if (!valor) {
-    select.value = '';
-    if (otro) { otro.value = ''; otro.classList.add('oculto'); otro.required = false; }
-    return;
-  }
-  if (SOLICITANTES_PEDIDOS.includes(valor)) {
-    select.value = valor;
-    if (otro) { otro.value = ''; otro.classList.add('oculto'); otro.required = false; }
-  } else {
-    select.value = '__otro__';
-    if (otro) { otro.value = valor; otro.classList.remove('oculto'); otro.required = true; }
-  }
-}
-
-function limpiarCamposPedidos(form) {
-  const select = form.querySelector('select[name="solicitante_select"]');
-  const otro = form.querySelector('input[name="solicitante_otro"]');
-  const hidden = form.querySelector('input[name="solicitante"]');
-  if (select) select.value = '';
-  if (otro) { otro.value = ''; otro.classList.add('oculto'); otro.required = false; }
-  if (hidden) hidden.value = '';
-}
-
 function configurarCamposCompras(form) {
   const select = form.querySelector('select[name="solicitante_select"]');
   if (select) {
@@ -1406,20 +1346,13 @@ function configurarCamposCompras(form) {
 
 function configurarCamposPedidos(form) {
   const numeroPedido = form.querySelector('input[name="numero_pedido"]');
-  const selectSolicitante = form.querySelector('select[name="solicitante_select"]');
-
   if (numeroPedido) {
     numeroPedido.addEventListener('input', () => {
       const limpio = numeroPedido.value.replace(/[^A-Za-z0-9]/g, '');
       if (limpio !== numeroPedido.value) numeroPedido.value = limpio;
     });
   }
-
-  if (selectSolicitante) {
-    selectSolicitante.addEventListener('change', () => sincronizarSolicitantePedidos(form));
-  }
-
-  limpiarCamposPedidos(form);
+  configurarCamposCompras(form);
 }
 
 const UNIDADES_MEDIDA = [
@@ -1716,7 +1649,7 @@ document.addEventListener('DOMContentLoaded', () => {
   configurarTernica();
   if (CATEGORIAS[pagina]) configurarCategoria(pagina);
   if (pagina === 'servicios' || pagina === 'compras') configurarModalAviso();
-  if (pagina === 'compras') configurarModalSolicitanteCompra();
+  if (pagina === 'compras' || pagina === 'pedidos') configurarModalSolicitanteCompra();
   ocultarCarga();
 });
 

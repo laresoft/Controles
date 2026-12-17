@@ -1,5 +1,5 @@
-// v126: Pedidos muestra N° Solicitud en listado y PDF.
-const NOMBRE_CACHE = 'controles-v126';
+// v127: Solicitante de pedidos igual al de compras.
+const NOMBRE_CACHE = 'controles-v127';
 const ARCHIVOS = [
   '/',
   '/index.html',

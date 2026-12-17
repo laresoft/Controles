@@ -1,5 +1,5 @@
-// v117: Sin guardar en pedidos al editar e iluminacion intensa en actualizar.
-const NOMBRE_CACHE = 'controles-v117';
+// v118: Borde blanco en actualizar al hacer hover.
+const NOMBRE_CACHE = 'controles-v118';
 const ARCHIVOS = [
   '/',
   '/index.html',

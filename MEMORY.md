@@ -3,7 +3,7 @@ Memoria entre sesiones. Máximo ~50 líneas. No guardar credenciales ni datos pe
 
 ## Estado actual
 - Web + APK: `https://controles-f1up.onrender.com`. `/api/salud` con `db: ok`. Render usa `DATABASE_URL` pooled de Neon y `APP_URL` con esa URL; plan gratuito duerme tras ~15 min.
-- `sw.js` en `controles-v117`: en edición solo aparece Actualizar (sin Guardar, tampoco el antiguo “guardar como nuevo” de Pedidos); hover intenso opción B en cerrar de formularios y en Actualizar; animación de entrada en todas las secciones al usar el pie/logo; márgenes fluidos solo en Inicio; hover opción B en iconos de acciones.
+- `sw.js` en `controles-v118`: en edición solo aparece Actualizar (sin Guardar, tampoco el antiguo “guardar como nuevo” de Pedidos); hover intenso opción B en cerrar de formularios y en Actualizar (con contorno blanco); animación de entrada en todas las secciones al usar el pie/logo; márgenes fluidos solo en Inicio; hover opción B en iconos de acciones.
 - Secciones: Inicio, Servicios, Reservas, Pedidos y Compras. Misma cabecera (`Control y Avisos`, logo a Inicio, ternica a la derecha) y pie fijo (Inicio, Servicios, Reservas, Pedidos, Compras, Cerrar). Sin pestañas.
 - CRUD completo por sección con formulario oculto que se abre con “Ingresar datos”; buscador, selección y PDF por fila/selección; sin botón Recargar. Fechas obligatorias con tope local y formato `DD/MM/YYYY` en tablas/API.
 - Servicios: `N° SOLICITUD` antes que `N° PEDIDO`; aviso por correo texto plano (`Aviso: Renovación de Servicio`). Reservas: `Solicitante` desplegable obligatorio y `correo_liberacion` opcional precargado; correo al crear/editar solo si fecha reserva es hoy en `America/Asuncion`.
@@ -19,7 +19,7 @@ Memoria entre sesiones. Máximo ~50 líneas. No guardar credenciales ni datos pe
 - Cache: subir `NOMBRE_CACHE` en `sw.js` en cada cambio web (HTML/CSS/JS/iconos/fotos). `sw.js` excluye `/api/*` y `/.well-known/*`.
 - Animación de entrada: `sessionStorage['entrada-seccion']` se marca al hacer clic en links del pie o logo y se consume al cargar la página destino; `prefers-reduced-motion` la desactiva.
 - En edición, el submit lleva un solo icono asignado por `estadoBotonSubmit`; antes tenía Guardar y Actualizar y se ocultaban por CSS. Pedidos ya no tiene botón “Guardar como nuevo” (`btn-guardar-nuevo-pedidos`): se eliminó del HTML y su lógica quedó sin uso.
-- El hover opción B usa fondo/borde intensos, glow y `brightness/saturate`; rojo (`--peligro`) en cerrar de edición, azul en Actualizar.
+- El hover opción B usa fondo/borde intensos, glow y `brightness/saturate`; rojo (`--peligro`) en cerrar de edición, azul con `outline: 2px solid #fff` en Actualizar.
 
 ## Aprendizajes y errores a evitar
 - Usar `./iniciar.sh` (WSL) o `INICIAR.bat` (Windows); nunca `npm start` directo desde `/home/...`.

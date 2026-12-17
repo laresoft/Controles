@@ -333,6 +333,19 @@ td.acciones-tabla::before { text-align: center; }
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
+
+/* Botones Actualizar: iluminación intensa (opción B) */
+[id^="btn-submit-"].actualizando.btn-icono {
+  transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+[id^="btn-submit-"].actualizando.btn-icono:hover,
+[id^="btn-submit-"].actualizando.btn-icono:focus-visible {
+  background: #1743a6;
+  color: #fff;
+  border-color: rgba(31,75,153,.75);
+  box-shadow: 0 0 0 3px rgba(31,75,153,.20), 0 4px 16px rgba(31,75,153,.40);
+  filter: brightness(1.14) saturate(1.15);
+}
 .contador-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
 .contador-aviso { background: rgba(31,143,95,.14); color: var(--ok); }
 .contador-alerta { background: rgba(176,42,55,.1); color: var(--peligro); }

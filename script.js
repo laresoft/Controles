@@ -115,7 +115,6 @@ function iconizarBotonesEstaticos() {
   for (const cat of Object.keys(CATEGORIAS)) {
     const submit = document.getElementById(`btn-submit-${cat}`);
     if (submit) botonIcono(submit, ICONOS.guardar, 'Guardar');
-    botonIcono(document.getElementById(`btn-guardar-nuevo-${cat}`), ICONOS.guardar, 'Guardar');
     botonIcono(document.getElementById(`btn-cancelar-${cat}`), ICONOS.cancelar, 'Cancelar');
     botonIcono(document.getElementById(`btn-buscar-${cat}`), ICONOS.buscar, 'Buscar');
   }
@@ -452,8 +451,6 @@ function limpiarForm(cat) {
   }
   if (cat === 'pedidos') {
     limpiarCamposPedidos(form);
-    pedidoEdicionOriginal = null;
-    document.getElementById('btn-guardar-nuevo-pedidos')?.classList.add('oculto');
   }
   if (cat === 'compras') {
     limpiarCamposCompras(form);
@@ -484,8 +481,6 @@ function llenarForm(cat, item) {
   }
   if (cat === 'pedidos') {
     cargarCamposPedidos(form, item);
-    pedidoEdicionOriginal = obtenerDatosPedidos(form);
-    document.getElementById('btn-guardar-nuevo-pedidos')?.classList.remove('oculto');
   }
   if (cat === 'compras') {
     cargarCamposCompras(form, item);
@@ -1112,7 +1107,6 @@ function configurarCamposServicios(form) {
 }
 
 const SOLICITANTES_PEDIDOS = ['Fernando Saracho', 'Lester Regalado'];
-let pedidoEdicionOriginal = null;
 let solicitantesComprasCache = [];
 
 async function cargarSolicitantesCompras() {
@@ -1394,80 +1388,6 @@ function limpiarCamposPedidos(form) {
   if (hidden) hidden.value = '';
 }
 
-function obtenerDatosPedidos(form) {
-  return {
-    fecha: (form.querySelector('[name="fecha"]').value || '').trim(),
-    numero_pedido: (form.querySelector('[name="numero_pedido"]').value || '').trim(),
-    solicitante: obtenerSolicitantePedidos(form),
-    tipo_solicitud: (form.querySelector('select[name="tipo_solicitud"]').value || '').trim(),
-    descripcion: (form.querySelector('[name="descripcion"]').value || '').trim(),
-    estado: (form.querySelector('[name="estado"]').value || '').trim()
-  };
-}
-
-function sonIgualesPedidos(a, b) {
-  if (!a || !b) return false;
-  return ['fecha', 'numero_pedido', 'solicitante', 'tipo_solicitud', 'descripcion', 'estado']
-    .every((k) => (a[k] || '') === (b[k] || ''));
-}
-
-async function guardarPedidoComoNuevo() {
-  const form = document.getElementById('form-pedidos');
-  if (!form) return;
-  if (!pedidoEdicionOriginal) {
-    mostrarMensaje('Seleccione un pedido para editar antes de guardar como nuevo', 'error');
-    return;
-  }
-
-  const datos = obtenerDatosPedidos(form);
-  if (!datos.fecha) {
-    mostrarMensaje('La fecha es obligatoria', 'error');
-    form.querySelector('input[name="fecha"]').focus();
-    return;
-  }
-  if (!datos.numero_pedido || !soloLetrasNumeros(datos.numero_pedido)) {
-    mostrarMensaje('Número de Pedido: solo letras y números', 'error');
-    form.querySelector('input[name="numero_pedido"]').focus();
-    return;
-  }
-  if (!datos.solicitante) {
-    mostrarMensaje('Seleccione o ingrese el solicitante', 'error');
-    const select = form.querySelector('select[name="solicitante_select"]');
-    if (select && select.value === '__otro__') form.querySelector('input[name="solicitante_otro"]').focus();
-    else if (select) select.focus();
-    return;
-  }
-  if (!['CP', 'CD'].includes(datos.tipo_solicitud)) {
-    mostrarMensaje('Tipo de Solicitud: seleccione CP o CD', 'error');
-    form.querySelector('select[name="tipo_solicitud"]').focus();
-    return;
-  }
-  if (!datos.descripcion) {
-    mostrarMensaje('La descripción es obligatoria', 'error');
-    form.querySelector('input[name="descripcion"]').focus();
-    return;
-  }
-  if (!datos.estado) {
-    mostrarMensaje('El estado es obligatorio', 'error');
-    form.querySelector('input[name="estado"]').focus();
-    return;
-  }
-
-  if (sonIgualesPedidos(datos, pedidoEdicionOriginal)) {
-    mostrarMensaje('Realiza al menos un cambio para guardar como nuevo pedido', 'error');
-    return;
-  }
-
-  try {
-    await api('/api/pedidos', { method: 'POST', body: JSON.stringify(datos) });
-    limpiarForm('pedidos');
-    mostrarMensaje('Nuevo pedido guardado', 'ok');
-    await cargar('pedidos');
-  } catch (error) {
-    mostrarMensaje(error.message, 'error');
-  }
-}
-
 function configurarCamposCompras(form) {
   const select = form.querySelector('select[name="solicitante_select"]');
   if (select) {
@@ -1497,9 +1417,6 @@ function configurarCamposPedidos(form) {
   if (selectSolicitante) {
     selectSolicitante.addEventListener('change', () => sincronizarSolicitantePedidos(form));
   }
-
-  const btnGuardarNuevo = document.getElementById('btn-guardar-nuevo-pedidos');
-  if (btnGuardarNuevo) btnGuardarNuevo.addEventListener('click', guardarPedidoComoNuevo);
 
   limpiarCamposPedidos(form);
 }

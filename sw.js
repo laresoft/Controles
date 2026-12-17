@@ -1,5 +1,5 @@
-// v116: Sin icono guardar al editar e iluminacion intensa en cerrar.
-const NOMBRE_CACHE = 'controles-v116';
+// v117: Sin guardar en pedidos al editar e iluminacion intensa en actualizar.
+const NOMBRE_CACHE = 'controles-v117';
 const ARCHIVOS = [
   '/',
   '/index.html',

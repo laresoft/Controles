@@ -1,5 +1,5 @@
-// v124: Visualizar nueva fila de material al agregar.
-const NOMBRE_CACHE = 'controles-v124';
+// v125: Subir mas la fila nueva de material.
+const NOMBRE_CACHE = 'controles-v125';
 const ARCHIVOS = [
   '/',
   '/index.html',

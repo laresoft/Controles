@@ -1503,7 +1503,7 @@ function agregarMaterial(datos, enfocar = false) {
   lista.appendChild(fila);
   actualizarBotonesQuitarMaterial();
   if (enfocar) {
-    fila.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    fila.scrollIntoView({ behavior: 'smooth', block: 'center' });
     fila.querySelector('[name="material_cantidad"]')?.focus({ preventScroll: true });
   }
 }

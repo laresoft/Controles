@@ -232,6 +232,7 @@ body[data-page="reservas"] .materiales-cabecera span { text-transform: uppercase
   grid-template-columns: minmax(80px, .7fr) minmax(90px, .9fr) minmax(140px, 1.6fr) minmax(90px, 1fr) auto;
   gap: 8px;
   align-items: end;
+  scroll-margin-bottom: calc(var(--pie-alto) + 24px);
 }
 .material-fila .btn-quitar-material { margin-bottom: 1px; }
 .material-fila .btn-quitar-material:disabled { opacity: .35; cursor: not-allowed; }

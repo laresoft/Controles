@@ -1,5 +1,5 @@
-// v119: Textos de Solicitud de Pedidos.
-const NOMBRE_CACHE = 'controles-v119';
+// v120: Textos de Solicitud de Pedidos en Inicio.
+const NOMBRE_CACHE = 'controles-v120';
 const ARCHIVOS = [
   '/',
   '/index.html',

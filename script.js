@@ -1499,8 +1499,10 @@ function actualizarBotonesQuitarMaterial() {
 function agregarMaterial(datos) {
   const lista = document.getElementById('lista-materiales');
   if (!lista) return;
-  lista.appendChild(crearFilaMaterial(datos));
+  const fila = crearFilaMaterial(datos);
+  lista.appendChild(fila);
   actualizarBotonesQuitarMaterial();
+  fila.querySelector('[name="material_cantidad"]')?.focus({ preventScroll: true });
 }
 
 function limpiarMateriales() {

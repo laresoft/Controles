@@ -235,6 +235,36 @@ body[data-page="reservas"] .materiales-cabecera span { text-transform: uppercase
 }
 .material-fila .btn-quitar-material { margin-bottom: 1px; }
 .material-fila .btn-quitar-material:disabled { opacity: .35; cursor: not-allowed; }
+
+/* Botón quitar material: hover rojo intenso (mismas características que Guardar) */
+.btn-quitar-material.btn-icono {
+  transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+.btn-quitar-material.btn-icono:hover:not(:disabled),
+.btn-quitar-material.btn-icono:focus-visible:not(:disabled) {
+  background: #b02a37;
+  color: #fff;
+  border-color: rgba(176,42,55,.75);
+  box-shadow: 0 0 0 3px rgba(176,42,55,.20), 0 4px 16px rgba(176,42,55,.40);
+  filter: brightness(1.14) saturate(1.15);
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Botón agregar material: hover verde intenso (mismas características que Guardar) */
+#btn-agregar-material {
+  transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+#btn-agregar-material:hover,
+#btn-agregar-material:focus-visible {
+  background: #1a7a52;
+  color: #fff;
+  border-color: rgba(31,143,95,.75);
+  box-shadow: 0 0 0 3px rgba(31,143,95,.20), 0 4px 16px rgba(31,143,95,.40);
+  filter: brightness(1.14) saturate(1.15);
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
 .materiales-lista { display: grid; gap: 10px; }
 .material-item { padding-bottom: 10px; border-bottom: 1px dashed var(--borde); }
 .material-item:last-child { padding-bottom: 0; border-bottom: 0; }

@@ -1,5 +1,5 @@
-// v122: Pie con Solicitud Pedidos en todas las secciones.
-const NOMBRE_CACHE = 'controles-v122';
+// v123: Hover en botones de material de reservas.
+const NOMBRE_CACHE = 'controles-v123';
 const ARCHIVOS = [
   '/',
   '/index.html',

@@ -1,5 +1,5 @@
-// v125: Subir mas la fila nueva de material.
-const NOMBRE_CACHE = 'controles-v125';
+// v126: Pedidos muestra N° Solicitud en listado y PDF.
+const NOMBRE_CACHE = 'controles-v126';
 const ARCHIVOS = [
   '/',
   '/index.html',

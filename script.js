@@ -210,7 +210,8 @@ async function api(ruta, opciones = {}) {
   return datos;
 }
 
-function etiquetaColumna(col) {
+function etiquetaColumna(col, cat) {
+  if (cat === 'pedidos' && col === 'numero_pedido') return 'N° SOLICITUD';
   const etiquetas = {
     numero_solicitud: 'N° SOLICITUD',
     numero_pedido: 'N° PEDIDO',
@@ -271,20 +272,20 @@ function celdaHTML(cat, item, col) {
           `</div>`
         ).join('')
       : '—';
-    return `<td data-label="${escapar(etiquetaColumna(col))}"><div class="materiales-lista">${html}</div></td>`;
+    return `<td data-label="${escapar(etiquetaColumna(col, cat))}"><div class="materiales-lista">${html}</div></td>`;
   }
   if (cat === 'servicios' && col === 'contador_dias') {
     const n = Number(valor);
     const clase = Number.isFinite(n) ? (n <= 0 ? 'contador-alerta' : n < 10 ? 'contador-aviso' : '') : '';
-    return `<td data-label="${escapar(etiquetaColumna(col))}"><span class="contador-badge ${clase}">${escapar(valor)}</span></td>`;
+    return `<td data-label="${escapar(etiquetaColumna(col, cat))}"><span class="contador-badge ${clase}">${escapar(valor)}</span></td>`;
   }
   if (cat === 'compras' && col === 'estado') {
     const texto = String(valor ?? '').trim();
     const finalizada = /^finalizada/i.test(texto);
     const clase = finalizada ? ' estado-finalizada' : '';
-    return `<td data-label="${escapar(etiquetaColumna(col))}"><span class="estado-compra${clase}">${escapar(valor)}</span></td>`;
+    return `<td data-label="${escapar(etiquetaColumna(col, cat))}"><span class="estado-compra${clase}">${escapar(valor)}</span></td>`;
   }
-  return `<td data-label="${escapar(etiquetaColumna(col))}">${escapar(valor)}</td>`;
+  return `<td data-label="${escapar(etiquetaColumna(col, cat))}">${escapar(valor)}</td>`;
 }
 
 function filaHTML(cat, item) {
@@ -608,7 +609,7 @@ async function guardar(cat, event) {
     const tipo_solicitud = form.querySelector('select[name="tipo_solicitud"]').value.trim();
 
     if (!numero_pedido || !soloLetrasNumeros(numero_pedido)) {
-      mostrarMensaje('Número de Pedido: solo letras y números', 'error');
+      mostrarMensaje('Número de Solicitud: solo letras y números', 'error');
       form.querySelector('input[name="numero_pedido"]').focus();
       return;
     }

@@ -1188,7 +1188,7 @@ const TIPOS_SOLICITUD_PEDIDO = new Set(['CP', 'CD']);
 
 function validarPedido(numero_pedido, tipo_solicitud, res) {
   if (!/^[A-Za-z0-9]+$/.test(numero_pedido)) {
-    res.status(400).json({ error: 'Número de Pedido: solo letras y números' });
+    res.status(400).json({ error: 'Número de Solicitud: solo letras y números' });
     return false;
   }
   if (!TIPOS_SOLICITUD_PEDIDO.has(tipo_solicitud)) {
@@ -1217,7 +1217,7 @@ app.post('/api/pedidos', async (req, res) => {
   const descripcion = normalizarTexto(req.body.descripcion);
   const estado = normalizarTexto(req.body.estado);
   if (!numero_pedido || !solicitante || !tipo_solicitud || !descripcion || !estado) {
-    return res.status(400).json({ error: 'Número de Pedido, Solicitante, Tipo de Solicitud, Descripción y Estado son obligatorios' });
+    return res.status(400).json({ error: 'Número de Solicitud, Solicitante, Tipo de Solicitud, Descripción y Estado son obligatorios' });
   }
   if (!validarPedido(numero_pedido, tipo_solicitud, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
@@ -1243,7 +1243,7 @@ app.put('/api/pedidos/:id', async (req, res) => {
   const descripcion = normalizarTexto(req.body.descripcion);
   const estado = normalizarTexto(req.body.estado);
   if (!numero_pedido || !solicitante || !tipo_solicitud || !descripcion || !estado) {
-    return res.status(400).json({ error: 'Número de Pedido, Solicitante, Tipo de Solicitud, Descripción y Estado son obligatorios' });
+    return res.status(400).json({ error: 'Número de Solicitud, Solicitante, Tipo de Solicitud, Descripción y Estado son obligatorios' });
   }
   if (!validarPedido(numero_pedido, tipo_solicitud, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
@@ -1791,7 +1791,7 @@ app.post('/api/pedidos/pdf', async (req, res) => {
       subtitulo: `Generado: ${new Date().toLocaleString('es-PY')} · ${ids.length ? 'Seleccionados' : 'Listado completo'}`,
       columnas: [
         { key: 'fecha', label: 'FECHA', w: 0.10 },
-        { key: 'numero_pedido', label: 'N° PEDIDO', w: 0.12 },
+        { key: 'numero_pedido', label: 'N° SOLICITUD', w: 0.12 },
         { key: 'solicitante', label: 'SOLICITANTE', w: 0.16 },
         { key: 'tipo_solicitud', label: 'TIPO', w: 0.08 },
         { key: 'descripcion', label: 'DESCRIPCIÓN', w: 0.38 },

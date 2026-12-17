@@ -1,5 +1,5 @@
-// v121: Hover de actualizar tambien en guardar.
-const NOMBRE_CACHE = 'controles-v121';
+// v122: Pie con Solicitud Pedidos en todas las secciones.
+const NOMBRE_CACHE = 'controles-v122';
 const ARCHIVOS = [
   '/',
   '/index.html',

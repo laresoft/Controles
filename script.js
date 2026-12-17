@@ -1496,13 +1496,16 @@ function actualizarBotonesQuitarMaterial() {
   });
 }
 
-function agregarMaterial(datos) {
+function agregarMaterial(datos, enfocar = false) {
   const lista = document.getElementById('lista-materiales');
   if (!lista) return;
   const fila = crearFilaMaterial(datos);
   lista.appendChild(fila);
   actualizarBotonesQuitarMaterial();
-  fila.querySelector('[name="material_cantidad"]')?.focus({ preventScroll: true });
+  if (enfocar) {
+    fila.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    fila.querySelector('[name="material_cantidad"]')?.focus({ preventScroll: true });
+  }
 }
 
 function limpiarMateriales() {
@@ -1632,7 +1635,7 @@ function configurarCamposReservas(form) {
   }
 
   const btnAgregar = document.getElementById('btn-agregar-material');
-  if (btnAgregar) btnAgregar.addEventListener('click', () => agregarMaterial());
+  if (btnAgregar) btnAgregar.addEventListener('click', () => agregarMaterial(undefined, true));
 
   const lista = document.getElementById('lista-materiales');
   if (lista) {

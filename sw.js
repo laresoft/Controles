@@ -1,5 +1,5 @@
-// v123: Hover en botones de material de reservas.
-const NOMBRE_CACHE = 'controles-v123';
+// v124: Visualizar nueva fila de material al agregar.
+const NOMBRE_CACHE = 'controles-v124';
 const ARCHIVOS = [
   '/',
   '/index.html',

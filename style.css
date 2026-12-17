@@ -271,9 +271,6 @@ button:hover { filter: brightness(1.05); }
 }
 .btn-accion.btn-icono { padding: 6px; }
 .btn-accion.btn-icono svg { width: 17px; height: 17px; }
-.btn-icono .icono-actualizar { display: none; }
-.btn-icono.actualizando .icono-guardar { display: none; }
-.btn-icono.actualizando .icono-actualizar { display: block; }
 
 .tabla-contenedor { overflow: auto; max-height: min(62vh, 560px); }
 table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .92rem; }
@@ -321,6 +318,21 @@ td.acciones-tabla::before { text-align: center; }
   filter: brightness(1.14) saturate(1.15);
 }
 .btn-accion.btn-icono:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* Botones de cerrar/cancelar del formulario en edición: iluminación intensa (opción B) */
+[id^="btn-cancelar-"].btn-icono {
+  transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+[id^="btn-cancelar-"].btn-icono:hover,
+[id^="btn-cancelar-"].btn-icono:focus-visible {
+  background: rgba(176,42,55,.38);
+  color: var(--peligro);
+  border-color: rgba(176,42,55,.60);
+  box-shadow: 0 0 0 3px rgba(176,42,55,.18), 0 4px 16px rgba(176,42,55,.32);
+  filter: brightness(1.14) saturate(1.15);
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 .contador-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
 .contador-aviso { background: rgba(31,143,95,.14); color: var(--ok); }
 .contador-alerta { background: rgba(176,42,55,.1); color: var(--peligro); }

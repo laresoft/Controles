@@ -1,5 +1,5 @@
-// v115: Iluminacion intensa en iconos de acciones.
-const NOMBRE_CACHE = 'controles-v115';
+// v116: Sin icono guardar al editar e iluminacion intensa en cerrar.
+const NOMBRE_CACHE = 'controles-v116';
 const ARCHIVOS = [
   '/',
   '/index.html',

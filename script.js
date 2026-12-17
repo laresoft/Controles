@@ -70,10 +70,9 @@ function botonIcono(boton, icono, etiqueta) {
 function estadoBotonSubmit(cat, editando) {
   const boton = document.getElementById(`btn-submit-${cat}`);
   if (!boton) return;
-  boton.classList.toggle('actualizando', editando);
   const etiqueta = editando ? 'Actualizar' : 'Guardar';
-  boton.title = etiqueta;
-  boton.setAttribute('aria-label', etiqueta);
+  boton.classList.toggle('actualizando', editando);
+  botonIcono(boton, editando ? ICONOS.actualizar : ICONOS.guardar, etiqueta);
 }
 
 function actualizarBotonFormulario(cat, abierto) {
@@ -115,7 +114,7 @@ function cerrarFormulario(cat) {
 function iconizarBotonesEstaticos() {
   for (const cat of Object.keys(CATEGORIAS)) {
     const submit = document.getElementById(`btn-submit-${cat}`);
-    if (submit) botonIcono(submit, `${ICONOS.guardar}${ICONOS.actualizar}`, 'Guardar');
+    if (submit) botonIcono(submit, ICONOS.guardar, 'Guardar');
     botonIcono(document.getElementById(`btn-guardar-nuevo-${cat}`), ICONOS.guardar, 'Guardar');
     botonIcono(document.getElementById(`btn-cancelar-${cat}`), ICONOS.cancelar, 'Cancelar');
     botonIcono(document.getElementById(`btn-buscar-${cat}`), ICONOS.buscar, 'Buscar');

@@ -1,5 +1,5 @@
-// v129: Estado de pedidos como desplegable con opciones históricas al editar.
-const NOMBRE_CACHE = 'controles-v129';
+// v130: Solicitudes anuladas tachadas en el listado.
+const NOMBRE_CACHE = 'controles-v130';
 const ARCHIVOS = [
   '/',
   '/index.html',

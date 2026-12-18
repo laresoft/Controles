@@ -316,7 +316,9 @@ function filaHTML(cat, item) {
   const botonAviso = (cat === 'servicios' || cat === 'compras')
     ? `<button type="button" class="btn-accion btn-icono btn-aviso" data-cat="${cat}" data-id="${item.id}" title="Aviso" aria-label="Aviso">${ICONOS.aviso}</button>`
     : '';
-  return `<tr>
+  const anulada = cat === 'pedidos' && /^anulada\b/i.test(String(item.estado || '').trim());
+  const claseFila = anulada ? ' class="fila-anulada"' : '';
+  return `<tr${claseFila}>
     <td class="col-seleccion" data-label="Seleccionar"><input type="checkbox" class="sel-fila" data-cat="${cat}" data-id="${item.id}" aria-label="Seleccionar registro"${checked}></td>
     ${celdas}
     <td class="acciones-tabla" data-label="Acciones">

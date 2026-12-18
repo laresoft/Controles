@@ -1,4 +1,4 @@
-// v133: Inicio y pie muestran Pedido Compras.
+// v133: Inicio y pie muestran Pedido Compras (texto y accesibilidad).
 const NOMBRE_CACHE = 'controles-v133';
 const ARCHIVOS = [
   '/',

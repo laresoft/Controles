@@ -1,5 +1,5 @@
-// v130: Solicitudes anuladas tachadas en el listado.
-const NOMBRE_CACHE = 'controles-v130';
+// v131: Tachado rojo y estado sin tachar en solicitudes anuladas.
+const NOMBRE_CACHE = 'controles-v131';
 const ARCHIVOS = [
   '/',
   '/index.html',

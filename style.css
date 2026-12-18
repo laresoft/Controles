@@ -318,7 +318,12 @@ td.col-seleccion input[type="checkbox"], th.col-seleccion input[type="checkbox"]
 th.col-acciones, td.acciones-tabla { text-align: center; vertical-align: middle; }
 .acciones-tabla { white-space: nowrap; }
 td.acciones-tabla::before { text-align: center; }
-.fila-anulada td:not(.col-seleccion):not(.acciones-tabla) { text-decoration: line-through; color: var(--muted); }
+.fila-anulada td:not(.col-seleccion):not(.acciones-tabla):not([data-label="estado"]) {
+  text-decoration: line-through;
+  text-decoration-color: var(--peligro);
+  text-decoration-thickness: 2px;
+  color: var(--muted);
+}
 .btn-accion { padding: 6px 10px; font-size: .82rem; border-radius: 7px; margin: 0 2px; }
 .btn-accion.btn-icono { transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease, filter .15s ease; }
 .btn-editar { background: rgba(31,75,153,.12); color: var(--primario); border: 1px solid transparent; }

@@ -1,5 +1,5 @@
-// v133: Inicio y pie muestran Pedido Compras (texto y accesibilidad).
-const NOMBRE_CACHE = 'controles-v133';
+// v134: Compras con N° Pedido y Tipo en formulario, listado y PDF.
+const NOMBRE_CACHE = 'controles-v134';
 const ARCHIVOS = [
   '/',
   '/index.html',

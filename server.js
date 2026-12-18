@@ -73,6 +73,8 @@ function normalizarTexto(valor) {
 }
 
 const letrasNumerosYEspacios = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]+$/;
+const soloLetrasNumerosServer = /^[A-Za-z0-9]+$/;
+const soloLetrasMayusculasServer = /^[A-ZÁÉÍÓÚÜÑ]+$/;
 
 function normalizarFecha(valor) {
   const texto = normalizarTexto(valor);
@@ -90,7 +92,7 @@ const SELECT_SERVICIO = `id, numero_solicitud, numero_pedido, proveedor, tipo_se
   aviso_cantidad, aviso_unidad, aviso_correo, correos, contador_dias, aviso_enviado_en, creado_en`;
 
 const SELECT_COMPRA = `id, TO_CHAR(fecha, 'DD/MM/YYYY') AS fecha,
-  solicitante, datos_compra, proveedor, estado,
+  numero_pedido, tipo, solicitante, datos_compra, proveedor, estado,
   TO_CHAR(aviso_fecha, 'DD/MM/YYYY') AS aviso_fecha,
   aviso_cantidad, aviso_unidad, contador_dias, aviso_enviado_en, aviso_finalizado_en,
   TO_CHAR(aviso_seguimiento_fecha, 'YYYY-MM-DD') AS aviso_seguimiento_fecha, creado_en`;
@@ -348,6 +350,8 @@ async function inicializarDb() {
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_enviado_en TIMESTAMPTZ;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS solicitante TEXT;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS estado TEXT;
+    ALTER TABLE compras ADD COLUMN IF NOT EXISTS numero_pedido TEXT;
+    ALTER TABLE compras ADD COLUMN IF NOT EXISTS tipo TEXT;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS seguimiento_enviado_en TIMESTAMPTZ;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_nueva_enviado_en TIMESTAMPTZ DEFAULT NOW();
     ALTER TABLE compras ALTER COLUMN aviso_nueva_enviado_en DROP DEFAULT;
@@ -1551,12 +1555,20 @@ app.get('/api/compras', async (_req, res) => {
 
 app.post('/api/compras', async (req, res) => {
   const fecha = normalizarFecha(req.body.fecha);
+  const numero_pedido = normalizarTexto(req.body.numero_pedido).replace(/[^A-Za-z0-9]/g, '');
+  const tipo = normalizarTexto(req.body.tipo).toUpperCase().replace(/[^A-ZÁÉÍÓÚÜÑ]/g, '');
   const solicitante = normalizarTexto(req.body.solicitante);
   const datos_compra = normalizarTexto(req.body.datos_compra);
   const proveedor = normalizarTexto(req.body.proveedor);
   const estado = normalizarTexto(req.body.estado);
-  if (!solicitante || !datos_compra || !proveedor || !estado) {
-    return res.status(400).json({ error: 'Solicitante, Datos de la Compra, Proveedor y Estado son obligatorios' });
+  if (!numero_pedido || !tipo || !solicitante || !datos_compra || !proveedor || !estado) {
+    return res.status(400).json({ error: 'N° Pedido, Tipo, Solicitante, Datos de la Compra, Proveedor y Estado son obligatorios' });
+  }
+  if (!soloLetrasNumerosServer.test(numero_pedido)) {
+    return res.status(400).json({ error: 'N° Pedido: solo letras y números' });
+  }
+  if (!soloLetrasMayusculasServer.test(tipo)) {
+    return res.status(400).json({ error: 'Tipo: solo letras en mayúsculas' });
   }
   if (!letrasNumerosYEspacios.test(proveedor)) {
     return res.status(400).json({ error: 'Proveedor: solo letras, números y espacios' });
@@ -1564,10 +1576,10 @@ app.post('/api/compras', async (req, res) => {
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
   try {
     const { rows } = await pool.query(
-      `INSERT INTO compras (fecha, solicitante, datos_compra, proveedor, estado)
-       VALUES ($1,$2,$3,$4,$5)
+      `INSERT INTO compras (fecha, numero_pedido, tipo, solicitante, datos_compra, proveedor, estado)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)
        RETURNING ${SELECT_COMPRA}`,
-      [fecha, solicitante, datos_compra, proveedor, estado]
+      [fecha, numero_pedido, tipo, solicitante, datos_compra, proveedor, estado]
     );
     res.status(201).json(await conAvisoCompraActual(rows[0]));
   } catch (error) { manejarError(res, error); }
@@ -1577,12 +1589,20 @@ app.put('/api/compras/:id', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID inválido' });
   const fecha = normalizarFecha(req.body.fecha);
+  const numero_pedido = normalizarTexto(req.body.numero_pedido).replace(/[^A-Za-z0-9]/g, '');
+  const tipo = normalizarTexto(req.body.tipo).toUpperCase().replace(/[^A-ZÁÉÍÓÚÜÑ]/g, '');
   const solicitante = normalizarTexto(req.body.solicitante);
   const datos_compra = normalizarTexto(req.body.datos_compra);
   const proveedor = normalizarTexto(req.body.proveedor);
   const estado = normalizarTexto(req.body.estado);
-  if (!solicitante || !datos_compra || !proveedor || !estado) {
-    return res.status(400).json({ error: 'Solicitante, Datos de la Compra, Proveedor y Estado son obligatorios' });
+  if (!numero_pedido || !tipo || !solicitante || !datos_compra || !proveedor || !estado) {
+    return res.status(400).json({ error: 'N° Pedido, Tipo, Solicitante, Datos de la Compra, Proveedor y Estado son obligatorios' });
+  }
+  if (!soloLetrasNumerosServer.test(numero_pedido)) {
+    return res.status(400).json({ error: 'N° Pedido: solo letras y números' });
+  }
+  if (!soloLetrasMayusculasServer.test(tipo)) {
+    return res.status(400).json({ error: 'Tipo: solo letras en mayúsculas' });
   }
   if (!letrasNumerosYEspacios.test(proveedor)) {
     return res.status(400).json({ error: 'Proveedor: solo letras, números y espacios' });
@@ -1596,13 +1616,13 @@ app.put('/api/compras/:id', async (req, res) => {
     const finalizada = /^finalizada/i.test(estado);
     const { rows } = await pool.query(
       `UPDATE compras
-       SET fecha=$1, solicitante=$2, datos_compra=$3, proveedor=$4, estado=$5,
-           aviso_finalizado_en = CASE WHEN $7::boolean THEN COALESCE(aviso_finalizado_en, NOW()) ELSE aviso_finalizado_en END,
-           aviso_fecha = CASE WHEN $7::boolean THEN NULL ELSE aviso_fecha END,
-           contador_dias = CASE WHEN $7::boolean THEN NULL ELSE contador_dias END
-       WHERE id=$6
+       SET fecha=$1, numero_pedido=$2, tipo=$3, solicitante=$4, datos_compra=$5, proveedor=$6, estado=$7,
+           aviso_finalizado_en = CASE WHEN $9::boolean THEN COALESCE(aviso_finalizado_en, NOW()) ELSE aviso_finalizado_en END,
+           aviso_fecha = CASE WHEN $9::boolean THEN NULL ELSE aviso_fecha END,
+           contador_dias = CASE WHEN $9::boolean THEN NULL ELSE contador_dias END
+       WHERE id=$8
        RETURNING ${SELECT_COMPRA}`,
-      [fecha, solicitante, datos_compra, proveedor, estado, id, finalizada]
+      [fecha, numero_pedido, tipo, solicitante, datos_compra, proveedor, estado, id, finalizada]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Compra no encontrada' });
 
@@ -1890,6 +1910,8 @@ app.post('/api/compras/pdf', async (req, res) => {
     );
     const filas = rows.map((r) => ({
       fecha: r.fecha || '',
+      numero_pedido: r.numero_pedido || '',
+      tipo: r.tipo || '',
       solicitante: r.solicitante || '',
       datos_compra: r.datos_compra || '',
       proveedor: r.proveedor || '',
@@ -1899,11 +1921,13 @@ app.post('/api/compras/pdf', async (req, res) => {
       titulo: 'Listado de Compras',
       subtitulo: `Generado: ${new Date().toLocaleString('es-PY')} · ${ids.length ? 'Seleccionados' : 'Listado completo'}`,
       columnas: [
-        { key: 'fecha', label: 'FECHA', w: 0.12 },
-        { key: 'solicitante', label: 'SOLICITANTE', w: 0.16 },
-        { key: 'datos_compra', label: 'DATOS DE LA COMPRA', w: 0.34 },
-        { key: 'proveedor', label: 'PROVEEDOR', w: 0.20 },
-        { key: 'estado', label: 'ESTADO', w: 0.18 }
+        { key: 'fecha', label: 'FECHA', w: 0.10 },
+        { key: 'numero_pedido', label: 'N° PEDIDO', w: 0.13 },
+        { key: 'tipo', label: 'TIPO', w: 0.08 },
+        { key: 'solicitante', label: 'SOLICITANTE', w: 0.13 },
+        { key: 'datos_compra', label: 'DATOS DE LA COMPRA', w: 0.28 },
+        { key: 'proveedor', label: 'PROVEEDOR', w: 0.16 },
+        { key: 'estado', label: 'ESTADO', w: 0.12 }
       ],
       filas,
       nombre: 'compras.pdf'

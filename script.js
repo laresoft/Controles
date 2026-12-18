@@ -17,6 +17,11 @@ function soloLetrasNumeros(valor) {
   return /^[a-zA-Z0-9]+$/.test(String(valor).trim());
 }
 
+// Validar que un input acepte solo letras en mayúsculas (sin espacios)
+function soloLetrasMayusculas(valor) {
+  return /^[A-ZÁÉÍÓÚÜÑ]+$/.test(String(valor).trim());
+}
+
 // Validar que un input acepte letras, números y espacios
 function letrasNumerosYEspacios(valor) {
   return /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\s]+$/.test(String(valor));
@@ -161,8 +166,8 @@ const CATEGORIAS = {
     endpoint: '/api/compras',
     tbody: 'tbody-compras',
     form: 'form-compras',
-    campos: ['fecha', 'solicitante', 'datos_compra', 'proveedor', 'estado'],
-    columnas: ['fecha', 'solicitante', 'datos_compra', 'proveedor', 'estado']
+    campos: ['fecha', 'numero_pedido', 'tipo', 'solicitante', 'datos_compra', 'proveedor', 'estado'],
+    columnas: ['fecha', 'numero_pedido', 'tipo', 'solicitante', 'datos_compra', 'proveedor', 'estado']
   }
 };
 
@@ -236,6 +241,7 @@ function etiquetaColumna(col, cat) {
     numero_solicitud: 'N° SOLICITUD',
     numero_pedido: 'N° PEDIDO',
     proveedor: 'PROVEEDOR',
+    tipo: 'TIPO',
     tipo_servicio: 'TIPO SERVICIO',
     fecha_referencia: 'FECHA REFERENCIA',
     fecha_primera_hoja: 'FECHA REFERENCIA',
@@ -563,12 +569,24 @@ async function guardar(cat, event) {
     const proveedor = form.querySelector('input[name="proveedor"]').value.trim();
     const fecha = form.querySelector('input[name="fecha"]').value.trim();
     const estado = form.querySelector('input[name="estado"]').value.trim();
+    const numero_pedido = form.querySelector('input[name="numero_pedido"]').value.trim();
+    const tipo = form.querySelector('input[name="tipo"]').value.trim();
     const solicitante = obtenerSolicitanteCompras(form);
     const hiddenSolicitante = form.querySelector('input[name="solicitante"]');
     if (hiddenSolicitante) hiddenSolicitante.value = solicitante;
     if (!fecha) {
       mostrarMensaje('La fecha es obligatoria', 'error');
       form.querySelector('input[name="fecha"]').focus();
+      return;
+    }
+    if (!numero_pedido || !soloLetrasNumeros(numero_pedido)) {
+      mostrarMensaje('N° Pedido: solo letras y números', 'error');
+      form.querySelector('input[name="numero_pedido"]').focus();
+      return;
+    }
+    if (!tipo || !soloLetrasMayusculas(tipo)) {
+      mostrarMensaje('Tipo: solo letras en mayúsculas', 'error');
+      form.querySelector('input[name="tipo"]').focus();
       return;
     }
     if (!solicitante) {
@@ -1361,6 +1379,20 @@ function configurarCamposCompras(form) {
   if (select) {
     select.addEventListener('change', () => sincronizarSolicitanteCompras(form));
   }
+  const numeroPedido = form.querySelector('input[name="numero_pedido"]');
+  if (numeroPedido) {
+    numeroPedido.addEventListener('input', () => {
+      const limpio = numeroPedido.value.replace(/[^A-Za-z0-9]/g, '');
+      if (limpio !== numeroPedido.value) numeroPedido.value = limpio;
+    });
+  }
+  const tipo = form.querySelector('input[name="tipo"]');
+  if (tipo) {
+    tipo.addEventListener('input', () => {
+      const limpio = tipo.value.toUpperCase().replace(/[^A-ZÁÉÍÓÚÜÑ]/g, '');
+      if (limpio !== tipo.value) tipo.value = limpio;
+    });
+  }
   poblarSelectSolicitantesCompras(form, '');
   cargarSolicitantesCompras()
     .then(() => {
@@ -1372,13 +1404,6 @@ function configurarCamposCompras(form) {
 }
 
 function configurarCamposPedidos(form) {
-  const numeroPedido = form.querySelector('input[name="numero_pedido"]');
-  if (numeroPedido) {
-    numeroPedido.addEventListener('input', () => {
-      const limpio = numeroPedido.value.replace(/[^A-Za-z0-9]/g, '');
-      if (limpio !== numeroPedido.value) numeroPedido.value = limpio;
-    });
-  }
   configurarCamposCompras(form);
 }
 

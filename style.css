@@ -324,6 +324,7 @@ td.acciones-tabla::before { text-align: center; }
   text-decoration-thickness: 2px;
   color: var(--muted);
 }
+.fila-anulada td[data-label="estado"] { color: var(--peligro); }
 .btn-accion { padding: 6px 10px; font-size: .82rem; border-radius: 7px; margin: 0 2px; }
 .btn-accion.btn-icono { transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease, filter .15s ease; }
 .btn-editar { background: rgba(31,75,153,.12); color: var(--primario); border: 1px solid transparent; }

@@ -1,5 +1,5 @@
-// v131: Tachado rojo y estado sin tachar en solicitudes anuladas.
-const NOMBRE_CACHE = 'controles-v131';
+// v132: Estado Anulada en rojo dentro de la fila tachada.
+const NOMBRE_CACHE = 'controles-v132';
 const ARCHIVOS = [
   '/',
   '/index.html',

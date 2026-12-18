@@ -166,6 +166,26 @@ const CATEGORIAS = {
   }
 };
 
+const ESTADOS_PEDIDO = ['Enviada', 'Anulada', 'Finalizada'];
+
+function quitarEstadoAnteriorPedido(form) {
+  const select = form?.querySelector('select[name="estado"]');
+  if (!select) return;
+  select.querySelectorAll('option[data-estado-anterior]').forEach((opcion) => opcion.remove());
+}
+
+function asegurarEstadoAnteriorPedido(form, valor) {
+  const select = form?.querySelector('select[name="estado"]');
+  const estado = String(valor ?? '').trim();
+  if (!select || !estado || ESTADOS_PEDIDO.includes(estado)) return;
+  if (Array.from(select.options).some((opcion) => opcion.value === estado)) return;
+  const opcion = document.createElement('option');
+  opcion.value = estado;
+  opcion.textContent = `Anterior: ${estado}`;
+  opcion.dataset.estadoAnterior = 'true';
+  select.appendChild(opcion);
+}
+
 function ocultarCarga() {
   const cargando = document.getElementById('cargando');
   if (!cargando || cargando.classList.contains('oculto')) return;
@@ -451,6 +471,7 @@ function limpiarForm(cat) {
     prellenarCorreoReserva(form);
   }
   if (cat === 'pedidos') {
+    quitarEstadoAnteriorPedido(form);
     limpiarCamposCompras(form);
   }
   if (cat === 'compras') {
@@ -465,6 +486,10 @@ function llenarForm(cat, item) {
   const form = document.getElementById(cfg.form);
   if (!form) return;
   form.querySelector('[name="id"]').value = item.id;
+  if (cat === 'pedidos') {
+    quitarEstadoAnteriorPedido(form);
+    asegurarEstadoAnteriorPedido(form, item.estado);
+  }
   for (const campo of cfg.campos) {
     const input = form.querySelector(`[name="${campo}"]`);
     if (input) {

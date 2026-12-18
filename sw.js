@@ -1,5 +1,5 @@
-// v128: Hover intenso en los botones de todos los modales.
-const NOMBRE_CACHE = 'controles-v128';
+// v129: Estado de pedidos como desplegable con opciones históricas al editar.
+const NOMBRE_CACHE = 'controles-v129';
 const ARCHIVOS = [
   '/',
   '/index.html',

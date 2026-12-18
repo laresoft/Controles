@@ -1,5 +1,5 @@
-// v135: Cabeceras N° Pedido y Tipo en el listado de Compras.
-const NOMBRE_CACHE = 'controles-v135';
+// v136: Tachado más fino en solicitudes anuladas.
+const NOMBRE_CACHE = 'controles-v136';
 const ARCHIVOS = [
   '/',
   '/index.html',

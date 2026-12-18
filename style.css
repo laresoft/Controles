@@ -321,7 +321,7 @@ td.acciones-tabla::before { text-align: center; }
 .fila-anulada td:not(.col-seleccion):not(.acciones-tabla):not([data-label="estado"]) {
   text-decoration: line-through;
   text-decoration-color: var(--peligro);
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: 1px;
   color: var(--muted);
 }
 .fila-anulada td[data-label="estado"] { color: var(--peligro); }

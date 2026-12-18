@@ -1,5 +1,5 @@
-// v132: Estado Anulada en rojo dentro de la fila tachada.
-const NOMBRE_CACHE = 'controles-v132';
+// v133: Inicio y pie muestran Pedido Compras.
+const NOMBRE_CACHE = 'controles-v133';
 const ARCHIVOS = [
   '/',
   '/index.html',

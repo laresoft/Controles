@@ -338,6 +338,7 @@ async function inicializarDb() {
     ALTER TABLE reservas ALTER COLUMN codigo DROP NOT NULL;
     ALTER TABLE reservas ADD COLUMN IF NOT EXISTS correo_liberacion TEXT;
     ALTER TABLE reservas ADD COLUMN IF NOT EXISTS solicitante TEXT;
+    ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS seguimiento_proximo_envio DATE;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_fecha DATE;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_cantidad INTEGER;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_unidad TEXT;
@@ -1198,6 +1199,12 @@ function validarPedido(numero_pedido, tipo_solicitud, res) {
   return true;
 }
 
+function fechaProximoEnvioPedido(estado, estadoAnterior, proximoActual) {
+  if (estado !== 'Enviada') return null;
+  if (estadoAnterior === 'Enviada' && proximoActual) return proximoActual;
+  return sumarDiasFecha(fechaHoyAsuncion(), 3);
+}
+
 app.get('/api/pedidos', async (_req, res) => {
   try {
     const { rows } = await pool.query(
@@ -1222,12 +1229,13 @@ app.post('/api/pedidos', async (req, res) => {
   if (!validarPedido(numero_pedido, tipo_solicitud, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
   try {
+    const proximoEnvio = fechaProximoEnvioPedido(estado, '', null);
     const { rows } = await pool.query(
-      `INSERT INTO pedidos (fecha, numero_pedido, solicitante, tipo_solicitud, descripcion, estado)
-       VALUES ($1,$2,$3,$4,$5,$6)
+      `INSERT INTO pedidos (fecha, numero_pedido, solicitante, tipo_solicitud, descripcion, estado, seguimiento_proximo_envio)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)
        RETURNING id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_pedido, solicitante, tipo_solicitud,
                  descripcion, estado, creado_en`,
-      [fecha, numero_pedido, solicitante, tipo_solicitud, descripcion, estado]
+      [fecha, numero_pedido, solicitante, tipo_solicitud, descripcion, estado, proximoEnvio]
     );
     res.status(201).json(conContadorActual(rows[0]));
   } catch (error) { manejarError(res, error); }
@@ -1248,12 +1256,19 @@ app.put('/api/pedidos/:id', async (req, res) => {
   if (!validarPedido(numero_pedido, tipo_solicitud, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
   try {
+    const actualRes = await pool.query(
+      'SELECT estado, seguimiento_proximo_envio FROM pedidos WHERE id=$1', [id]
+    );
+    const actual = actualRes.rows[0] || {};
+    const proximoEnvio = fechaProximoEnvioPedido(estado, actual.estado, actual.seguimiento_proximo_envio);
     const { rows } = await pool.query(
-      `UPDATE pedidos SET fecha=$1, numero_pedido=$2, solicitante=$3, tipo_solicitud=$4, descripcion=$5, estado=$6
-       WHERE id=$7
+      `UPDATE pedidos
+       SET fecha=$1, numero_pedido=$2, solicitante=$3, tipo_solicitud=$4, descripcion=$5, estado=$6,
+           seguimiento_proximo_envio=$7
+       WHERE id=$8
        RETURNING id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_pedido, solicitante, tipo_solicitud,
                  descripcion, estado, creado_en`,
-      [fecha, numero_pedido, solicitante, tipo_solicitud, descripcion, estado, id]
+      [fecha, numero_pedido, solicitante, tipo_solicitud, descripcion, estado, proximoEnvio, id]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Pedido no encontrado' });
     res.json(rows[0]);
@@ -1687,6 +1702,66 @@ async function enviarAvisoActualizacionCompra(compra) {
   ].join('\n');
   return await enviarCorreoGenerico({ to: destinatario, subject: asunto, text: texto, attachment: null });
 }
+
+async function enviarSeguimientoPedido(pedido, destinatario) {
+  const asunto = 'Aviso de Seguimiento';
+  const texto = [
+    `Número de solicitud: ${pedido.numero_pedido || ''}`,
+    `Fecha: ${pedido.fecha || ''}`,
+    `Solicitante: ${pedido.solicitante || ''}`,
+    `Tipo de solicitud: ${pedido.tipo_solicitud || ''}`,
+    `Descripción: ${pedido.descripcion || ''}`,
+    `Estado: ${pedido.estado || ''}`,
+  ].join('\n');
+  return await enviarCorreoGenerico({ to: destinatario, subject: asunto, text: texto, attachment: null });
+}
+
+async function revisarSeguimientosPedidos() {
+  try {
+    const hoyIso = fechaHoyAsuncion();
+    const { rows } = await pool.query(
+      `SELECT id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_pedido, solicitante, tipo_solicitud,
+              descripcion, estado, TO_CHAR(seguimiento_proximo_envio,'YYYY-MM-DD') AS seguimiento_proximo_envio
+       FROM pedidos
+       WHERE estado = 'Enviada'
+         AND seguimiento_proximo_envio IS NOT NULL
+         AND seguimiento_proximo_envio <= $1::date
+       ORDER BY id DESC`,
+      [hoyIso]
+    );
+    for (const pedido of rows) {
+      try {
+        const correo = await obtenerCorreoSolicitanteCompra(pedido.solicitante);
+        if (!correo) {
+          console.warn(`Seguimiento de solicitud ${pedido.id}: sin correo para solicitante "${pedido.solicitante || ''}".`);
+          continue;
+        }
+        const resultado = await enviarSeguimientoPedido(pedido, correo);
+        if (!resultado.enviado) {
+          console.warn(`No se pudo enviar seguimiento de solicitud ${pedido.id}: ${resultado.motivo || 'error'}${resultado.error ? ' - ' + resultado.error : ''}`);
+          continue;
+        }
+        let proximo = normalizarFecha(pedido.seguimiento_proximo_envio);
+        let guard = 0;
+        while (proximo && proximo <= hoyIso && guard < 5000) {
+          const sig = sumarDiasFecha(proximo, 3);
+          if (!sig || sig === proximo) break;
+          proximo = sig;
+          guard++;
+        }
+        await pool.query(
+          `UPDATE pedidos SET seguimiento_proximo_envio=$1 WHERE id=$2 AND estado='Enviada'`,
+          [proximo, pedido.id]
+        );
+      } catch (error) {
+        console.error(`No se pudo procesar seguimiento de solicitud ${pedido.id}:`, error.message);
+      }
+    }
+  } catch (error) {
+    console.error('Error revisando seguimientos de solicitudes:', error.message);
+  }
+}
+
 app.post('/api/servicios/pdf', async (req, res) => {
   try {
     const ids = normalizarIds(req.body && req.body.ids);
@@ -1846,6 +1921,7 @@ inicializarDb()
       await revisarAvisosVencidos();
       await revisarAvisosComprasNuevas();
       await revisarSeguimientosAvisoCompras();
+      await revisarSeguimientosPedidos();
     };
     revisarTodo().catch((error) => console.error('Error en revisión inicial:', error.message));
     setInterval(() => {

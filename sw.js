@@ -1,5 +1,5 @@
-// v137: Finalizar pedido crea compra y abre Compras en edición.
-const NOMBRE_CACHE = 'controles-v137';
+// v138: Aviso de compra generada en modal.
+const NOMBRE_CACHE = 'controles-v138';
 const ARCHIVOS = [
   '/',
   '/index.html',

@@ -125,6 +125,7 @@ function iconizarBotonesEstaticos() {
   }
   botonIcono(document.getElementById('btn-cerrar-aviso'), ICONOS.cancelar, 'Cerrar');
   botonIcono(document.querySelector('#form-aviso button[type="submit"]'), ICONOS.guardar, 'Guardar aviso');
+  botonIcono(document.getElementById('btn-cerrar-modal-compra-generada'), ICONOS.cancelar, 'Cerrar');
   botonIcono(document.getElementById('btn-cerrar-modal-cerrar'), ICONOS.cancelar, 'Cerrar');
   botonIcono(document.getElementById('btn-cerrar-modal-ternica'), ICONOS.cancelar, 'Cerrar');
   botonIcono(document.getElementById('btn-cerrar-solicitante-compra'), ICONOS.cancelar, 'Cerrar');
@@ -439,16 +440,13 @@ function abrirCompraGenerada(cat) {
     sessionStorage.removeItem('pedido-compra-generada');
     sessionStorage.removeItem('mensaje-compra-generada');
   } catch {}
-  if (!idGenerada) return;
-  const mensaje = 'Solicitud finalizada. Pedido de compra creado para completar';
+  if (!idGenerada && !conAviso) return;
   const item = cache[cat].find((x) => String(x.id) === String(idGenerada));
-  if (!item) {
-    if (conAviso) mostrarMensaje(mensaje, 'ok');
-    return;
+  if (item) {
+    establecerFormulario(cat, true);
+    llenarForm(cat, item);
   }
-  establecerFormulario(cat, true);
-  llenarForm(cat, item);
-  if (conAviso) mostrarMensaje(mensaje, 'ok');
+  if (conAviso) abrirModalCompraGenerada();
 }
 
 function nombreArchivoDescarga(contentDisposition, fallback) {
@@ -931,6 +929,29 @@ function configurarModalAviso() {
   modal.querySelector('#aviso-unidad')?.addEventListener('change', actualizarFechaAvisoModal);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !modal.classList.contains('oculto')) cerrarModalAviso();
+  });
+}
+
+function abrirModalCompraGenerada() {
+  const modal = document.getElementById('modal-compra-generada');
+  if (!modal) return;
+  modal.classList.remove('oculto');
+  modal.focus();
+}
+
+function cerrarModalCompraGenerada() {
+  const modal = document.getElementById('modal-compra-generada');
+  if (modal) modal.classList.add('oculto');
+}
+
+function configurarModalCompraGenerada() {
+  const modal = document.getElementById('modal-compra-generada');
+  if (!modal) return;
+  document.getElementById('btn-cerrar-modal-compra-generada')?.addEventListener('click', cerrarModalCompraGenerada);
+  document.getElementById('btn-ok-compra-generada')?.addEventListener('click', cerrarModalCompraGenerada);
+  modal.addEventListener('click', (e) => { if (e.target === modal) cerrarModalCompraGenerada(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.classList.contains('oculto')) cerrarModalCompraGenerada();
   });
 }
 
@@ -1738,6 +1759,7 @@ document.addEventListener('DOMContentLoaded', () => {
   configurarTernica();
   if (CATEGORIAS[pagina]) configurarCategoria(pagina);
   if (pagina === 'servicios' || pagina === 'compras') configurarModalAviso();
+  if (pagina === 'compras') configurarModalCompraGenerada();
   if (pagina === 'compras' || pagina === 'pedidos') configurarModalSolicitanteCompra();
   ocultarCarga();
 });

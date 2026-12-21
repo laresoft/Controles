@@ -341,6 +341,7 @@ async function inicializarDb() {
     ALTER TABLE reservas ADD COLUMN IF NOT EXISTS correo_liberacion TEXT;
     ALTER TABLE reservas ADD COLUMN IF NOT EXISTS solicitante TEXT;
     ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS seguimiento_proximo_envio DATE;
+    ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS compra_generada_id BIGINT;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_fecha DATE;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_cantidad INTEGER;
     ALTER TABLE compras ADD COLUMN IF NOT EXISTS aviso_unidad TEXT;
@@ -1209,6 +1210,28 @@ function fechaProximoEnvioPedido(estado, estadoAnterior, proximoActual) {
   return sumarDiasFecha(fechaHoyAsuncion(), 3);
 }
 
+function esEstadoFinalizadaPedido(estado) {
+  return /^finalizada\b/i.test(normalizarTexto(estado));
+}
+
+async function crearCompraDesdePedidoFinalizado(client, pedido) {
+  const { rows } = await client.query(
+    `INSERT INTO compras (fecha, numero_pedido, tipo, solicitante, datos_compra, proveedor, estado)
+     VALUES ($1,$2,$3,$4,$5,$6,$7)
+     RETURNING id`,
+    [
+      fechaHoyAsuncion(),
+      'Pendiente',
+      pedido.tipo_solicitud,
+      pedido.solicitante,
+      pedido.descripcion,
+      'Pendiente',
+      'Pendiente'
+    ]
+  );
+  return rows[0];
+}
+
 app.get('/api/pedidos', async (_req, res) => {
   try {
     const { rows } = await pool.query(
@@ -1260,22 +1283,44 @@ app.put('/api/pedidos/:id', async (req, res) => {
   if (!validarPedido(numero_pedido, tipo_solicitud, res)) return;
   if (!fecha) return res.status(400).json({ error: 'Fecha obligatoria o inválida' });
   try {
-    const actualRes = await pool.query(
-      'SELECT estado, seguimiento_proximo_envio FROM pedidos WHERE id=$1', [id]
-    );
-    const actual = actualRes.rows[0] || {};
-    const proximoEnvio = fechaProximoEnvioPedido(estado, actual.estado, actual.seguimiento_proximo_envio);
-    const { rows } = await pool.query(
-      `UPDATE pedidos
-       SET fecha=$1, numero_pedido=$2, solicitante=$3, tipo_solicitud=$4, descripcion=$5, estado=$6,
-           seguimiento_proximo_envio=$7
-       WHERE id=$8
-       RETURNING id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_pedido, solicitante, tipo_solicitud,
-                 descripcion, estado, creado_en`,
-      [fecha, numero_pedido, solicitante, tipo_solicitud, descripcion, estado, proximoEnvio, id]
-    );
-    if (!rows[0]) return res.status(404).json({ error: 'Pedido no encontrado' });
-    res.json(rows[0]);
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const actualRes = await client.query(
+        'SELECT estado, seguimiento_proximo_envio, compra_generada_id FROM pedidos WHERE id=$1 FOR UPDATE',
+        [id]
+      );
+      if (!actualRes.rows.length) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'Pedido no encontrado' });
+      }
+      const actual = actualRes.rows[0];
+      const proximoEnvio = fechaProximoEnvioPedido(estado, actual.estado, actual.seguimiento_proximo_envio);
+      const { rows } = await client.query(
+        `UPDATE pedidos
+         SET fecha=$1, numero_pedido=$2, solicitante=$3, tipo_solicitud=$4, descripcion=$5, estado=$6,
+             seguimiento_proximo_envio=$7
+         WHERE id=$8
+         RETURNING id, TO_CHAR(fecha,'DD/MM/YYYY') AS fecha, numero_pedido, solicitante, tipo_solicitud,
+                   descripcion, estado, creado_en, compra_generada_id`,
+        [fecha, numero_pedido, solicitante, tipo_solicitud, descripcion, estado, proximoEnvio, id]
+      );
+      const pedido = rows[0];
+      if (esEstadoFinalizadaPedido(estado) &&
+          !esEstadoFinalizadaPedido(actual.estado) &&
+          !pedido.compra_generada_id) {
+        const compra = await crearCompraDesdePedidoFinalizado(client, pedido);
+        await client.query('UPDATE pedidos SET compra_generada_id=$1 WHERE id=$2', [compra.id, id]);
+        pedido.compra_generada_id = compra.id;
+      }
+      await client.query('COMMIT');
+      res.json(pedido);
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
   } catch (error) { manejarError(res, error); }
 });
 

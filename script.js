@@ -173,6 +173,10 @@ const CATEGORIAS = {
 
 const ESTADOS_PEDIDO = ['Enviada', 'Anulada', 'Finalizada'];
 
+function esEstadoFinalizadaPedido(estado) {
+  return /^finalizada\b/i.test(String(estado ?? '').trim());
+}
+
 function quitarEstadoAnteriorPedido(form) {
   const select = form?.querySelector('select[name="estado"]');
   if (!select) return;
@@ -423,6 +427,28 @@ async function cargar(cat) {
     tbody.innerHTML = '<tr><td colspan="99" class="vacio error">No se pudo cargar</td></tr>';
     mostrarMensaje(error.message, 'error');
   }
+}
+
+function abrirCompraGenerada(cat) {
+  if (cat !== 'compras') return;
+  let idGenerada = '';
+  let conAviso = false;
+  try {
+    idGenerada = sessionStorage.getItem('pedido-compra-generada') || '';
+    conAviso = sessionStorage.getItem('mensaje-compra-generada') === '1';
+    sessionStorage.removeItem('pedido-compra-generada');
+    sessionStorage.removeItem('mensaje-compra-generada');
+  } catch {}
+  if (!idGenerada) return;
+  const mensaje = 'Solicitud finalizada. Pedido de compra creado para completar';
+  const item = cache[cat].find((x) => String(x.id) === String(idGenerada));
+  if (!item) {
+    if (conAviso) mostrarMensaje(mensaje, 'ok');
+    return;
+  }
+  establecerFormulario(cat, true);
+  llenarForm(cat, item);
+  if (conAviso) mostrarMensaje(mensaje, 'ok');
 }
 
 function nombreArchivoDescarga(contentDisposition, fallback) {
@@ -701,12 +727,22 @@ async function guardar(cat, event) {
   const ruta = editando ? `${cfg.endpoint}/${id}` : cfg.endpoint;
   const metodo = editando ? 'PUT' : 'POST';
   try {
-    await api(ruta, { method: metodo, body: JSON.stringify(body) });
+    const respuesta = await api(ruta, { method: metodo, body: JSON.stringify(body) });
     if (cat === 'servicios' && body.correos) {
       localStorage.setItem('ultimosCorreosServicios', body.correos);
     }
     if (cat === 'reservas' && body.correo_liberacion) {
       localStorage.setItem('ultimoCorreoLiberacionReserva', String(body.correo_liberacion).trim());
+    }
+    if (cat === 'pedidos' && editando && esEstadoFinalizadaPedido(body.estado) &&
+        respuesta && respuesta.compra_generada_id != null) {
+      try {
+        sessionStorage.setItem('entrada-seccion', 'compras');
+        sessionStorage.setItem('pedido-compra-generada', String(respuesta.compra_generada_id));
+        sessionStorage.setItem('mensaje-compra-generada', '1');
+      } catch {}
+      window.location.assign('compras.html');
+      return;
     }
     establecerFormulario(cat, false);
     limpiarForm(cat);
@@ -1689,6 +1725,7 @@ function configurarCategoria(cat) {
 
   cargar(cat).then(() => {
     if (cat === 'servicios') prellenarCorreosCategoria(cat, form);
+    if (cat === 'compras') abrirCompraGenerada(cat);
   });
 }
 

@@ -1,5 +1,5 @@
-// v136: Tachado más fino en solicitudes anuladas.
-const NOMBRE_CACHE = 'controles-v136';
+// v137: Finalizar pedido crea compra y abre Compras en edición.
+const NOMBRE_CACHE = 'controles-v137';
 const ARCHIVOS = [
   '/',
   '/index.html',

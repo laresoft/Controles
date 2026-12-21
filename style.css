@@ -210,6 +210,16 @@ body[data-page="pedidos"] .formulario label { text-transform: uppercase; }
   color: var(--texto);
   font: inherit;
 }
+.formulario .valor-pendiente {
+  color: var(--peligro);
+  border-color: var(--peligro);
+  font-weight: 700;
+}
+#tbody-compras td.valor-pendiente {
+  color: var(--peligro);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--peligro);
+}
 .formulario textarea {
   resize: vertical;
   min-height: 60px;

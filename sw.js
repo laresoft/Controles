@@ -1,5 +1,5 @@
-// v138: Aviso de compra generada en modal.
-const NOMBRE_CACHE = 'controles-v138';
+// v139: Campos Pendiente de Compras marcados en rojo.
+const NOMBRE_CACHE = 'controles-v139';
 const ARCHIVOS = [
   '/',
   '/index.html',

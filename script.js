@@ -178,6 +178,20 @@ function esEstadoFinalizadaPedido(estado) {
   return /^finalizada\b/i.test(String(estado ?? '').trim());
 }
 
+function esValorPendiente(valor) {
+  return /^pendiente$/i.test(String(valor ?? '').trim());
+}
+
+function actualizarMarcaPendiente(campo) {
+  if (!campo) return;
+  campo.classList.toggle('valor-pendiente', esValorPendiente(campo.value));
+}
+
+function actualizarMarcasPendientesCompras(form) {
+  if (!form) return;
+  form.querySelectorAll('input:not([type="hidden"]), select, textarea').forEach(actualizarMarcaPendiente);
+}
+
 function quitarEstadoAnteriorPedido(form) {
   const select = form?.querySelector('select[name="estado"]');
   if (!select) return;
@@ -289,6 +303,8 @@ function valorColumna(cat, item, col) {
 
 function celdaHTML(cat, item, col) {
   const valor = valorColumna(cat, item, col);
+  const atributoPendiente = cat === 'compras' && esValorPendiente(valor)
+    ? ' class="valor-pendiente"' : '';
   if (cat === 'reservas' && col === 'materiales') {
     const lista = Array.isArray(item.materiales) ? item.materiales : [];
     const html = lista.length
@@ -314,9 +330,9 @@ function celdaHTML(cat, item, col) {
     const texto = String(valor ?? '').trim();
     const finalizada = /^finalizada/i.test(texto);
     const clase = finalizada ? ' estado-finalizada' : '';
-    return `<td data-label="${escapar(etiquetaColumna(col, cat))}"><span class="estado-compra${clase}">${escapar(valor)}</span></td>`;
+    return `<td${atributoPendiente} data-label="${escapar(etiquetaColumna(col, cat))}"><span class="estado-compra${clase}">${escapar(valor)}</span></td>`;
   }
-  return `<td data-label="${escapar(etiquetaColumna(col, cat))}">${escapar(valor)}</td>`;
+  return `<td${atributoPendiente} data-label="${escapar(etiquetaColumna(col, cat))}">${escapar(valor)}</td>`;
 }
 
 function filaHTML(cat, item) {
@@ -508,6 +524,7 @@ function limpiarForm(cat) {
   }
   if (cat === 'compras') {
     limpiarCamposCompras(form);
+    actualizarMarcasPendientesCompras(form);
   }
   estadoBotonSubmit(cat, false);
   document.getElementById(`btn-cancelar-${cat}`).classList.add('oculto');
@@ -542,6 +559,7 @@ function llenarForm(cat, item) {
   }
   if (cat === 'compras') {
     cargarCamposCompras(form, item);
+    actualizarMarcasPendientesCompras(form);
   }
   estadoBotonSubmit(cat, true);
   document.getElementById(`btn-cancelar-${cat}`).classList.remove('oculto');
@@ -1460,6 +1478,14 @@ function configurarCamposCompras(form) {
     .catch(() => {});
 }
 
+function configurarMarcasPendientesCompras(form) {
+  actualizarMarcasPendientesCompras(form);
+  form.querySelectorAll('input:not([type="hidden"]), select, textarea').forEach((campo) => {
+    campo.addEventListener('input', () => actualizarMarcaPendiente(campo));
+    campo.addEventListener('change', () => actualizarMarcaPendiente(campo));
+  });
+}
+
 function configurarCamposPedidos(form) {
   configurarCamposCompras(form);
 }
@@ -1706,6 +1732,7 @@ function configurarCategoria(cat) {
   if (cat === 'reservas') configurarCamposReservas(form);
   if (cat === 'pedidos') configurarCamposPedidos(form);
   if (cat === 'compras') configurarCamposCompras(form);
+  if (cat === 'compras') configurarMarcasPendientesCompras(form);
   form.addEventListener('submit', (e) => guardar(cat, e));
   const cancelar = document.getElementById(`btn-cancelar-${cat}`);
   if (cancelar) cancelar.addEventListener('click', () => cerrarFormulario(cat));

@@ -1,5 +1,5 @@
-// v146: Columnas alineadas bajo Diego y Domingo en La Ternica.
-const NOMBRE_CACHE = 'controles-v146';
+// v147: Separación simétrica de columnas en La Ternica.
+const NOMBRE_CACHE = 'controles-v147';
 const ARCHIVOS = [
   '/',
   '/index.html',

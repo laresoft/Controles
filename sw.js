@@ -1,5 +1,5 @@
-// v149: Separación de columna derecha en La Ternica.
-const NOMBRE_CACHE = 'controles-v149';
+// v150: Columnas izquierda/centro/derecha en La Ternica.
+const NOMBRE_CACHE = 'controles-v150';
 const ARCHIVOS = [
   '/',
   '/index.html',

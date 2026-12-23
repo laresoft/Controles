@@ -1,5 +1,5 @@
-// v144: Andrea en el modal de La Ternica.
-const NOMBRE_CACHE = 'controles-v144';
+// v145: Andrea entre Diego y Domingo en La Ternica.
+const NOMBRE_CACHE = 'controles-v145';
 const ARCHIVOS = [
   '/',
   '/index.html',

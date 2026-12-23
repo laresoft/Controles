@@ -1,5 +1,5 @@
-// v148: Ancho simétrico de columnas en La Ternica.
-const NOMBRE_CACHE = 'controles-v148';
+// v149: Separación de columna derecha en La Ternica.
+const NOMBRE_CACHE = 'controles-v149';
 const ARCHIVOS = [
   '/',
   '/index.html',

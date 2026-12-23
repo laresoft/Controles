@@ -1075,8 +1075,10 @@ function configurarLupaNombres() {
   const FECHAS_LUPA = {
     'Diego Lutzen': '16 de Octubre',
     'Luis Conde': '31 de Enero',
+    'Fernando Saracho': '17 de Septiembre',
     'Lester Regalado': '02 de Febrero',
-    'Domingo Balbuena': '22 de Diciembre'
+    'Domingo Balbuena': '22 de Diciembre',
+    'Leonardo Menendez': '13 de Mayo'
   };
   let tokenLupa = 0;
 

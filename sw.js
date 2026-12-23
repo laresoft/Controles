@@ -1,5 +1,5 @@
-// v142: Fechas en la lupa de Diego, Luis, Lester y Domingo.
-const NOMBRE_CACHE = 'controles-v142';
+// v143: Fechas en la lupa y cumpleaños de Fernando y Leonardo.
+const NOMBRE_CACHE = 'controles-v143';
 const ARCHIVOS = [
   '/',
   '/index.html',

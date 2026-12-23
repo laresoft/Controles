@@ -1072,7 +1072,7 @@ function configurarLupaNombres() {
   document.body.appendChild(lente);
 
   const zoom = 4;
-  const FECHAS_LUPA = { 'Lester Regalado': '02/02/1981' };
+  const FECHAS_LUPA = { 'Lester Regalado': '02 de Febrero' };
   let tokenLupa = 0;
 
   // Precarga las imágenes de la lupa para que al pasar de una foto a otra

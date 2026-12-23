@@ -1,5 +1,5 @@
-// v140: Fecha de Lester en la lupa de La Ternica.
-const NOMBRE_CACHE = 'controles-v140';
+// v141: Texto de la fecha de Lester en la lupa.
+const NOMBRE_CACHE = 'controles-v141';
 const ARCHIVOS = [
   '/',
   '/index.html',

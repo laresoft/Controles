@@ -1,5 +1,5 @@
-// v141: Texto de la fecha de Lester en la lupa.
-const NOMBRE_CACHE = 'controles-v141';
+// v142: Fechas en la lupa de Diego, Luis, Lester y Domingo.
+const NOMBRE_CACHE = 'controles-v142';
 const ARCHIVOS = [
   '/',
   '/index.html',

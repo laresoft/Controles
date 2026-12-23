@@ -1,5 +1,5 @@
-// v150: Columnas izquierda/centro/derecha en La Ternica.
-const NOMBRE_CACHE = 'controles-v150';
+// v151: Ajuste de columnas y separación vertical en La Ternica.
+const NOMBRE_CACHE = 'controles-v151';
 const ARCHIVOS = [
   '/',
   '/index.html',

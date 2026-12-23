@@ -1051,6 +1051,8 @@ function cerrarModalTernica() {
   if (modal) modal.classList.add('oculto');
   const lente = document.querySelector('.lupa-lente');
   if (lente) lente.classList.remove('visible');
+  const fechaLente = document.querySelector('.lupa-fecha');
+  if (fechaLente) fechaLente.hidden = true;
   ternicaFijadoPorClick = false;
 }
 
@@ -1063,9 +1065,14 @@ function configurarLupaNombres() {
   const imagenLente = document.createElement('img');
   imagenLente.alt = '';
   lente.appendChild(imagenLente);
+  const fechaLente = document.createElement('span');
+  fechaLente.className = 'lupa-fecha';
+  fechaLente.hidden = true;
+  lente.appendChild(fechaLente);
   document.body.appendChild(lente);
 
   const zoom = 4;
+  const FECHAS_LUPA = { 'Lester Regalado': '02/02/1981' };
   let tokenLupa = 0;
 
   // Precarga las imágenes de la lupa para que al pasar de una foto a otra
@@ -1079,6 +1086,8 @@ function configurarLupaNombres() {
   });
 
   modal.querySelectorAll('.nombre-imagen').forEach((img) => {
+    const nombre = (img.closest('.nombre-item')?.querySelector('span')?.textContent || '').trim();
+    const fecha = FECHAS_LUPA[nombre] || '';
     const mover = (e) => {
       const rect = img.getBoundingClientRect();
       const diametro = lente.offsetWidth;
@@ -1094,6 +1103,13 @@ function configurarLupaNombres() {
       const src = img.dataset.lupa || img.currentSrc || img.src;
       const rect = img.getBoundingClientRect();
       const token = ++tokenLupa;
+      if (fecha) {
+        fechaLente.textContent = fecha;
+        fechaLente.hidden = false;
+      } else {
+        fechaLente.textContent = '';
+        fechaLente.hidden = true;
+      }
 
       // Oculta la lupa mientras carga la imagen correspondiente a esta foto.
       lente.classList.remove('visible');
@@ -1119,6 +1135,7 @@ function configurarLupaNombres() {
       tokenLupa += 1;
       lente.classList.remove('visible');
       lente.style.visibility = 'hidden';
+      fechaLente.hidden = true;
     });
   });
 }

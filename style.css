@@ -484,6 +484,16 @@ td.acciones-tabla::before { text-align: center; }
 }
 .lupa-lente.visible { opacity: 1; transform: scale(1); }
 .lupa-lente img { position: absolute; max-width: none; object-fit: cover; object-position: center 25%; }
+.lupa-fecha {
+  position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+  z-index: 2; white-space: nowrap;
+  padding: 6px 14px; border-radius: 999px;
+  background: rgba(15, 23, 42, .84); color: #fff;
+  border: 1px solid rgba(255, 255, 255, .35);
+  font-size: 1rem; font-weight: 700; letter-spacing: .02em; line-height: 1.2;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .3);
+}
+.lupa-fecha[hidden] { display: none; }
 
 /* La APK muestra el modal anterior: icono a la izquierda del título, sin texto extra, sin lupa y con fotos pequeñas. */
 .apk-legado #modal-ternica .modal-tarjeta { width: min(420px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; }

@@ -1,5 +1,5 @@
-// v139: Campos Pendiente de Compras marcados en rojo.
-const NOMBRE_CACHE = 'controles-v139';
+// v140: Fecha de Lester en la lupa de La Ternica.
+const NOMBRE_CACHE = 'controles-v140';
 const ARCHIVOS = [
   '/',
   '/index.html',

@@ -469,12 +469,11 @@ td.acciones-tabla::before { text-align: center; }
 .modal-descripcion { margin: 0; color: var(--muted); font-size: .92rem; }
 .modal-titulo-con-icono { display: flex; align-items: center; gap: 10px; }
 .modal-icono { display: block; width: 44px; height: 44px; border-radius: 11px; flex-shrink: 0; }
-.modal-lista-nombres { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; align-items: start; }
-.ternica-fila-superior { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px 20px; align-items: start; }
-.ternica-fila-superior > .nombre-item:last-child { justify-self: end; }
+.modal-lista-nombres { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px 20px; align-items: start; }
 .nombre-item { display: flex; align-items: center; gap: 14px; }
 .nombre-item-centro { flex-direction: column; justify-self: center; gap: 8px; text-align: center; }
 .nombre-item-centro span { text-align: center; }
+.ternica-celda-vacia { min-height: 1px; }
 .nombre-imagen { display: block; width: 80px; height: 80px; border-radius: 20px; flex-shrink: 0; object-fit: cover; object-position: center 25%; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
 /* El cierre de Ternica usa el mismo hover rojo intenso que el resto de modales (ver reglas más abajo). */
 #modal-ternica { pointer-events: none; }
@@ -503,9 +502,9 @@ td.acciones-tabla::before { text-align: center; }
 .apk-legado #modal-ternica .modal-tarjeta { width: min(420px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; }
 .apk-legado #modal-ternica .modal-titulo-con-icono > .modal-icono { display: block; width: 48px; height: 48px; border-radius: 12px; }
 .apk-legado #modal-ternica .modal-lista-nombres { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; gap: 10px; }
-.apk-legado #modal-ternica .ternica-fila-superior { display: contents; }
+.apk-legado #modal-ternica .ternica-celda-vacia { display: none; }
 .apk-legado #modal-ternica .nombre-item { gap: 10px; }
-.apk-legado #modal-ternica .nombre-item-centro { grid-column: auto; flex-direction: row; justify-self: stretch; text-align: left; gap: 10px; }
+.apk-legado #modal-ternica .nombre-item-centro { flex-direction: row; justify-self: stretch; text-align: left; gap: 10px; }
 #modal-ternica .nombre-item.ternica-separar { margin-top: 0; padding-top: 0; border-top: 0; }
 .apk-legado #modal-ternica .nombre-item.ternica-separar { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--linea); }
 .apk-legado #modal-ternica .nombre-imagen { width: 40px; height: 40px; border-radius: 10px; }

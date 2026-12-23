@@ -1,5 +1,5 @@
-// v145: Andrea entre Diego y Domingo en La Ternica.
-const NOMBRE_CACHE = 'controles-v145';
+// v146: Columnas alineadas bajo Diego y Domingo en La Ternica.
+const NOMBRE_CACHE = 'controles-v146';
 const ARCHIVOS = [
   '/',
   '/index.html',

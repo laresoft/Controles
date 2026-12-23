@@ -1,5 +1,5 @@
-// v143: Fechas en la lupa y cumpleaños de Fernando y Leonardo.
-const NOMBRE_CACHE = 'controles-v143';
+// v144: Andrea en el modal de La Ternica.
+const NOMBRE_CACHE = 'controles-v144';
 const ARCHIVOS = [
   '/',
   '/index.html',
@@ -33,6 +33,7 @@ const ARCHIVOS = [
   '/persona-leonardo-menendez-foto.jpg',
   '/persona-facundo-fernandez-foto.jpg',
   '/persona-roberto-silva-foto.jpg',
+  '/persona-andrea-foto.jpg',
   '/persona-diego-lutzen-lupa-web.jpg',
   '/persona-luis-conde-lupa-web.jpg',
   '/persona-fernando-saracho-lupa-web.jpg',
@@ -40,7 +41,8 @@ const ARCHIVOS = [
   '/persona-domingo-balbuena-lupa-web.jpg',
   '/persona-leonardo-menendez-lupa-web.jpg',
   '/persona-facundo-fernandez-lupa-web.jpg',
-  '/persona-roberto-silva-lupa-web.jpg'
+  '/persona-roberto-silva-lupa-web.jpg',
+  '/persona-andrea-lupa-web.jpg'
 ];
 
 self.addEventListener('install', (evento) => {

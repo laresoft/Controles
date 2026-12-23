@@ -1,4 +1,5 @@
 const express = require('express');
+const fs = require('fs');
 const path = require('path');
 const { Pool, types } = require('pg');
 const nodemailer = require('nodemailer');
@@ -365,6 +366,13 @@ async function inicializarDb() {
       creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE UNIQUE INDEX IF NOT EXISTS compras_solicitantes_nombre_unico ON compras_solicitantes ((LOWER(TRIM(nombre))));
+    CREATE TABLE IF NOT EXISTS avisos_cumpleanos_enviados (
+      id BIGSERIAL PRIMARY KEY,
+      persona TEXT NOT NULL,
+      anio INTEGER NOT NULL,
+      enviado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (persona, anio)
+    );
     UPDATE compras SET contador_dias = (aviso_fecha - CURRENT_DATE) WHERE aviso_fecha IS NOT NULL;
     UPDATE compras SET seguimiento_enviado_en = NOW() WHERE aviso_enviado_en IS NOT NULL AND seguimiento_enviado_en IS NULL;
     UPDATE compras
@@ -555,6 +563,15 @@ async function enviarPorResend({ from, to, subject, text, attachment }) {
   }
 }
 
+function tipoContenidoAdjunto(nombre = '') {
+  const ext = String(nombre).toLowerCase().split('.').pop();
+  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+  if (ext === 'png') return 'image/png';
+  if (ext === 'gif') return 'image/gif';
+  if (ext === 'webp') return 'image/webp';
+  return 'application/pdf';
+}
+
 async function enviarPorSendGrid({ from, to, subject, text, attachment }) {
   const apiKey = process.env.SENDGRID_API_KEY;
   const personalizations = [{ to: to.split(',').map((email) => ({ email: email.trim() })).filter((d) => d.email) }];
@@ -564,7 +581,7 @@ async function enviarPorSendGrid({ from, to, subject, text, attachment }) {
     subject,
     content: [{ type: 'text/plain', value: text }]
   };
-  if (attachment) body.attachments = [{ content: attachment.content.toString('base64'), filename: attachment.filename, type: 'application/pdf', disposition: 'attachment' }];
+  if (attachment) body.attachments = [{ content: attachment.content.toString('base64'), filename: attachment.filename, type: tipoContenidoAdjunto(attachment.filename), disposition: 'attachment' }];
   const resp = await fetch('https://api.sendgrid.com/v3/mail/send', {
     method: 'POST',
     headers: {
@@ -660,6 +677,105 @@ async function revisarAvisosComprasNuevas() {
     }
   } catch (error) {
     console.error('Error revisando avisos de compras nuevas:', error.message);
+  }
+}
+
+const CUMPLEANOS_TERNICA = [
+  { nombre: 'Diego Lutzen', mes: 10, dia: 16, foto: 'persona-diego-lutzen-foto.jpg' },
+  { nombre: 'Luis Conde', mes: 1, dia: 31, foto: 'persona-luis-conde-foto.jpg' },
+  { nombre: 'Lester Regalado', mes: 2, dia: 2, foto: 'persona-lester-regalado-foto.jpg' },
+  { nombre: 'Domingo Balbuena', mes: 12, dia: 22, foto: 'persona-domingo-balbuena-foto.jpg' }
+  // Agregar aquí a los demás integrantes del modal cuando tengan fecha.
+];
+
+function fechaISODesdePartes(anio, mes, dia) {
+  const fecha = new Date(Date.UTC(anio, mes - 1, dia));
+  if (fecha.getUTCFullYear() !== anio || fecha.getUTCMonth() !== mes - 1 || fecha.getUTCDate() !== dia) return null;
+  return fecha.toISOString().slice(0, 10);
+}
+
+function restarDiasISO(fechaIso, cantidadDias) {
+  const base = parsearFechaISO(fechaIso);
+  const cant = Number(cantidadDias);
+  if (!base || !Number.isFinite(cant)) return null;
+  const r = new Date(base.getTime());
+  r.setUTCDate(r.getUTCDate() - cant);
+  return r.toISOString().slice(0, 10);
+}
+
+function formatearCumpleanosTexto(mes, dia) {
+  const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  return `${String(dia).padStart(2, '0')} de ${meses[(mes - 1)] || ''}`.trim();
+}
+
+async function enviarAvisoCumpleanos(persona, anio, destinatario) {
+  if (!destinatario) return { enviado: false, motivo: 'sin_correo_reservas' };
+  const fotoPath = path.join(__dirname, persona.foto);
+  let contenido;
+  try {
+    contenido = await fs.promises.readFile(fotoPath);
+  } catch (error) {
+    return { enviado: false, motivo: 'foto_no_encontrada', error: error.message };
+  }
+  const texto = [
+    'Aviso de cumpleaños.',
+    '',
+    `Nombre: ${persona.nombre}`,
+    `Cumpleaños: ${formatearCumpleanosTexto(persona.mes, persona.dia)}`,
+  ].join('\n');
+  const resultado = await enviarCorreoGenerico({
+    to: destinatario,
+    subject: 'Aviso de Cumpleaños',
+    text: texto,
+    attachment: { filename: persona.foto, content: contenido }
+  });
+  if (!resultado.enviado) return resultado;
+  await pool.query(
+    'INSERT INTO avisos_cumpleanos_enviados (persona, anio) VALUES ($1, $2) ON CONFLICT (persona, anio) DO NOTHING',
+    [persona.nombre, anio]
+  );
+  return resultado;
+}
+
+async function revisarAvisosCumpleanos() {
+  try {
+    const hoyIso = hoyISOParaguay();
+    const anio = Number(hoyIso.slice(0, 4));
+    if (!Number.isInteger(anio)) return;
+    const destinatario = await obtenerCorreoSeguimientoCompras();
+    for (const persona of CUMPLEANOS_TERNICA) {
+      try {
+        if (!persona || !persona.nombre || !Number.isInteger(persona.mes) || !Number.isInteger(persona.dia) || !persona.foto) continue;
+        const cumpleIso = fechaISODesdePartes(anio, persona.mes, persona.dia);
+        if (!cumpleIso) continue;
+        const avisoIso = restarDiasISO(cumpleIso, 2);
+        if (!avisoIso) continue;
+        // Enviar 2 días antes; si el servicio estuvo dormido, enviar al despertar antes del cumpleaños.
+        if (hoyIso < avisoIso || hoyIso >= cumpleIso) continue;
+
+        const ya = await pool.query(
+          'SELECT 1 FROM avisos_cumpleanos_enviados WHERE persona=$1 AND anio=$2 LIMIT 1',
+          [persona.nombre, anio]
+        );
+        if (ya.rowCount) continue;
+
+        if (!destinatario) {
+          console.warn(`Aviso de cumpleaños pendiente para ${persona.nombre}: no hay correo_liberacion definido en Reservas.`);
+          continue;
+        }
+
+        const resultado = await enviarAvisoCumpleanos(persona, anio, destinatario);
+        if (!resultado.enviado) {
+          console.warn(`No se pudo enviar aviso de cumpleaños de ${persona.nombre}: ${resultado.motivo || 'error'}${resultado.error ? ' - ' + resultado.error : ''}`);
+          continue;
+        }
+        console.log(`Aviso de cumpleaños enviado para ${persona.nombre} (${cumpleIso}) a ${resultado.destinatarios || destinatario}`);
+      } catch (error) {
+        console.error(`Error procesando aviso de cumpleaños de ${persona?.nombre || 'persona'}:`, error.message);
+      }
+    }
+  } catch (error) {
+    console.error('Error revisando avisos de cumpleaños:', error.message);
   }
 }
 
@@ -996,7 +1112,7 @@ async function enviarCorreoGenerico({ to, subject, text, attachment }) {
     const transportador = crearTransportadorCorreo();
     if (!transportador) return { enviado: false, motivo: 'smtp_no_configurado', destinatarios };
     const mail = { from, to: destinatarios, subject, text };
-    if (attachment) mail.attachments = [{ filename: attachment.filename, content: attachment.content, contentType: 'application/pdf' }];
+    if (attachment) mail.attachments = [{ filename: attachment.filename, content: attachment.content, contentType: tipoContenidoAdjunto(attachment.filename) }];
     await transportador.sendMail(mail);
   } else if (config.proveedor === 'resend') {
     await enviarPorResend({ from, to: destinatarios, subject, text, attachment });
@@ -1991,6 +2107,7 @@ inicializarDb()
       await revisarAvisosComprasNuevas();
       await revisarSeguimientosAvisoCompras();
       await revisarSeguimientosPedidos();
+      await revisarAvisosCumpleanos();
     };
     revisarTodo().catch((error) => console.error('Error en revisión inicial:', error.message));
     setInterval(() => {

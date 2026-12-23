@@ -471,8 +471,8 @@ td.acciones-tabla::before { text-align: center; }
 .modal-icono { display: block; width: 44px; height: 44px; border-radius: 11px; flex-shrink: 0; }
 .modal-lista-nombres { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px 20px; align-items: start; }
 .nombre-item { display: flex; align-items: center; gap: 14px; }
-.modal-lista-nombres > .nombre-item:nth-child(3n+1) { justify-self: end; }
-.modal-lista-nombres > .nombre-item:nth-child(3n) { justify-self: start; }
+.modal-lista-nombres > .nombre-item:nth-child(3n+1) { justify-self: end; width: min(240px, 100%); }
+.modal-lista-nombres > .nombre-item:nth-child(3n) { justify-self: start; width: min(240px, 100%); }
 .nombre-item-centro { flex-direction: column; justify-self: center; gap: 8px; text-align: center; }
 .nombre-item-centro span { text-align: center; }
 .ternica-celda-vacia { min-height: 1px; }

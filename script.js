@@ -1078,7 +1078,10 @@ function configurarLupaNombres() {
     'Fernando Saracho': '17 de Septiembre',
     'Lester Regalado': '02 de Febrero',
     'Domingo Balbuena': '22 de Diciembre',
-    'Leonardo Menendez': '13 de Mayo'
+    'Leonardo Menendez': '13 de Mayo',
+    'Facundo Fernández': '16 de Marzo',
+    'Roberto Silva': '12 de Julio',
+    'Andrea Bermudes': '09 de Abril'
   };
   let tokenLupa = 0;
 

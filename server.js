@@ -686,8 +686,10 @@ const CUMPLEANOS_TERNICA = [
   { nombre: 'Fernando Saracho', mes: 9, dia: 17, foto: 'persona-fernando-saracho-foto.jpg' },
   { nombre: 'Lester Regalado', mes: 2, dia: 2, foto: 'persona-lester-regalado-foto.jpg' },
   { nombre: 'Domingo Balbuena', mes: 12, dia: 22, foto: 'persona-domingo-balbuena-foto.jpg' },
-  { nombre: 'Leonardo Menendez', mes: 5, dia: 13, foto: 'persona-leonardo-menendez-foto.jpg' }
-  // Agregar aquí a los demás integrantes del modal cuando tengan fecha.
+  { nombre: 'Leonardo Menendez', mes: 5, dia: 13, foto: 'persona-leonardo-menendez-foto.jpg' },
+  { nombre: 'Facundo Fernández', mes: 3, dia: 16, foto: 'persona-facundo-fernandez-foto.jpg' },
+  { nombre: 'Roberto Silva', mes: 7, dia: 12, foto: 'persona-roberto-silva-foto.jpg' },
+  { nombre: 'Andrea Bermudes', mes: 4, dia: 9, foto: 'persona-andrea-foto.jpg' }
 ];
 
 function fechaISODesdePartes(anio, mes, dia) {

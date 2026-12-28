@@ -1,5 +1,5 @@
-// v151: Ajuste de columnas y separación vertical en La Ternica.
-const NOMBRE_CACHE = 'controles-v151';
+// v152: Fechas de Facundo, Roberto y Andrea; apellido de Andrea.
+const NOMBRE_CACHE = 'controles-v152';
 const ARCHIVOS = [
   '/',
   '/index.html',

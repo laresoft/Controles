@@ -681,9 +681,9 @@ async function revisarAvisosComprasNuevas() {
 }
 
 const CUMPLEANOS_TERNICA = [
-  { nombre: 'Diego Lutzen', mes: 10, dia: 16, foto: 'persona-diego-lutzen-foto.jpg' },
-  { nombre: 'Luis Conde', mes: 1, dia: 31, foto: 'persona-luis-conde-foto.jpg' },
-  { nombre: 'Fernando Saracho', mes: 9, dia: 17, foto: 'persona-fernando-saracho-foto.jpg' },
+  { nombre: 'Diego Lutzen', mes: 10, dia: 16, foto: 'persona-diego-lutzen-foto.jpg', correo: 'dlutzen@ose.com.uy' },
+  { nombre: 'Luis Conde', mes: 1, dia: 31, foto: 'persona-luis-conde-foto.jpg', correo: 'luis.conde@ose.com.uy' },
+  { nombre: 'Fernando Saracho', mes: 9, dia: 17, foto: 'persona-fernando-saracho-foto.jpg', correo: 'fsaracho@servicios.ose.com.uy' },
   { nombre: 'Lester Regalado', mes: 2, dia: 2, foto: 'persona-lester-regalado-foto.jpg', correo: 'lregalado@servicios.ose.com.uy' },
   { nombre: 'Domingo Balbuena', mes: 12, dia: 22, foto: 'persona-domingo-balbuena-foto.jpg' },
   { nombre: 'Leonardo Menendez', mes: 5, dia: 13, foto: 'persona-leonardo-menendez-foto.jpg' },

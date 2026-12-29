@@ -1,4 +1,5 @@
 const express = require('express');
+const fs = require('fs');
 const path = require('path');
 const { Pool, types } = require('pg');
 const nodemailer = require('nodemailer');
@@ -372,7 +373,7 @@ async function inicializarDb() {
       enviado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (persona, anio)
     );
-    -- TEMPORAL prueba 29/12/2026 (reenvío solicitado): permite reenviar el aviso de Andrea con la foto dentro del cuerpo.
+    -- TEMPORAL prueba 29/12/2026 (reenvío con imagen inline CID): permite reenviar el aviso de Andrea.
     DELETE FROM avisos_cumpleanos_enviados WHERE persona = 'Andrea Bermudez' AND anio = 2026;
     UPDATE compras SET contador_dias = (aviso_fecha - CURRENT_DATE) WHERE aviso_fecha IS NOT NULL;
     UPDATE compras SET seguimiento_enviado_en = NOW() WHERE aviso_enviado_en IS NOT NULL AND seguimiento_enviado_en IS NULL;
@@ -550,7 +551,14 @@ async function enviarPorResend({ from, to, subject, text, html, attachment }) {
     text
   };
   if (html) body.html = html;
-  if (attachment) body.attachments = [{ filename: attachment.filename, content: attachment.content.toString('base64') }];
+  if (attachment) {
+    const adj = { filename: attachment.filename, content: attachment.content.toString('base64') };
+    if (attachment.cid) {
+      adj.content_type = tipoContenidoAdjunto(attachment.filename);
+      adj.content_id = attachment.cid;
+    }
+    body.attachments = [adj];
+  }
   const resp = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -585,7 +593,13 @@ async function enviarPorSendGrid({ from, to, subject, text, html, attachment }) 
     content: [{ type: 'text/plain', value: text }]
   };
   if (html) body.content.push({ type: 'text/html', value: html });
-  if (attachment) body.attachments = [{ content: attachment.content.toString('base64'), filename: attachment.filename, type: tipoContenidoAdjunto(attachment.filename), disposition: 'attachment' }];
+  if (attachment) body.attachments = [{
+    content: attachment.content.toString('base64'),
+    filename: attachment.filename,
+    type: tipoContenidoAdjunto(attachment.filename),
+    disposition: attachment.cid ? 'inline' : 'attachment',
+    ...(attachment.cid ? { content_id: attachment.cid } : {})
+  }];
   const resp = await fetch('https://api.sendgrid.com/v3/mail/send', {
     method: 'POST',
     headers: {
@@ -736,9 +750,18 @@ function escaparHtml(valor) {
 
 async function enviarAvisoCumpleanos(persona, anio, destinatario) {
   if (!destinatario) return { enviado: false, motivo: 'sin_destinatarios' };
+  const fotoPath = path.join(__dirname, persona.foto);
+  let contenido;
+  try {
+    contenido = await fs.promises.readFile(fotoPath);
+  } catch (error) {
+    return { enviado: false, motivo: 'foto_no_encontrada', error: error.message };
+  }
   const fechaCumple = formatearCumpleanosTexto(persona.mes, persona.dia);
   const nombre = escaparHtml(persona.nombre);
-  const urlFoto = `${APP_URL.replace(/\/+$/, '')}/${encodeURIComponent(persona.foto)}`;
+  // Brevo no expone Content-ID en su API: allí el cid debe coincidir con el nombre del adjunto.
+  const proveedor = obtenerConfigCorreo()?.proveedor;
+  const cid = proveedor === 'brevo' ? persona.foto : 'foto-cumpleanos';
   const texto = [
     'Aviso de cumpleaños.',
     '',
@@ -751,7 +774,7 @@ async function enviarAvisoCumpleanos(persona, anio, destinatario) {
     '  <table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">',
     '    <tr>',
     '      <td style="vertical-align:middle;padding-right:16px;">',
-    `        <img src="${escaparHtml(urlFoto)}" alt="${nombre}" width="140" height="140" style="display:block;width:140px;height:140px;border-radius:20px;object-fit:cover;">`,
+    `        <img src="cid:${escaparHtml(cid)}" alt="${nombre}" width="140" height="140" style="display:block;width:140px;height:140px;border-radius:20px;object-fit:cover;">`,
     '      </td>',
     '      <td style="vertical-align:middle;font-size:15px;line-height:1.5;">',
     `        <p style="margin:0 0 8px;"><strong>Nombre:</strong> ${nombre}</p>`,
@@ -765,7 +788,8 @@ async function enviarAvisoCumpleanos(persona, anio, destinatario) {
     to: destinatario,
     subject: 'Aviso de Cumpleaños',
     text: texto,
-    html
+    html,
+    attachment: { filename: persona.foto, content: contenido, cid }
   });
   if (!resultado.enviado) return resultado;
   await pool.query(
@@ -886,7 +910,7 @@ async function revisarSeguimientosAvisoCompras() {
 app.get('/api/salud', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({ ok: true, app: 'Controles', url: APP_URL, db: 'ok' });
+    res.json({ ok: true, app: 'Controles', url: APP_URL, db: 'ok', proveedorCorreo: obtenerConfigCorreo()?.proveedor || 'ninguno' });
   } catch (error) {
     res.status(500).json({ ok: false, app: 'Controles', url: APP_URL, db: 'error' });
   }
@@ -1155,7 +1179,12 @@ async function enviarCorreoGenerico({ to, subject, text, html, attachment }) {
     if (!transportador) return { enviado: false, motivo: 'smtp_no_configurado', destinatarios };
     const mail = { from, to: destinatarios, subject, text };
     if (html) mail.html = html;
-    if (attachment) mail.attachments = [{ filename: attachment.filename, content: attachment.content, contentType: tipoContenidoAdjunto(attachment.filename) }];
+    if (attachment) mail.attachments = [{
+      filename: attachment.filename,
+      content: attachment.content,
+      contentType: tipoContenidoAdjunto(attachment.filename),
+      ...(attachment.cid ? { cid: attachment.cid, contentDisposition: 'inline' } : {})
+    }];
     await transportador.sendMail(mail);
   } else if (config.proveedor === 'resend') {
     await enviarPorResend({ from, to: destinatarios, subject, text, html, attachment });

@@ -759,9 +759,11 @@ async function enviarAvisoCumpleanos(persona, anio, destinatario) {
   }
   const fechaCumple = formatearCumpleanosTexto(persona.mes, persona.dia);
   const nombre = escaparHtml(persona.nombre);
-  // Brevo no expone Content-ID en su API: allí el cid debe coincidir con el nombre del adjunto.
+  // Brevo convierte cid: en data:image/jpeg;base64 (bloqueado por Gmail/Outlook) y deja un adjunto;
+  // allí se usa una URL pública estable para que Brevo la re-hospede en su CDN dentro del cuerpo.
   const proveedor = obtenerConfigCorreo()?.proveedor;
-  const cid = proveedor === 'brevo' ? persona.foto : 'foto-cumpleanos';
+  const urlFoto = 'https://raw.githubusercontent.com/laresoft/Controles/main/' + encodeURIComponent(persona.foto);
+  const cid = 'foto-cumpleanos';
   const texto = [
     'Aviso de cumpleaños.',
     '',
@@ -774,7 +776,7 @@ async function enviarAvisoCumpleanos(persona, anio, destinatario) {
     '  <table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">',
     '    <tr>',
     '      <td style="vertical-align:middle;padding-right:16px;">',
-    `        <img src="cid:${escaparHtml(cid)}" alt="${nombre}" width="140" height="140" style="display:block;width:140px;height:140px;border-radius:20px;object-fit:cover;">`,
+    `        <img src="${proveedor === 'brevo' ? escaparHtml(urlFoto) : 'cid:' + escaparHtml(cid)}" alt="${nombre}" width="140" height="140" style="display:block;width:140px;height:140px;border-radius:20px;object-fit:cover;">`,
     '      </td>',
     '      <td style="vertical-align:middle;font-size:15px;line-height:1.5;">',
     `        <p style="margin:0 0 8px;"><strong>Nombre:</strong> ${nombre}</p>`,
@@ -789,7 +791,7 @@ async function enviarAvisoCumpleanos(persona, anio, destinatario) {
     subject: 'Aviso de Cumpleaños',
     text: texto,
     html,
-    attachment: { filename: persona.foto, content: contenido, cid }
+    ...(proveedor === 'brevo' ? {} : { attachment: { filename: persona.foto, content: contenido, cid } })
   });
   if (!resultado.enviado) return resultado;
   await pool.query(

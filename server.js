@@ -425,7 +425,7 @@ function normalizarListaCorreos(valor) {
   const unicos = [];
   for (const correo of partes) {
     if (!esCorreoValido(correo)) return null;
-    if (!unicos.includes(correo)) unicos.push(correo);
+    if (!unicos.some((u) => u.toLowerCase() === correo.toLowerCase())) unicos.push(correo);
   }
   return unicos.join(', ');
 }
@@ -684,7 +684,7 @@ const CUMPLEANOS_TERNICA = [
   { nombre: 'Diego Lutzen', mes: 10, dia: 16, foto: 'persona-diego-lutzen-foto.jpg' },
   { nombre: 'Luis Conde', mes: 1, dia: 31, foto: 'persona-luis-conde-foto.jpg' },
   { nombre: 'Fernando Saracho', mes: 9, dia: 17, foto: 'persona-fernando-saracho-foto.jpg' },
-  { nombre: 'Lester Regalado', mes: 2, dia: 2, foto: 'persona-lester-regalado-foto.jpg' },
+  { nombre: 'Lester Regalado', mes: 2, dia: 2, foto: 'persona-lester-regalado-foto.jpg', correo: 'lregalado@servicios.ose.com.uy' },
   { nombre: 'Domingo Balbuena', mes: 12, dia: 22, foto: 'persona-domingo-balbuena-foto.jpg' },
   { nombre: 'Leonardo Menendez', mes: 5, dia: 13, foto: 'persona-leonardo-menendez-foto.jpg' },
   { nombre: 'Facundo Fernández', mes: 3, dia: 16, foto: 'persona-facundo-fernandez-foto.jpg' },
@@ -763,17 +763,22 @@ async function revisarAvisosCumpleanos() {
         );
         if (ya.rowCount) continue;
 
-        if (!destinatario) {
-          console.warn(`Aviso de cumpleaños pendiente para ${persona.nombre}: no hay correo_liberacion definido en Reservas.`);
+        const destino = normalizarListaCorreos([destinatario, persona.correo].filter(Boolean).join(', '));
+        if (destino === null) {
+          console.warn(`Aviso de cumpleaños de ${persona.nombre}: dirección de correo inválida; se omite.`);
+          continue;
+        }
+        if (!destino) {
+          console.warn(`Aviso de cumpleaños pendiente para ${persona.nombre}: no hay correo_liberacion definido en Reservas ni correo propio.`);
           continue;
         }
 
-        const resultado = await enviarAvisoCumpleanos(persona, anio, destinatario);
+        const resultado = await enviarAvisoCumpleanos(persona, anio, destino);
         if (!resultado.enviado) {
           console.warn(`No se pudo enviar aviso de cumpleaños de ${persona.nombre}: ${resultado.motivo || 'error'}${resultado.error ? ' - ' + resultado.error : ''}`);
           continue;
         }
-        console.log(`Aviso de cumpleaños enviado para ${persona.nombre} (${cumpleIso}) a ${resultado.destinatarios || destinatario}`);
+        console.log(`Aviso de cumpleaños enviado para ${persona.nombre} (${cumpleIso}) a ${resultado.destinatarios || destino}`);
       } catch (error) {
         console.error(`Error procesando aviso de cumpleaños de ${persona?.nombre || 'persona'}:`, error.message);
       }

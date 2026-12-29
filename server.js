@@ -1,5 +1,4 @@
 const express = require('express');
-const fs = require('fs');
 const path = require('path');
 const { Pool, types } = require('pg');
 const nodemailer = require('nodemailer');
@@ -373,6 +372,8 @@ async function inicializarDb() {
       enviado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (persona, anio)
     );
+    -- TEMPORAL prueba 29/12/2026: permite reenviar el aviso de Andrea con la foto dentro del cuerpo.
+    DELETE FROM avisos_cumpleanos_enviados WHERE persona = 'Andrea Bermudez' AND anio = 2026;
     UPDATE compras SET contador_dias = (aviso_fecha - CURRENT_DATE) WHERE aviso_fecha IS NOT NULL;
     UPDATE compras SET seguimiento_enviado_en = NOW() WHERE aviso_enviado_en IS NOT NULL AND seguimiento_enviado_en IS NULL;
     UPDATE compras
@@ -511,7 +512,7 @@ function nombrePdfAviso(servicio) {
   return `Aviso-Renovacion-Servicio-${base}.pdf`;
 }
 
-async function enviarPorBrevo({ from, to, subject, text, attachment }) {
+async function enviarPorBrevo({ from, to, subject, text, html, attachment }) {
   const apiKey = process.env.BREVO_API_KEY;
   const fromEmail = process.env.BREVO_FROM_EMAIL || from;
   const fromName = process.env.BREVO_FROM_NAME;
@@ -519,9 +520,10 @@ async function enviarPorBrevo({ from, to, subject, text, attachment }) {
   const body = {
     sender,
     to: to.split(',').map((email) => ({ email: email.trim() })).filter((d) => d.email),
-    subject,
-    textContent: text
+    subject
   };
+  if (html) body.htmlContent = html;
+  else body.textContent = text;
   if (attachment) body.attachment = [{ content: attachment.content.toString('base64'), name: attachment.filename }];
   const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
@@ -539,7 +541,7 @@ async function enviarPorBrevo({ from, to, subject, text, attachment }) {
   }
 }
 
-async function enviarPorResend({ from, to, subject, text, attachment }) {
+async function enviarPorResend({ from, to, subject, text, html, attachment }) {
   const apiKey = process.env.RESEND_API_KEY;
   const body = {
     from,
@@ -547,6 +549,7 @@ async function enviarPorResend({ from, to, subject, text, attachment }) {
     subject,
     text
   };
+  if (html) body.html = html;
   if (attachment) body.attachments = [{ filename: attachment.filename, content: attachment.content.toString('base64') }];
   const resp = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -572,7 +575,7 @@ function tipoContenidoAdjunto(nombre = '') {
   return 'application/pdf';
 }
 
-async function enviarPorSendGrid({ from, to, subject, text, attachment }) {
+async function enviarPorSendGrid({ from, to, subject, text, html, attachment }) {
   const apiKey = process.env.SENDGRID_API_KEY;
   const personalizations = [{ to: to.split(',').map((email) => ({ email: email.trim() })).filter((d) => d.email) }];
   const body = {
@@ -581,6 +584,7 @@ async function enviarPorSendGrid({ from, to, subject, text, attachment }) {
     subject,
     content: [{ type: 'text/plain', value: text }]
   };
+  if (html) body.content.push({ type: 'text/html', value: html });
   if (attachment) body.attachments = [{ content: attachment.content.toString('base64'), filename: attachment.filename, type: tipoContenidoAdjunto(attachment.filename), disposition: 'attachment' }];
   const resp = await fetch('https://api.sendgrid.com/v3/mail/send', {
     method: 'POST',
@@ -721,26 +725,47 @@ function correosAvisoCumpleanos(excluirCorreo = '') {
   return normalizarListaCorreos(lista);
 }
 
+function escaparHtml(valor) {
+  return String(valor ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 async function enviarAvisoCumpleanos(persona, anio, destinatario) {
   if (!destinatario) return { enviado: false, motivo: 'sin_destinatarios' };
-  const fotoPath = path.join(__dirname, persona.foto);
-  let contenido;
-  try {
-    contenido = await fs.promises.readFile(fotoPath);
-  } catch (error) {
-    return { enviado: false, motivo: 'foto_no_encontrada', error: error.message };
-  }
+  const fechaCumple = formatearCumpleanosTexto(persona.mes, persona.dia);
+  const nombre = escaparHtml(persona.nombre);
+  const urlFoto = `${APP_URL.replace(/\/+$/, '')}/${encodeURIComponent(persona.foto)}`;
   const texto = [
     'Aviso de cumpleaños.',
     '',
     `Nombre: ${persona.nombre}`,
-    `Cumpleaños: ${formatearCumpleanosTexto(persona.mes, persona.dia)}`,
+    `Cumpleaños: ${fechaCumple}`,
+  ].join('\n');
+  const html = [
+    '<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;color:#1e293b;">',
+    '  <p style="margin:0 0 14px;font-size:16px;">Aviso de cumpleaños.</p>',
+    '  <table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">',
+    '    <tr>',
+    '      <td style="vertical-align:middle;padding-right:16px;">',
+    `        <img src="${escaparHtml(urlFoto)}" alt="${nombre}" width="140" height="140" style="display:block;width:140px;height:140px;border-radius:20px;object-fit:cover;">`,
+    '      </td>',
+    '      <td style="vertical-align:middle;font-size:15px;line-height:1.5;">',
+    `        <p style="margin:0 0 8px;"><strong>Nombre:</strong> ${nombre}</p>`,
+    `        <p style="margin:0;"><strong>Cumpleaños:</strong> ${escaparHtml(fechaCumple)}</p>`,
+    '      </td>',
+    '    </tr>',
+    '  </table>',
+    '</div>'
   ].join('\n');
   const resultado = await enviarCorreoGenerico({
     to: destinatario,
     subject: 'Aviso de Cumpleaños',
     text: texto,
-    attachment: { filename: persona.foto, content: contenido }
+    html
   });
   if (!resultado.enviado) return resultado;
   await pool.query(
@@ -1115,7 +1140,7 @@ function formatearCantidadServidor(valor) {
   return n.toFixed(3).replace(/\.?0+$/, '').replace('.', ',');
 }
 
-async function enviarCorreoGenerico({ to, subject, text, attachment }) {
+async function enviarCorreoGenerico({ to, subject, text, html, attachment }) {
   const destinatarios = normalizarCorreos(to);
   if (!destinatarios) return { enviado: false, motivo: 'sin_correos' };
   const config = obtenerConfigCorreo();
@@ -1124,17 +1149,18 @@ async function enviarCorreoGenerico({ to, subject, text, attachment }) {
   if (!from) return { enviado: false, motivo: 'falta_remitente', destinatarios };
 
   if (config.proveedor === 'brevo') {
-    await enviarPorBrevo({ from, to: destinatarios, subject, text, attachment });
+    await enviarPorBrevo({ from, to: destinatarios, subject, text, html, attachment });
   } else if (config.proveedor === 'smtp') {
     const transportador = crearTransportadorCorreo();
     if (!transportador) return { enviado: false, motivo: 'smtp_no_configurado', destinatarios };
     const mail = { from, to: destinatarios, subject, text };
+    if (html) mail.html = html;
     if (attachment) mail.attachments = [{ filename: attachment.filename, content: attachment.content, contentType: tipoContenidoAdjunto(attachment.filename) }];
     await transportador.sendMail(mail);
   } else if (config.proveedor === 'resend') {
-    await enviarPorResend({ from, to: destinatarios, subject, text, attachment });
+    await enviarPorResend({ from, to: destinatarios, subject, text, html, attachment });
   } else if (config.proveedor === 'sendgrid') {
-    await enviarPorSendGrid({ from, to: destinatarios, subject, text, attachment });
+    await enviarPorSendGrid({ from, to: destinatarios, subject, text, html, attachment });
   } else {
     return { enviado: false, motivo: 'correo_no_configurado', destinatarios };
   }

@@ -964,8 +964,13 @@ app.get('/api/diag-brevo', async (_req, res) => {
       const contenido = await contenidoResp.json().catch(() => ({}));
       const cuerpo = String(contenido.body || '');
       const idx = cuerpo.indexOf('<img');
+      const recientesResp = await fetch('https://api.brevo.com/v3/smtp/statistics/events?days=1&limit=100', {
+        headers: { 'api-key': apiKey, accept: 'application/json' }
+      });
+      const recientes = await recientesResp.json().catch(() => ({}));
       detalle = {
         eventos: (eventos.events || []).map((e) => ({ email: e.email, event: e.event, reason: e.reason, date: e.date })),
+        eventosRecientes: (recientes.events || []).map((e) => ({ email: e.email, event: e.event, reason: e.reason, date: e.date, messageId: e.messageId })),
         attachmentCount: contenido.attachmentCount,
         img: idx >= 0 ? cuerpo.slice(idx, idx + 260) : null,
         eventosError: eventosResp.ok ? null : { status: eventosResp.status, detalle: eventos },

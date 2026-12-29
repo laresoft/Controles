@@ -712,8 +712,17 @@ function formatearCumpleanosTexto(mes, dia) {
   return `${String(dia).padStart(2, '0')} de ${meses[(mes - 1)] || ''}`.trim();
 }
 
+function correosAvisoCumpleanos(excluirCorreo = '') {
+  const excluido = String(excluirCorreo || '').trim().toLowerCase();
+  const lista = CUMPLEANOS_TERNICA
+    .map((p) => (p && p.correo ? String(p.correo).trim() : ''))
+    .filter((c) => c && c.toLowerCase() !== excluido)
+    .join(', ');
+  return normalizarListaCorreos(lista);
+}
+
 async function enviarAvisoCumpleanos(persona, anio, destinatario) {
-  if (!destinatario) return { enviado: false, motivo: 'sin_correo_reservas' };
+  if (!destinatario) return { enviado: false, motivo: 'sin_destinatarios' };
   const fotoPath = path.join(__dirname, persona.foto);
   let contenido;
   try {
@@ -746,7 +755,6 @@ async function revisarAvisosCumpleanos() {
     const hoyIso = hoyISOParaguay();
     const anio = Number(hoyIso.slice(0, 4));
     if (!Number.isInteger(anio)) return;
-    const destinatario = await obtenerCorreoSeguimientoCompras();
     for (const persona of CUMPLEANOS_TERNICA) {
       try {
         if (!persona || !persona.nombre || !Number.isInteger(persona.mes) || !Number.isInteger(persona.dia) || !persona.foto) continue;
@@ -763,13 +771,13 @@ async function revisarAvisosCumpleanos() {
         );
         if (ya.rowCount) continue;
 
-        const destino = normalizarListaCorreos([destinatario, persona.correo].filter(Boolean).join(', '));
+        const destino = correosAvisoCumpleanos(persona.correo);
         if (destino === null) {
           console.warn(`Aviso de cumpleaños de ${persona.nombre}: dirección de correo inválida; se omite.`);
           continue;
         }
         if (!destino) {
-          console.warn(`Aviso de cumpleaños pendiente para ${persona.nombre}: no hay correo_liberacion definido en Reservas ni correo propio.`);
+          console.warn(`Aviso de cumpleaños pendiente para ${persona.nombre}: no hay correos de La Ternica para enviar.`);
           continue;
         }
 

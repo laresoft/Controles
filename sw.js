@@ -1,5 +1,5 @@
-// v154: Prueba temporal de cumpleaños de Andrea (31/12).
-const NOMBRE_CACHE = 'controles-v154';
+// v155: Revertir fecha de Andrea a 09/04 tras la prueba del aviso.
+const NOMBRE_CACHE = 'controles-v155';
 const ARCHIVOS = [
   '/',
   '/index.html',

@@ -705,7 +705,7 @@ const CUMPLEANOS_TERNICA = [
   { nombre: 'Leonardo Menendez', mes: 5, dia: 13, foto: 'persona-leonardo-menendez-foto.jpg' },
   { nombre: 'Facundo Fernández', mes: 3, dia: 16, foto: 'persona-facundo-fernandez-foto.jpg' },
   { nombre: 'Roberto Silva', mes: 7, dia: 12, foto: 'persona-roberto-silva-foto.jpg' },
-  { nombre: 'Andrea Bermudez', mes: 12, dia: 31, foto: 'persona-andrea-foto.jpg', correo: 'andrea.bermudez@servicios.ose.com.uy' } // TEMPORAL prueba de aviso; original: mes 4, dia 9
+  { nombre: 'Andrea Bermudez', mes: 4, dia: 9, foto: 'persona-andrea-foto.jpg', correo: 'andrea.bermudez@servicios.ose.com.uy' }
 ];
 
 function fechaISODesdePartes(anio, mes, dia) {
@@ -797,14 +797,10 @@ async function enviarAvisoCumpleanos(persona, anio, destinatario) {
   return resultado;
 }
 
-// TEMPORAL diagnóstico de envío de cumpleaños (sin secretos).
-let diagCumpleanos = { revisadoEn: null, hoyIso: null, anio: null, intentos: [] };
-
 async function revisarAvisosCumpleanos() {
   try {
     const hoyIso = hoyISOParaguay();
     const anio = Number(hoyIso.slice(0, 4));
-    diagCumpleanos = { revisadoEn: new Date().toISOString(), hoyIso, anio, intentos: [] };
     if (!Number.isInteger(anio)) return;
     for (const persona of CUMPLEANOS_TERNICA) {
       try {
@@ -834,20 +830,15 @@ async function revisarAvisosCumpleanos() {
 
         const resultado = await enviarAvisoCumpleanos(persona, anio, destino);
         if (!resultado.enviado) {
-          const detalle = `${resultado.motivo || 'error'}${resultado.error ? ' - ' + String(resultado.error).slice(0, 300) : ''}`;
-          diagCumpleanos.intentos.push({ persona: persona.nombre, cumpleIso, ok: false, detalle, destino });
-          console.warn(`No se pudo enviar aviso de cumpleaños de ${persona.nombre}: ${detalle}`);
+          console.warn(`No se pudo enviar aviso de cumpleaños de ${persona.nombre}: ${resultado.motivo || 'error'}${resultado.error ? ' - ' + resultado.error : ''}`);
           continue;
         }
-        diagCumpleanos.intentos.push({ persona: persona.nombre, cumpleIso, ok: true, destino });
         console.log(`Aviso de cumpleaños enviado para ${persona.nombre} (${cumpleIso}) a ${resultado.destinatarios || destino}`);
       } catch (error) {
-        diagCumpleanos.intentos.push({ persona: persona?.nombre || 'persona', ok: false, detalle: String(error.message || error).slice(0, 350) });
         console.error(`Error procesando aviso de cumpleaños de ${persona?.nombre || 'persona'}:`, error.message);
       }
     }
   } catch (error) {
-    diagCumpleanos.error = String(error.message || error).slice(0, 350);
     console.error('Error revisando avisos de cumpleaños:', error.message);
   }
 }
@@ -917,81 +908,9 @@ async function revisarSeguimientosAvisoCompras() {
 app.get('/api/salud', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({ ok: true, app: 'Controles', url: APP_URL, db: 'ok', proveedorCorreo: obtenerConfigCorreo()?.proveedor || 'ninguno', diagCumpleanos });
+    res.json({ ok: true, app: 'Controles', url: APP_URL, db: 'ok' });
   } catch (error) {
     res.status(500).json({ ok: false, app: 'Controles', url: APP_URL, db: 'error' });
-  }
-});
-
-// TEMPORAL prueba única: enviar el aviso de Andrea solo a Lester.
-let pruebaCumpleanosUnica = false;
-app.get('/api/prueba-cumpleanos', async (_req, res) => {
-  if (pruebaCumpleanosUnica) return res.json({ ok: false, motivo: 'ya_enviada' });
-  pruebaCumpleanosUnica = true;
-  try {
-    const persona = CUMPLEANOS_TERNICA.find((p) => p.nombre === 'Andrea Bermudez');
-    const resultado = await enviarAvisoCumpleanos(persona, 2026, 'lregalado@servicios.ose.com.uy');
-    return res.json({ ok: Boolean(resultado.enviado), motivo: resultado.motivo || null, a: 'lregalado@servicios.ose.com.uy' });
-  } catch (error) {
-    return res.status(500).json({ ok: false, error: String(error.message || error).slice(0, 300) });
-  }
-});
-
-// TEMPORAL diagnóstico de entrega en Brevo (solo estados, sin secretos ni contenido).
-app.get('/api/diag-brevo', async (_req, res) => {
-  try {
-    const apiKey = process.env.BREVO_API_KEY;
-    if (!apiKey) return res.json({ ok: false, motivo: 'sin_api_key' });
-    const correos = ['lregalado@servicios.ose.com.uy', 'dlutzen@ose.com.uy', 'luis.conde@ose.com.uy', 'fsaracho@servicios.ose.com.uy'];
-    const porCorreo = {};
-    for (const email of correos) {
-      const resp = await fetch(`https://api.brevo.com/v3/smtp/emails?email=${encodeURIComponent(email)}&limit=5`, {
-        headers: { 'api-key': apiKey, accept: 'application/json' }
-      });
-      const data = await resp.json().catch(() => ({}));
-      const lista = resp.ok ? (data.transactionalEmails || []) : [];
-      porCorreo[email] = resp.ok
-        ? {
-            count: data.count,
-            items: lista.map((e) => ({
-              date: e.date,
-              messageId: e.messageId,
-              subject: e.subject,
-              uuid: e.uuid,
-              email: e.email
-            }))
-          }
-        : { status: resp.status, detalle: data };
-    }
-    const ultimo = (porCorreo['lregalado@servicios.ose.com.uy'].items || [])[0];
-    let detalle = null;
-    if (ultimo) {
-      const eventosResp = await fetch(`https://api.brevo.com/v3/smtp/statistics/events?messageId=${encodeURIComponent(ultimo.messageId)}&limit=50`, {
-        headers: { 'api-key': apiKey, accept: 'application/json' }
-      });
-      const eventos = await eventosResp.json().catch(() => ({}));
-      const contenidoResp = await fetch(`https://api.brevo.com/v3/smtp/emails/${encodeURIComponent(ultimo.uuid)}`, {
-        headers: { 'api-key': apiKey, accept: 'application/json' }
-      });
-      const contenido = await contenidoResp.json().catch(() => ({}));
-      const cuerpo = String(contenido.body || '');
-      const idx = cuerpo.indexOf('<img');
-      const recientesResp = await fetch('https://api.brevo.com/v3/smtp/statistics/events?days=1&limit=100', {
-        headers: { 'api-key': apiKey, accept: 'application/json' }
-      });
-      const recientes = await recientesResp.json().catch(() => ({}));
-      detalle = {
-        eventos: (eventos.events || []).map((e) => ({ email: e.email, event: e.event, reason: e.reason, date: e.date })),
-        eventosRecientes: (recientes.events || []).map((e) => ({ email: e.email, event: e.event, reason: e.reason, date: e.date, messageId: e.messageId })),
-        attachmentCount: contenido.attachmentCount,
-        img: idx >= 0 ? cuerpo.slice(idx, idx + 260) : null,
-        eventosError: eventosResp.ok ? null : { status: eventosResp.status, detalle: eventos },
-        contenidoError: contenidoResp.ok ? null : { status: contenidoResp.status, detalle: contenido }
-      };
-    }
-    return res.json({ ok: true, porCorreo, detalle });
-  } catch (error) {
-    return res.status(500).json({ ok: false, error: String(error.message || error).slice(0, 300) });
   }
 });
 

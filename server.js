@@ -937,14 +937,18 @@ app.get('/api/diag-brevo', async (_req, res) => {
         headers: { 'api-key': apiKey, accept: 'application/json' }
       });
       const data = await resp.json().catch(() => ({}));
+      const lista = resp.ok ? (data.transactionalEmails || []) : [];
       porCorreo[email] = resp.ok
-        ? (data.emails || []).map((e) => ({
-            messageId: e.messageId,
-            subject: e.subject,
-            sentAt: e.sentAt,
-            status: e.status,
-            to: (e.to || []).map((d) => d.email)
-          }))
+        ? {
+            count: data.count,
+            items: lista.map((e) => ({
+              date: e.date,
+              messageId: e.messageId,
+              subject: e.subject,
+              uuid: e.uuid,
+              email: e.email
+            }))
+          }
         : { status: resp.status, detalle: data };
     }
     return res.json({ ok: true, porCorreo });

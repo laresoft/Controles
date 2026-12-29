@@ -799,10 +799,14 @@ async function enviarAvisoCumpleanos(persona, anio, destinatario) {
   return resultado;
 }
 
+// TEMPORAL diagnóstico de envío de cumpleaños (sin secretos).
+let diagCumpleanos = { revisadoEn: null, hoyIso: null, anio: null, intentos: [] };
+
 async function revisarAvisosCumpleanos() {
   try {
     const hoyIso = hoyISOParaguay();
     const anio = Number(hoyIso.slice(0, 4));
+    diagCumpleanos = { revisadoEn: new Date().toISOString(), hoyIso, anio, intentos: [] };
     if (!Number.isInteger(anio)) return;
     for (const persona of CUMPLEANOS_TERNICA) {
       try {
@@ -832,15 +836,20 @@ async function revisarAvisosCumpleanos() {
 
         const resultado = await enviarAvisoCumpleanos(persona, anio, destino);
         if (!resultado.enviado) {
-          console.warn(`No se pudo enviar aviso de cumpleaños de ${persona.nombre}: ${resultado.motivo || 'error'}${resultado.error ? ' - ' + resultado.error : ''}`);
+          const detalle = `${resultado.motivo || 'error'}${resultado.error ? ' - ' + String(resultado.error).slice(0, 300) : ''}`;
+          diagCumpleanos.intentos.push({ persona: persona.nombre, cumpleIso, ok: false, detalle, destino });
+          console.warn(`No se pudo enviar aviso de cumpleaños de ${persona.nombre}: ${detalle}`);
           continue;
         }
+        diagCumpleanos.intentos.push({ persona: persona.nombre, cumpleIso, ok: true, destino });
         console.log(`Aviso de cumpleaños enviado para ${persona.nombre} (${cumpleIso}) a ${resultado.destinatarios || destino}`);
       } catch (error) {
+        diagCumpleanos.intentos.push({ persona: persona?.nombre || 'persona', ok: false, detalle: String(error.message || error).slice(0, 350) });
         console.error(`Error procesando aviso de cumpleaños de ${persona?.nombre || 'persona'}:`, error.message);
       }
     }
   } catch (error) {
+    diagCumpleanos.error = String(error.message || error).slice(0, 350);
     console.error('Error revisando avisos de cumpleaños:', error.message);
   }
 }
@@ -910,7 +919,7 @@ async function revisarSeguimientosAvisoCompras() {
 app.get('/api/salud', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({ ok: true, app: 'Controles', url: APP_URL, db: 'ok', proveedorCorreo: obtenerConfigCorreo()?.proveedor || 'ninguno' });
+    res.json({ ok: true, app: 'Controles', url: APP_URL, db: 'ok', proveedorCorreo: obtenerConfigCorreo()?.proveedor || 'ninguno', diagCumpleanos });
   } catch (error) {
     res.status(500).json({ ok: false, app: 'Controles', url: APP_URL, db: 'error' });
   }

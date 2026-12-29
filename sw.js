@@ -1,5 +1,5 @@
-// v153: Apellido Bermudez y correo privado de Andrea.
-const NOMBRE_CACHE = 'controles-v153';
+// v154: Prueba temporal de cumpleaños de Andrea (31/12).
+const NOMBRE_CACHE = 'controles-v154';
 const ARCHIVOS = [
   '/',
   '/index.html',

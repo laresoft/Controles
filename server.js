@@ -689,7 +689,7 @@ const CUMPLEANOS_TERNICA = [
   { nombre: 'Leonardo Menendez', mes: 5, dia: 13, foto: 'persona-leonardo-menendez-foto.jpg' },
   { nombre: 'Facundo Fernández', mes: 3, dia: 16, foto: 'persona-facundo-fernandez-foto.jpg' },
   { nombre: 'Roberto Silva', mes: 7, dia: 12, foto: 'persona-roberto-silva-foto.jpg' },
-  { nombre: 'Andrea Bermudez', mes: 4, dia: 9, foto: 'persona-andrea-foto.jpg', correo: 'andrea.bermudez@servicios.ose.com.uy' }
+  { nombre: 'Andrea Bermudez', mes: 12, dia: 31, foto: 'persona-andrea-foto.jpg', correo: 'andrea.bermudez@servicios.ose.com.uy' } // TEMPORAL prueba de aviso; original: mes 4, dia 9
 ];
 
 function fechaISODesdePartes(anio, mes, dia) {

@@ -1081,7 +1081,7 @@ function configurarLupaNombres() {
     'Leonardo Menendez': '13 de Mayo',
     'Facundo Fernández': '16 de Marzo',
     'Roberto Silva': '12 de Julio',
-    'Andrea Bermudez': '09 de Abril'
+    'Andrea Bermudez': '31 de Diciembre' // TEMPORAL prueba de aviso; original: '09 de Abril'
   };
   let tokenLupa = 0;
 

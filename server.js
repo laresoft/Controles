@@ -930,19 +930,24 @@ app.get('/api/diag-brevo', async (_req, res) => {
   try {
     const apiKey = process.env.BREVO_API_KEY;
     if (!apiKey) return res.json({ ok: false, motivo: 'sin_api_key' });
-    const resp = await fetch('https://api.brevo.com/v3/smtp/emails?limit=10', {
-      headers: { 'api-key': apiKey, accept: 'application/json' }
-    });
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok) return res.status(resp.status).json({ ok: false, status: resp.status, detalle: data });
-    const items = (data.emails || []).map((e) => ({
-      messageId: e.messageId,
-      subject: e.subject,
-      sentAt: e.sentAt,
-      status: e.status,
-      to: (e.to || []).map((d) => d.email)
-    }));
-    return res.json({ ok: true, items });
+    const correos = ['lregalado@servicios.ose.com.uy', 'dlutzen@ose.com.uy', 'luis.conde@ose.com.uy', 'fsaracho@servicios.ose.com.uy'];
+    const porCorreo = {};
+    for (const email of correos) {
+      const resp = await fetch(`https://api.brevo.com/v3/smtp/emails?email=${encodeURIComponent(email)}&limit=5`, {
+        headers: { 'api-key': apiKey, accept: 'application/json' }
+      });
+      const data = await resp.json().catch(() => ({}));
+      porCorreo[email] = resp.ok
+        ? (data.emails || []).map((e) => ({
+            messageId: e.messageId,
+            subject: e.subject,
+            sentAt: e.sentAt,
+            status: e.status,
+            to: (e.to || []).map((d) => d.email)
+          }))
+        : { status: resp.status, detalle: data };
+    }
+    return res.json({ ok: true, porCorreo });
   } catch (error) {
     return res.status(500).json({ ok: false, error: String(error.message || error).slice(0, 300) });
   }

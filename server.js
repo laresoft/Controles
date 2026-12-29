@@ -923,6 +923,20 @@ app.get('/api/salud', async (_req, res) => {
   }
 });
 
+// TEMPORAL prueba única: enviar el aviso de Andrea solo a Lester.
+let pruebaCumpleanosUnica = false;
+app.get('/api/prueba-cumpleanos', async (_req, res) => {
+  if (pruebaCumpleanosUnica) return res.json({ ok: false, motivo: 'ya_enviada' });
+  pruebaCumpleanosUnica = true;
+  try {
+    const persona = CUMPLEANOS_TERNICA.find((p) => p.nombre === 'Andrea Bermudez');
+    const resultado = await enviarAvisoCumpleanos(persona, 2026, 'lregalado@servicios.ose.com.uy');
+    return res.json({ ok: Boolean(resultado.enviado), motivo: resultado.motivo || null, a: 'lregalado@servicios.ose.com.uy' });
+  } catch (error) {
+    return res.status(500).json({ ok: false, error: String(error.message || error).slice(0, 300) });
+  }
+});
+
 // TEMPORAL diagnóstico de entrega en Brevo (solo estados, sin secretos ni contenido).
 app.get('/api/diag-brevo', async (_req, res) => {
   try {

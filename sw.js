@@ -1,5 +1,5 @@
-// v152: Fechas de Facundo, Roberto y Andrea; apellido de Andrea.
-const NOMBRE_CACHE = 'controles-v152';
+// v153: Apellido Bermudez y correo privado de Andrea.
+const NOMBRE_CACHE = 'controles-v153';
 const ARCHIVOS = [
   '/',
   '/index.html',

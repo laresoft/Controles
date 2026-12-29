@@ -372,7 +372,7 @@ async function inicializarDb() {
       enviado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (persona, anio)
     );
-    -- TEMPORAL prueba 29/12/2026: permite reenviar el aviso de Andrea con la foto dentro del cuerpo.
+    -- TEMPORAL prueba 29/12/2026 (reenvío solicitado): permite reenviar el aviso de Andrea con la foto dentro del cuerpo.
     DELETE FROM avisos_cumpleanos_enviados WHERE persona = 'Andrea Bermudez' AND anio = 2026;
     UPDATE compras SET contador_dias = (aviso_fecha - CURRENT_DATE) WHERE aviso_fecha IS NOT NULL;
     UPDATE compras SET seguimiento_enviado_en = NOW() WHERE aviso_enviado_en IS NOT NULL AND seguimiento_enviado_en IS NULL;

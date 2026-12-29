@@ -951,7 +951,28 @@ app.get('/api/diag-brevo', async (_req, res) => {
           }
         : { status: resp.status, detalle: data };
     }
-    return res.json({ ok: true, porCorreo });
+    const ultimo = (porCorreo['lregalado@servicios.ose.com.uy'].items || [])[0];
+    let detalle = null;
+    if (ultimo) {
+      const eventosResp = await fetch(`https://api.brevo.com/v3/smtp/statistics/events?messageId=${encodeURIComponent(ultimo.messageId)}&limit=50`, {
+        headers: { 'api-key': apiKey, accept: 'application/json' }
+      });
+      const eventos = await eventosResp.json().catch(() => ({}));
+      const contenidoResp = await fetch(`https://api.brevo.com/v3/smtp/emails/${encodeURIComponent(ultimo.uuid)}`, {
+        headers: { 'api-key': apiKey, accept: 'application/json' }
+      });
+      const contenido = await contenidoResp.json().catch(() => ({}));
+      const cuerpo = String(contenido.body || '');
+      const idx = cuerpo.indexOf('<img');
+      detalle = {
+        eventos: (eventos.events || []).map((e) => ({ email: e.email, event: e.event, reason: e.reason, date: e.date })),
+        attachmentCount: contenido.attachmentCount,
+        img: idx >= 0 ? cuerpo.slice(idx, idx + 260) : null,
+        eventosError: eventosResp.ok ? null : { status: eventosResp.status, detalle: eventos },
+        contenidoError: contenidoResp.ok ? null : { status: contenidoResp.status, detalle: contenido }
+      };
+    }
+    return res.json({ ok: true, porCorreo, detalle });
   } catch (error) {
     return res.status(500).json({ ok: false, error: String(error.message || error).slice(0, 300) });
   }

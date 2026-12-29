@@ -925,6 +925,29 @@ app.get('/api/salud', async (_req, res) => {
   }
 });
 
+// TEMPORAL diagnóstico de entrega en Brevo (solo estados, sin secretos ni contenido).
+app.get('/api/diag-brevo', async (_req, res) => {
+  try {
+    const apiKey = process.env.BREVO_API_KEY;
+    if (!apiKey) return res.json({ ok: false, motivo: 'sin_api_key' });
+    const resp = await fetch('https://api.brevo.com/v3/smtp/emails?limit=10', {
+      headers: { 'api-key': apiKey, accept: 'application/json' }
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) return res.status(resp.status).json({ ok: false, status: resp.status, detalle: data });
+    const items = (data.emails || []).map((e) => ({
+      messageId: e.messageId,
+      subject: e.subject,
+      sentAt: e.sentAt,
+      status: e.status,
+      to: (e.to || []).map((d) => d.email)
+    }));
+    return res.json({ ok: true, items });
+  } catch (error) {
+    return res.status(500).json({ ok: false, error: String(error.message || error).slice(0, 300) });
+  }
+});
+
 // Servicios
 app.get('/api/servicios', async (_req, res) => {
   try {

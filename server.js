@@ -999,8 +999,8 @@ app.get('/api/salud', async (_req, res) => {
 
 // TEMPORAL prueba única del correo "Feliz Cumpleaños" solo al correo de Lester.
 let pruebaFelizCumpleanosUnica = false;
-app.get('/api/prueba-feliz-cumpleanos', async (_req, res) => {
-  if (pruebaFelizCumpleanosUnica) return res.json({ ok: false, motivo: 'ya_enviada' });
+app.get('/api/prueba-feliz-cumpleanos', async (req, res) => {
+  if (pruebaFelizCumpleanosUnica && req.query.reenvio !== '1') return res.json({ ok: false, motivo: 'ya_enviada' });
   pruebaFelizCumpleanosUnica = true;
   try {
     const persona = CUMPLEANOS_TERNICA.find((p) => p.nombre === 'Lester Regalado');

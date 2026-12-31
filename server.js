@@ -1027,10 +1027,13 @@ app.get('/api/diag-brevo', async (_req, res) => {
     const cont = await contResp.json().catch(() => ({}));
     const cuerpo = String(cont.body || '');
     const idx = cuerpo.indexOf('<img');
+    const recResp = await fetch('https://api.brevo.com/v3/smtp/statistics/events?days=1&limit=60', { headers: h });
+    const rec = await recResp.json().catch(() => ({}));
     return res.json({
       ok: true,
       ultimo,
       eventos: (ev.events || []).map((e) => ({ email: e.email, event: e.event, reason: e.reason, date: e.date })),
+      recientes: (rec.events || []).map((e) => ({ email: e.email, event: e.event, reason: e.reason, date: e.date, subject: e.subject, messageId: e.messageId })).slice(0, 30),
       attachmentCount: cont.attachmentCount,
       img: idx >= 0 ? cuerpo.slice(idx, idx + 110) : null,
       texto: cuerpo.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300)

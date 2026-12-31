@@ -1011,6 +1011,35 @@ app.get('/api/prueba-feliz-cumpleanos', async (_req, res) => {
   }
 });
 
+// TEMPORAL diagnóstico de entrega en Brevo (sin secretos).
+app.get('/api/diag-brevo', async (_req, res) => {
+  try {
+    const apiKey = process.env.BREVO_API_KEY;
+    if (!apiKey) return res.json({ ok: false, motivo: 'sin_api_key' });
+    const h = { 'api-key': apiKey, accept: 'application/json' };
+    const listaResp = await fetch('https://api.brevo.com/v3/smtp/emails?email=lregalado%40servicios.ose.com.uy&limit=5', { headers: h });
+    const lista = await listaResp.json().catch(() => ({}));
+    const ultimo = (lista.transactionalEmails || [])[0] || null;
+    if (!ultimo) return res.json({ ok: true, ultimo: null, lista });
+    const evResp = await fetch(`https://api.brevo.com/v3/smtp/statistics/events?messageId=${encodeURIComponent(ultimo.messageId)}&limit=50`, { headers: h });
+    const ev = await evResp.json().catch(() => ({}));
+    const contResp = await fetch(`https://api.brevo.com/v3/smtp/emails/${encodeURIComponent(ultimo.uuid)}`, { headers: h });
+    const cont = await contResp.json().catch(() => ({}));
+    const cuerpo = String(cont.body || '');
+    const idx = cuerpo.indexOf('<img');
+    return res.json({
+      ok: true,
+      ultimo,
+      eventos: (ev.events || []).map((e) => ({ email: e.email, event: e.event, reason: e.reason, date: e.date })),
+      attachmentCount: cont.attachmentCount,
+      img: idx >= 0 ? cuerpo.slice(idx, idx + 110) : null,
+      texto: cuerpo.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300)
+    });
+  } catch (error) {
+    return res.status(500).json({ ok: false, error: String(error.message || error).slice(0, 300) });
+  }
+});
+
 // Servicios
 app.get('/api/servicios', async (_req, res) => {
   try {

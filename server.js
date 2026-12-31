@@ -1004,20 +1004,22 @@ app.get('/api/prueba-feliz-cumpleanos', async (req, res) => {
   pruebaFelizCumpleanosUnica = true;
   try {
     const persona = CUMPLEANOS_TERNICA.find((p) => p.nombre === 'Lester Regalado');
-    const resultado = await enviarFelizCumpleanos(persona, 2026, 'lregalado@servicios.ose.com.uy');
-    return res.json({ ok: Boolean(resultado.enviado), motivo: resultado.motivo || null, a: 'lregalado@servicios.ose.com.uy' });
+    const destino = req.query.oto === 'ose' ? 'lregalado@ose.com.uy' : 'lregalado@servicios.ose.com.uy';
+    const resultado = await enviarFelizCumpleanos(persona, 2026, destino);
+    return res.json({ ok: Boolean(resultado.enviado), motivo: resultado.motivo || null, a: destino });
   } catch (error) {
     return res.status(500).json({ ok: false, error: String(error.message || error).slice(0, 300) });
   }
 });
 
 // TEMPORAL diagnóstico de entrega en Brevo (sin secretos).
-app.get('/api/diag-brevo', async (_req, res) => {
+app.get('/api/diag-brevo', async (req, res) => {
   try {
     const apiKey = process.env.BREVO_API_KEY;
     if (!apiKey) return res.json({ ok: false, motivo: 'sin_api_key' });
     const h = { 'api-key': apiKey, accept: 'application/json' };
-    const listaResp = await fetch('https://api.brevo.com/v3/smtp/emails?email=lregalado%40servicios.ose.com.uy&limit=5', { headers: h });
+    const emailDiag = req.query.oto === 'ose' ? 'lregalado%40ose.com.uy' : 'lregalado%40servicios.ose.com.uy';
+    const listaResp = await fetch(`https://api.brevo.com/v3/smtp/emails?email=${emailDiag}&limit=5`, { headers: h });
     const lista = await listaResp.json().catch(() => ({}));
     const ultimo = (lista.transactionalEmails || [])[0] || null;
     if (!ultimo) return res.json({ ok: true, ultimo: null, lista });

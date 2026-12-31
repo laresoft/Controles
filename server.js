@@ -373,6 +373,13 @@ async function inicializarDb() {
       enviado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (persona, anio)
     );
+    CREATE TABLE IF NOT EXISTS feliz_cumpleanos_enviados (
+      id BIGSERIAL PRIMARY KEY,
+      persona TEXT NOT NULL,
+      anio INTEGER NOT NULL,
+      enviado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (persona, anio)
+    );
     UPDATE compras SET contador_dias = (aviso_fecha - CURRENT_DATE) WHERE aviso_fecha IS NOT NULL;
     UPDATE compras SET seguimiento_enviado_en = NOW() WHERE aviso_enviado_en IS NOT NULL AND seguimiento_enviado_en IS NULL;
     UPDATE compras
@@ -843,6 +850,80 @@ async function revisarAvisosCumpleanos() {
   }
 }
 
+const FELIZ_CUMPLE_IMAGEN = 'feliz-cumple.jpg';
+const FELIZ_CUMPLE_TEXTO = '¡Feliz cumpleaños! Que los años sigan pasando, las ganas de festejar nunca se terminen y que siempre tengas motivos para brindar. ¡Un abrazo enorme de la Térnica!';
+
+async function enviarFelizCumpleanos(persona, anio, destinatario) {
+  if (!destinatario) return { enviado: false, motivo: 'sin_destinatarios' };
+  let contenido;
+  try {
+    contenido = await fs.promises.readFile(path.join(__dirname, FELIZ_CUMPLE_IMAGEN));
+  } catch (error) {
+    return { enviado: false, motivo: 'imagen_no_encontrada', error: error.message };
+  }
+  // En Brevo el cid debe coincidir con el nombre del archivo para que incruste la imagen en el cuerpo.
+  const proveedor = obtenerConfigCorreo()?.proveedor;
+  const cid = proveedor === 'brevo' ? FELIZ_CUMPLE_IMAGEN : 'feliz-cumple';
+  const texto = FELIZ_CUMPLE_TEXTO;
+  const html = [
+    '<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;color:#1e293b;text-align:center;">',
+    `  <p style="margin:0 0 18px;"><img src="cid:${escaparHtml(cid)}" alt="Feliz Cumpleaños" style="display:block;max-width:100%;width:360px;height:auto;margin:0 auto;border-radius:12px;"></p>`,
+    `  <p style="margin:0;font-size:15px;line-height:1.6;">${escaparHtml(FELIZ_CUMPLE_TEXTO)}</p>`,
+    '</div>'
+  ].join('\n');
+  const resultado = await enviarCorreoGenerico({
+    to: destinatario,
+    subject: 'Feliz Cumpleaños',
+    text: texto,
+    html,
+    attachment: { filename: FELIZ_CUMPLE_IMAGEN, content: contenido, cid }
+  });
+  if (!resultado.enviado) return resultado;
+  await pool.query(
+    'INSERT INTO feliz_cumpleanos_enviados (persona, anio) VALUES ($1, $2) ON CONFLICT (persona, anio) DO NOTHING',
+    [persona.nombre, anio]
+  );
+  return resultado;
+}
+
+async function revisarFelizCumpleanos() {
+  try {
+    const hoyIso = hoyISOParaguay();
+    const anio = Number(hoyIso.slice(0, 4));
+    if (!Number.isInteger(anio)) return;
+    for (const persona of CUMPLEANOS_TERNICA) {
+      try {
+        if (!persona || !persona.nombre || !persona.correo || !Number.isInteger(persona.mes) || !Number.isInteger(persona.dia)) continue;
+        const cumpleIso = fechaISODesdePartes(anio, persona.mes, persona.dia);
+        if (!cumpleIso || cumpleIso !== hoyIso) continue;
+
+        const ya = await pool.query(
+          'SELECT 1 FROM feliz_cumpleanos_enviados WHERE persona=$1 AND anio=$2 LIMIT 1',
+          [persona.nombre, anio]
+        );
+        if (ya.rowCount) continue;
+
+        const destino = normalizarListaCorreos(persona.correo);
+        if (!destino) {
+          console.warn(`Feliz Cumpleaños de ${persona.nombre}: correo inválido; se omite.`);
+          continue;
+        }
+
+        const resultado = await enviarFelizCumpleanos(persona, anio, destino);
+        if (!resultado.enviado) {
+          console.warn(`No se pudo enviar Feliz Cumpleaños de ${persona.nombre}: ${resultado.motivo || 'error'}${resultado.error ? ' - ' + resultado.error : ''}`);
+          continue;
+        }
+        console.log(`Feliz Cumpleaños enviado para ${persona.nombre} (${cumpleIso}) a ${resultado.destinatarios || destino}`);
+      } catch (error) {
+        console.error(`Error procesando Feliz Cumpleaños de ${persona?.nombre || 'persona'}:`, error.message);
+      }
+    }
+  } catch (error) {
+    console.error('Error revisando Feliz Cumpleaños:', error.message);
+  }
+}
+
 async function revisarSeguimientosAvisoCompras() {
   try {
     const hoyIso = hoyISOParaguay();
@@ -911,6 +992,20 @@ app.get('/api/salud', async (_req, res) => {
     res.json({ ok: true, app: 'Controles', url: APP_URL, db: 'ok' });
   } catch (error) {
     res.status(500).json({ ok: false, app: 'Controles', url: APP_URL, db: 'error' });
+  }
+});
+
+// TEMPORAL prueba única del correo "Feliz Cumpleaños" solo al correo de Lester.
+let pruebaFelizCumpleanosUnica = false;
+app.get('/api/prueba-feliz-cumpleanos', async (_req, res) => {
+  if (pruebaFelizCumpleanosUnica) return res.json({ ok: false, motivo: 'ya_enviada' });
+  pruebaFelizCumpleanosUnica = true;
+  try {
+    const persona = CUMPLEANOS_TERNICA.find((p) => p.nombre === 'Lester Regalado');
+    const resultado = await enviarFelizCumpleanos(persona, 2026, 'lregalado@servicios.ose.com.uy');
+    return res.json({ ok: Boolean(resultado.enviado), motivo: resultado.motivo || null, a: 'lregalado@servicios.ose.com.uy' });
+  } catch (error) {
+    return res.status(500).json({ ok: false, error: String(error.message || error).slice(0, 300) });
   }
 });
 
@@ -2178,6 +2273,7 @@ inicializarDb()
       await revisarSeguimientosAvisoCompras();
       await revisarSeguimientosPedidos();
       await revisarAvisosCumpleanos();
+      await revisarFelizCumpleanos();
     };
     revisarTodo().catch((error) => console.error('Error en revisión inicial:', error.message));
     setInterval(() => {

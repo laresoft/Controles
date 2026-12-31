@@ -851,7 +851,9 @@ async function revisarAvisosCumpleanos() {
 }
 
 const FELIZ_CUMPLE_IMAGEN = 'feliz-cumple.jpg';
-const FELIZ_CUMPLE_TEXTO = '¡Feliz cumpleaños! Que los años sigan pasando, las ganas de festejar nunca se terminen y que siempre tengas motivos para brindar. ¡Un abrazo enorme de la Térnica!';
+function textoFelizCumpleanos(nombre) {
+  return `¡Feliz cumpleaños, ${nombre}! Que los años sigan pasando, las ganas de festejar nunca se terminen y que siempre tengas motivos para brindar. ¡Un abrazo enorme de la Térnica!`;
+}
 
 async function enviarFelizCumpleanos(persona, anio, destinatario) {
   if (!destinatario) return { enviado: false, motivo: 'sin_destinatarios' };
@@ -864,11 +866,11 @@ async function enviarFelizCumpleanos(persona, anio, destinatario) {
   // En Brevo el cid debe coincidir con el nombre del archivo para que incruste la imagen en el cuerpo.
   const proveedor = obtenerConfigCorreo()?.proveedor;
   const cid = proveedor === 'brevo' ? FELIZ_CUMPLE_IMAGEN : 'feliz-cumple';
-  const texto = FELIZ_CUMPLE_TEXTO;
+  const texto = textoFelizCumpleanos(persona.nombre);
   const html = [
     '<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;color:#1e293b;text-align:center;">',
     `  <p style="margin:0 0 18px;"><img src="cid:${escaparHtml(cid)}" alt="Feliz Cumpleaños" style="display:block;max-width:100%;width:360px;height:auto;margin:0 auto;border-radius:12px;"></p>`,
-    `  <p style="margin:0;font-size:15px;line-height:1.6;">${escaparHtml(FELIZ_CUMPLE_TEXTO)}</p>`,
+    `  <p style="margin:0;font-size:15px;line-height:1.6;">${escaparHtml(texto)}</p>`,
     '</div>'
   ].join('\n');
   const resultado = await enviarCorreoGenerico({
